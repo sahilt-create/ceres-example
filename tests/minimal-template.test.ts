@@ -2302,3 +2302,41 @@ describe("Minimal Template — Applied Exchange Rate label (user, 2026-11-26)", 
     );
   });
 });
+
+describe("Minimal Template — items Refrens marks hidden (user, 2026-11-30)", () => {
+  it("prints a quick expenditure's item (hidden: true), as Refrens' own templates do", () => {
+    const html = render((invoice) => {
+      invoice.isExpenditure = true;
+      invoice.isQuickExpenditure = true;
+      invoice.items = [
+        {
+          ...invoice.items.find((item: Json) => !item.group),
+          name: "Expenditure",
+          hidden: true,
+        },
+      ];
+    });
+    const rows = html.match(/<tr class="mn-item-row[\s\S]*?<\/tr>/g) || [];
+    expect(rows.length).toBe(1);
+    expect(rows[0]).toContain("Expenditure");
+    expect(html).toContain('mn-band-caption">Expenditure Details<');
+  });
+});
+
+describe("Minimal Template — blank saved labels (user, 2026-11-30)", () => {
+  it("prints the default caption when Refrens saved a label as an empty string", () => {
+    const html = render((invoice) => {
+      invoice.customLabels = {
+        ...invoice.customLabels,
+        billedTo: "",
+        shippedFrom: "",
+        shippedTo: " ",
+      };
+      invoice.shippedFrom = { name: "Warehouse", city: "Kolkata" };
+      invoice.shippedTo = { name: "Site Office", city: "Howrah" };
+    });
+    expect(html).toContain('mn-band-caption">Billed To<');
+    expect(html).toContain('mn-band-caption">Shipped From<');
+    expect(html).toContain('mn-band-caption">Shipped To<');
+  });
+});
