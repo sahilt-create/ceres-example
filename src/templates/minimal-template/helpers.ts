@@ -4381,7 +4381,9 @@ const mapEcommerceOperator = (invoice: UnknownRecord) => {
   ];
 };
 
-/* "Invoice Details", "Quotation Details": the document's own title, then "Details". */
+/* "Invoice Details", "Quotation Details", "Credit Note Details": named after the document TYPE,
+   never after the title typed on it ("Consultancy Service Tax Invoice Details" read wrong;
+   user, 2026-11-30). A business's own documentDetails label still wins. */
 const DOC_TYPE_TITLES: Record<string, string> = {
   INVOICE: "Invoice",
   PROFORMAINV: "Proforma Invoice",
@@ -4397,7 +4399,6 @@ export const detailsTitle = (invoice: UnknownRecord): string => {
   const own = text(labels.documentDetails);
   if (own) return own;
   const name = firstText(
-    invoice.invoiceTitle,
     DOC_TYPE_TITLES[text(invoice.billType).toUpperCase()],
     "Document"
   );

@@ -1000,6 +1000,13 @@ describe("Minimal Template — view model", () => {
     });
     // "Credit Note Details" over the rows (Refrens' Minimal: "Invoice Details").
     expect(html).toContain('mn-band-caption">Credit Note Details<');
+    // Named after the document type, not the title typed on it (user, 2026-11-30).
+    const typed = render((invoice) => {
+      invoice.billType = "INVOICE";
+      invoice.invoiceTitle = "Consultancy Service Tax Invoice";
+    });
+    expect(typed).toContain('mn-band-caption">Invoice Details<');
+    expect(typed).not.toContain("Consultancy Service Tax Invoice Details");
     expect(html).toMatch(/mn-detail-label">Linked Document<[\s\S]*?INV-7/);
     expect(html).toMatch(/mn-detail-label">Reason<[\s\S]*?Product Return/);
   });
@@ -1122,12 +1129,16 @@ describe("Minimal Template — files and CSS", () => {
   it("mirrors for right-to-left: logical sides only", () => {
     expect(source).not.toMatch(/(?:padding|margin|border)-(?:left|right)\s*:/);
     // Only the right-to-left overrides of the widgets' own alignment name a side.
+    // Rules scoped to the document's direction ([dir="rtl"] or :not([dir="rtl"])) may name a
+    // side: they are the mirror (an RTL name lined up with its caption, 2026-11-30).
     const withoutRtl = source.replace(
-      /\.mn-doc\[dir="rtl"\][^{]*\{[^}]*\}/g,
+      /\.mn-doc(?:\[dir="rtl"\]|:not\(\[dir="rtl"\]\))[^{]*\{[^}]*\}/g,
       ""
     );
     expect(withoutRtl).not.toMatch(/text-align: (?:left|right)/);
-    expect(source).toMatch(/var\(--mn-script-font, "Roboto"\)/);
+    // Refrens' default for the Minimal templates when no font is saved (2026-11-30).
+    expect(source).toMatch(/var\(--subtitle-font, "Roboto Slab"\)/);
+    expect(source).toMatch(/var\(--title-font, "Roboto Slab"\)/);
   });
 
   it("uses the colours measured on Refrens' Minimal (2026-11-19)", () => {

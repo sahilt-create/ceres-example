@@ -1,4 +1,7 @@
-@import "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap";
+/* Roboto Slab: Refrens' own default font for the Minimal templates ("minimal", "minimal_v2" New
+   Minimal) when the document saves no Heading / Body font (Lydia's editor, refrens-default-fonts;
+   user 2026-11-30). A font the business picks replaces it (--title-font / --subtitle-font). */
+@import "https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@400;500;600;700&display=swap";
 
 /* Currency symbols the main face may lack (₹ ₱ ₩ ₦ ₽ ₺ ₴ ₸ ₿ …; ฿ ৳ ៛): Noto Sans, instead of a
    heavier system face that reads too dark (currency-symbol-font rule, user 2026-11-25). Google
@@ -76,12 +79,15 @@
    * by the template, loaded from Google Fonts); it fills in the glyphs the main face lacks.
    */
   --mn-symbol-fonts: "Noto Sans", "Noto Sans Thai", "Noto Sans Bengali", "Noto Sans Khmer";
-  --mn-font: var(--subtitle-font, "Roboto"), var(--mn-script-font, "Roboto"), var(--mn-symbol-fonts), sans-serif;
-  --mn-title-font: var(--title-font, "Roboto"), var(--mn-script-font, "Roboto"), var(--mn-symbol-fonts), sans-serif;
+  --mn-font: var(--subtitle-font, "Roboto Slab"), var(--mn-script-font, "Roboto Slab"), var(--mn-symbol-fonts), serif;
+  --mn-title-font: var(--title-font, "Roboto Slab"), var(--mn-script-font, "Roboto Slab"), var(--mn-symbol-fonts), serif;
   --mn-table-font: var(--mn-font);
-  /* Heading Font (Change Color & Font, template.titleFont → --title-font): the title, captions,
-     section and table headings, every field / totals label, the Total bar and the signature
-     lines. Body Font (template.bodyFont → --subtitle-font): names, values and running text.
+  /* Heading Font (Change Color & Font, template.titleFont → --title-font): the title, the
+     blocks' captions (Billed By, Shipped To, Transport Details…), the item and summary tables'
+     headings and the section titles (Terms, Notes, Attachments, Bank Details, Scan to pay via
+     UPI, Additional Information, Total in words) — as Refrens' native New Minimal (user,
+     2026-11-30). Body Font (template.bodyFont → --subtitle-font): everything else, field
+     names (GSTIN, Invoice No, Transport Mode…) and totals labels included.
      Either one alone sets both when the other is unset (the renderer copies body to title). */
   --mn-label-font: var(--mn-title-font);
 
@@ -445,6 +451,17 @@
   line-height: var(--mn-lh);
 }
 
+/* dir="auto" keeps an Arabic / Hebrew name's letters in their own order, but it lines up with
+   its caption and address on the document's start side, not at the column's far edge (user,
+   2026-11-30: "العميل 2" sat at the right of an English invoice). */
+.mn-doc:not([dir="rtl"]) .mn-band .mn-party-name {
+  text-align: left;
+}
+
+.mn-doc[dir="rtl"] .mn-band .mn-party-name {
+  text-align: right;
+}
+
 .mn-party-name {
   color: var(--mn-ink);
   font-family: var(--mn-font);
@@ -476,7 +493,6 @@
 
 .mn-field-label {
   color: var(--mn-muted);
-  font-family: var(--mn-label-font);
   font-weight: 400;
   overflow-wrap: break-word;
 }
@@ -657,7 +673,6 @@
 
 .mn-kv-label {
   color: var(--mn-label);
-  font-family: var(--mn-label-font);
   font-weight: 400;
   letter-spacing: 0;
   overflow-wrap: break-word;
@@ -1252,10 +1267,14 @@
 }
 
 /* A long file name is cut with an ellipsis; it never sets the column's width. */
+/* Attachments numbered 1., 2., … as Refrens' native New Minimal (user, 2026-11-30): the number
+   in a column of its own, the file name beside it and wrapping inside its column (never under
+   the number), so a long name stays whole and readable. */
 .mn-attachments {
   contain: inline-size;
   padding: 0;
   list-style: none;
+  counter-reset: mn-attachment;
   color: var(--mn-ink);
   font-size: calc(var(--mn-font-size-s) * var(--mn-text-scale, 1));
   line-height: var(--mn-lh);
@@ -1266,9 +1285,22 @@
 }
 
 .mn-attachments > li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: grid;
+  grid-template-columns: minmax(2.5ch, max-content) minmax(0, 1fr);
+  column-gap: 4px;
+  counter-increment: mn-attachment;
+  break-inside: avoid;
+}
+
+.mn-attachments > li::before {
+  content: counter(mn-attachment) ".";
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.mn-attachments > li > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mn-attachments a {
@@ -1435,12 +1467,6 @@
   line-height: var(--mn-lh);
 }
 
-/* The totals' labels and the whole Total bar in the Heading Font. */
-.mn-totals-table .mn-totals .ceres-subtotal-label,
-.mn-totals-table .mn-totals .mn-grand-row > * {
-  font-family: var(--mn-label-font);
-}
-
 /* ------------------------------------------------------------ signature */
 
 /* "For <business>", the signature, "Authorised Signatory", centred in the column (Refrens'
@@ -1451,11 +1477,6 @@
   gap: 8px;
   text-align: center;
   letter-spacing: 0;
-}
-
-.mn-signature-for,
-.mn-signature-label {
-  font-family: var(--mn-label-font);
 }
 
 .mn-signature-for {
@@ -2051,6 +2072,18 @@
   .mn-band-logistics > *,
   .mn-band :is(.mn-party, .mn-fields, .mn-meta-list, .mn-details-compliance, .mn-supply) {
     break-inside: auto;
+  }
+
+  /*
+   * Shipped From | Shipped To | Transport Details goes over to the next page whole when it does
+   * not fit at a page's foot (user, 2026-11-30: split, its columns' last lines started the next
+   * page apart from their captions). Chrome still breaks it, line by line, only when the row is
+   * taller than a page.
+   */
+  .mn-band > .mn-band-row.mn-band-logistics,
+  .mn-band-logistics > *,
+  .mn-doc .mn-band .mn-band-logistics :is(.mn-party, .mn-fields, .mn-field-label, .mn-field-value, .mn-party-address) {
+    break-inside: avoid;
   }
 
   .mn-band :is(.mn-party-name, .mn-qr) {
