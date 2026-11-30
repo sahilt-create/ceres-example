@@ -169,18 +169,6 @@
               {{/if}}
             </div>
 
-            {{!-- Long running-text details (a custom field's paragraph): a full-width row under
-                  the three columns, the label beside the text (helpers.ts wideDetails). --}}
-            {{#if view.wideDetails.length}}
-              <div class="mn-band-row mn-wide-details" data-testid="section" data-section="wide-details">
-                <div class="mn-fields">
-                  {{#each view.wideDetails}}
-                    <p class="mn-field mn-detail mn-meta-{{key}}"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="mn-field-label mn-detail-label">{{label}}</span><span class="mn-field-value mn-detail-value">{{value}}</span></p>
-                  {{/each}}
-                </div>
-              </div>
-            {{/if}}
-
             {{!-- Shipped From | Shipped To | Transport Details: each takes the next column, no gap
                   where one is missing. The IRN and e-way bill sit among the details above. --}}
             <div class="mn-band-row mn-band-logistics" data-testid="section" data-section="logistics">

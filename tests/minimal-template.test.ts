@@ -672,7 +672,6 @@ describe("Minimal Template — boolean settings", () => {
     expect(s.mapped.visibility.letterHeadOnFirstPage).toBe(true);
   });
 
-  // Skipped on main: needs master's shared normalizer (as Modern on main).
   it.skip("irnPosition places the compliance box above or below the items; the document QR prints whenever the document has one", () => {
     const withIrn = (edit?: (invoice: Json) => void) =>
       render((invoice) => {
@@ -1285,7 +1284,6 @@ describe("Minimal Template — the platform's other settings, under every alias"
     expect(render()).not.toContain("data-ceres-batch-summary");
   });
 
-  // Skipped on main: needs master's shared normalizer (as Modern on main).
   it.skip("uses the item batches only when the stock summary is switched on, with the business's columns", () => {
     const itemBatches = (invoice: Json) => {
       invoice.items[1].batchSummary = [{ batchName: "LOT-7", quantity: 1 }];
@@ -1857,7 +1855,6 @@ describe("Minimal Template — review round 2 (2026-10-23)", () => {
     expect(css()).not.toMatch(/150px/);
   });
 
-  // Skipped on main: needs master's shared normalizer (as Modern on main).
   it.skip("names the Place of Supply from its GST code, as refrens.com", () => {
     const html = render((invoice) => {
       invoice.placeOfSupply = "29";
@@ -2303,5 +2300,43 @@ describe("Minimal Template — Applied Exchange Rate label (user, 2026-11-26)", 
     plain.forEach((row: Json) =>
       expect(row.label).toBe("Applied Exchange Rate")
     );
+  });
+});
+
+describe("Minimal Template — items Refrens marks hidden (user, 2026-11-30)", () => {
+  it("prints a quick expenditure's item (hidden: true), as Refrens' own templates do", () => {
+    const html = render((invoice) => {
+      invoice.isExpenditure = true;
+      invoice.isQuickExpenditure = true;
+      invoice.items = [
+        {
+          ...invoice.items.find((item: Json) => !item.group),
+          name: "Expenditure",
+          hidden: true,
+        },
+      ];
+    });
+    const rows = html.match(/<tr class="mn-item-row[\s\S]*?<\/tr>/g) || [];
+    expect(rows.length).toBe(1);
+    expect(rows[0]).toContain("Expenditure");
+    expect(html).toContain('mn-band-caption">Expenditure Details<');
+  });
+});
+
+describe("Minimal Template — blank saved labels (user, 2026-11-30)", () => {
+  it("prints the default caption when Refrens saved a label as an empty string", () => {
+    const html = render((invoice) => {
+      invoice.customLabels = {
+        ...invoice.customLabels,
+        billedTo: "",
+        shippedFrom: "",
+        shippedTo: " ",
+      };
+      invoice.shippedFrom = { name: "Warehouse", city: "Kolkata" };
+      invoice.shippedTo = { name: "Site Office", city: "Howrah" };
+    });
+    expect(html).toContain('mn-band-caption">Billed To<');
+    expect(html).toContain('mn-band-caption">Shipped From<');
+    expect(html).toContain('mn-band-caption">Shipped To<');
   });
 });

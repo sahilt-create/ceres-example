@@ -332,11 +332,11 @@ const labelOr = (labels: UnknownRecord, key: string, fallback: string) =>
   firstText(labels[key], fallback);
 
 /*
- * A section heading: an empty override deliberately hides it (the platform's guarded
- * heading), so only a key that was never set falls back.
+ * A section heading: the business's own wording, or the default when none is saved. Refrens
+ * stores blank labels ("" for shippedFrom / shippedTo / billedTo on many documents); a blank
+ * one never hides the heading (user 2026-11-30: Shipped From / Shipped To captions missing).
  */
-const heading = (labels: UnknownRecord, key: string, fallback: string) =>
-  typeof labels[key] === "string" ? text(labels[key]) : fallback;
+const heading = labelOr;
 
 /* ------------------------------------------------------------------ settings */
 
@@ -1742,14 +1742,6 @@ const customFieldValue = (field: UnknownRecord, ctx: FormatContext) => {
  */
 /* Characters beyond which a header detail's value moves under its label. */
 const META_LONG = 30;
-/* Running text too long for the details column (see buildMinimalView wideDetails). */
-const WIDE_DETAIL = 80;
-const isWideDetail = (row: { value?: unknown; isDate?: unknown }): boolean =>
-  !row.isDate &&
-  typeof row.value === "string" &&
-  row.value.length > WIDE_DETAIL &&
-  /\s/.test(row.value);
-
 /*
  * The business's saved order for the document details (documentFieldOrder /
  * documentDetailsOrder / headerFieldOrder, on the document or its template): entries are
@@ -2939,7 +2931,10 @@ export const mapItemTable = (
   const labels = asRecord(invoice.customLabels);
   const listed = asArray(invoice.items)
     .map(asRecord)
-    .filter((item) => item.hidden !== true && item.isAdditionalCharge !== true);
+    // Every item prints, item.hidden included: Refrens marks a quick expenditure's items hidden
+    // (an entry-form flag) and its own templates print them; filtered out, the table showed its
+    // heading row and no item (expenditure 6a5ee496…, user 2026-11-30).
+    .filter((item) => item.isAdditionalCharge !== true);
   const realItems = listed.filter(isRealItem);
   const allColumns = resolveColumns(state, realItems);
   const items = withGroupSubtotals(listed, allColumns, settings.groupSubtotal);
@@ -4393,15 +4388,18 @@ const DOC_TYPE_TITLES: Record<string, string> = {
   SALESORDER: "Sales Order",
   CREDITNOTE: "Credit Note",
   DEBITNOTE: "Debit Note",
+  EXPENDITURE: "Expenditure",
 };
 export const detailsTitle = (invoice: UnknownRecord): string => {
   const labels = asRecord(invoice.customLabels);
   const own = text(labels.documentDetails);
   if (own) return own;
-  const name = firstText(
-    DOC_TYPE_TITLES[text(invoice.billType).toUpperCase()],
-    "Document"
-  );
+  // An expenditure is stored as an INVOICE with isExpenditure (Refrens' "Expenditure").
+  const type =
+    invoice.isExpenditure === true || invoice.isQuickExpenditure === true
+      ? "EXPENDITURE"
+      : text(invoice.billType).toUpperCase();
+  const name = firstText(DOC_TYPE_TITLES[type], "Document");
   return `${name} Details`;
 };
 
@@ -4508,12 +4506,10 @@ export const buildMinimalView = (root: unknown) => {
       parties.find((party) => asRecord(party).role === "billed-by") || null,
     buyer:
       parties.find((party) => asRecord(party).role === "billed-to") || null,
-    // The band's details strip: the document details, then what is due.
-    // A detail of more than 80 characters of running text (a custom field's paragraph) leaves
-    // the narrow details column for a full-width row under the three columns, its label beside
-    // it: in the column it ran down three pages of a real PDF (quotation LTG3443, 2026-11-26).
-    details: meta.filter((row) => !isWideDetail(row)),
-    wideDetails: meta.filter(isWideDetail),
+    // Every document detail in its own section, a long custom header field too (its text wraps
+    // beside its label and breaks line by line in print; user, 2026-11-30: kept out of context
+    // in a row of its own, it read as part of the party above).
+    details: meta,
     // A table whose columns cannot fit the printed width at the design's 12 px cell padding
     // prints with 6 px (text keeps its size; tables never shrink, user rule 2026-11-01).
     printTight: table.printFixedWidth + 160 > print.printWidth,
@@ -6339,10 +6335,12 @@ const STRETCH_STYLE_ID = "mn-stretch-pages";
 const PAGE_HEIGHTS: [number, number] = [280, 1800];
 
 /*
- * An item lengthened at a page break runs to the page's foot less this (as the E-commerce
- * template): its row's rule then lands on the page piece's closing rule, not above it.
+ * An item lengthened at a page break runs to the page's foot less this. 40 px, not 4: on pages a
+ * stamped every-page letterhead and footer shrink, the planner's room came out 24–40 px larger
+ * than Chrome's and the fill spilled onto the next page as an empty piece of table (heading row
+ * only; credit note UG006, 2026-11-30, at text scale 0.8 and 0.9).
  */
-const BREAK_SLACK = 4;
+const BREAK_SLACK = 40;
 
 export const stretchPrintRules = (
   units: FlowUnit[],
