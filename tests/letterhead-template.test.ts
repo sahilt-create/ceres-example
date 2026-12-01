@@ -2259,6 +2259,10 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
     expect(css()).toMatch(
       /\.lh-foot-row > :only-child \{\s*grid-column: 1 \/ -1;/
     );
+    // Split by a page break, each piece keeps the band's padding (user, 2026-12-01).
+    expect(css()).toMatch(
+      /\.lh-doc \.lh-foot-band \{[^}]*box-decoration-break: clone;/
+    );
     expect(css()).toMatch(
       /\.lh-foot-row > \.lh-bank \{\s*justify-content: flex-start;/
     );
@@ -2281,6 +2285,13 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
       /\.lh-grand-row > \* \{[^}]*border-top: 1px solid var\(--lh-ink\);[^}]*border-bottom: 1px solid var\(--lh-ink\);/
     );
     expect(css()).toMatch(/--lh-font-size-grand: 18px;/);
+    // The grand total's figure and Payment Record's Due Amount in the theme colour (native).
+    expect(css()).toMatch(
+      /\.lh-grand-row > \.ceres-subtotal-value \{\s*color: var\(--lh-accent-text\);/
+    );
+    expect(css()).toMatch(
+      /\.lh-payment-record \[class~="lh-meta-dueAmount"\] > \.lh-field-value \{\s*color: var\(--lh-accent-text\);/
+    );
   });
 
   it("sets capitals only on captions and table headings; never above weight 600", () => {
