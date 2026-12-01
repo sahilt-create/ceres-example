@@ -6331,6 +6331,29 @@ const flowUnits = (
       ) {
         const before = units.length;
         walk(child);
+        /*
+         * The tinted foot band split by a page break draws its padding again on each piece
+         * (styles.css box-decoration-break: clone): its top padding at the next page's start
+         * and its bottom padding at the page's foot, as a table's repeated heading and closing
+         * rule. Unmodelled, the planner put the last page 50 px short and the last-page footer,
+         * pushed down to its foot, went over onto a page of its own (2026-12-01).
+         */
+        if (
+          child.matches(".lh-foot-band") &&
+          getComputedStyle(child).boxDecorationBreak === "clone" &&
+          units.length > before
+        ) {
+          const band = box(child);
+          const padTop = units[before].top - band.top;
+          const padBottom = band.bottom - units[units.length - 1].bottom;
+          units.slice(before).forEach((unit, n) => {
+            /* eslint-disable no-param-reassign */
+            unit.head = (unit.head || 0) + Math.max(0, padTop);
+            unit.close = (unit.close || 0) + Math.max(0, padBottom);
+            if (n === 0) unit.first = true;
+            /* eslint-enable no-param-reassign */
+          });
+        }
         if (join && units.length > before + 1 && before > 0) {
           // The first unit inside goes with what came before it (the unit before `before`;
           // joined to the last unit inside, a whole line item and its images went missing
@@ -6478,7 +6501,15 @@ export const stretchPrintRules = (
    * measures. A page break inside the table is filled only where both put the units on the
    * same pages up to it, by the wider measure's room (the smaller). Without it, none.
    */
-  wide?: FlowUnit[]
+  wide?: FlowUnit[],
+  /*
+   * The last-page footer's own top margin (CSS px), when the template draws it after the
+   * content: the space left under the document's last unit on its page is added to it, so the
+   * footer ends on the page's foot (user, 2026-12-01). placeFootersOnPageEdge does this in a
+   * browser's print only; the PDF service is in print media before the template runs and
+   * cannot measure a page there.
+   */
+  footerMargin?: number
 ): string => {
   const widthQuery = pageWidth
     ? ` and (min-width: ${Math.floor(
@@ -6515,13 +6546,47 @@ export const stretchPrintRules = (
             flowAt(next, page) < flowAt(least, page) ? next : least
           )
         : undefined;
-    if (room && flowAt(room, page) > slack)
+    const fillsLastPage = Boolean(room && flowAt(room, page) > slack);
+    if (room && fillsLastPage)
       parts.push(
         `.lh-doc.is-stretch .lh-items .lh-filler { --lh-filler-height: ${length(
           room,
           slack
         )}; }`
       );
+    if (footerMargin !== undefined) {
+      const narrowPlaced = placeUnits(sized, pageLayout);
+      const widePlaced =
+        wide && wide.length === units.length
+          ? placeUnits(flowAtHeight(wide, height), pageLayout)
+          : narrowPlaced;
+      const last = units.length - 1;
+      const ends = [narrowPlaced, widePlaced].map((at) => at.placed[last]);
+      const bothPlaced = ends.every(Boolean) && ends[0].page === ends[1].page;
+      // Text broken across a page before it (terms, notes) is placed to within a line: the
+      // footer then keeps BREAK_SLACK back from the foot rather than none, so it can never be
+      // pushed onto a page of its own.
+      const unsure =
+        Math.min(narrowPlaced.cut, widePlaced.cut, narrowPlaced.doubt) <= last;
+      const footerKeep = unsure ? Math.max(BREAK_SLACK, slack) : slack;
+      // The stretched table already runs to the foot of the last page: nothing to add.
+      const stretchedThere =
+        fillsLastPage &&
+        document.querySelector(".lh-doc.is-stretch") !== null &&
+        narrowPlaced.placed[anchor]?.page === ends[0]?.page;
+      if (bothPlaced && !stretchedThere) {
+        // The layout as laid out (not the wider measure, which over-counted text lines and left
+        // the footer 90-160 pt above the foot; quotation 2026/02/1355 at text scale 0.9-1.2).
+        const below = roomBelow(ends[0]);
+        if (flowAt(below, page) > footerKeep)
+          parts.push(
+            `.lh-doc.is-footer-edge .lh-page-body > .lh-letterhead-footer:not(.lh-footer-fixed):not(.lh-footer-spacer):not(.is-empty):not(.is-released) { margin-top: ${length(
+              { c: below.c + footerMargin, k: below.k },
+              footerKeep
+            )}; }`
+          );
+      }
+    }
     /*
      * The break fills only look at the units up to the table's end (the anchor), so the two
      * measures need to match there only: the blocks after the table may group differently (a
@@ -6644,6 +6709,10 @@ export const releaseTallFooter = (root: ParentNode = document): void => {
     while (block && !block.getClientRects().length)
       block = block.previousElementSibling as HTMLElement | null;
     if (!block || !(page > 0)) return;
+    // A block that breaks across pages (the tinted foot band, line by line) leaves only its last
+    // lines with the footer: kept, they share the last page. Released, the footer printed alone
+    // on a page of its own (A5 quotation 2026/02/1355, 2026-12-01).
+    if (!getComputedStyle(block).breakInside.startsWith("avoid")) return;
     const gap = parseFloat(getComputedStyle(footer).marginTop) || 0;
     const together =
       block.getBoundingClientRect().height +
@@ -6687,9 +6756,24 @@ export const stretchItemTable = (root: ParentNode = document): void => {
     stretchOnScreen(doc, filler);
     return;
   }
-  if (!doc.classList.contains("is-stretch")) return;
+  const footer = doc.querySelector<HTMLElement>(
+    ".lh-page-body > .lh-letterhead-footer:not(.lh-footer-fixed):not(.lh-footer-spacer):not(.is-empty)"
+  );
+  const lastFooter =
+    footer &&
+    footer.getClientRects().length &&
+    !doc.classList.contains("is-pageless")
+      ? footer
+      : null;
+  // Without the stretch the planner still runs for the last-page footer alone.
+  if (!doc.classList.contains("is-stretch") && !lastFooter) return;
   // The footer released or kept first: kept, the planner joins it to the block before it.
   releaseTallFooter(root);
+  // Measured at its own margin, not one a previous run set (is-footer-edge off).
+  doc.classList.remove("is-footer-edge");
+  const footerMargin = lastFooter
+    ? parseFloat(getComputedStyle(lastFooter).marginTop) || 0
+    : undefined;
   // Measured without the filler (is-filled off) and no row lengthened at a page break (marks
   // off), then shown with the rules' heights. Measured twice: as laid out, and with the text a
   // touch wider (is-flow-measure, styles.css), as Chrome prints it.
@@ -6704,7 +6788,8 @@ export const stretchItemTable = (root: ParentNode = document): void => {
     if (unit.group === 0 && unit.row instanceof HTMLTableRowElement)
       unit.row.setAttribute("data-lh-break", String(at));
   });
-  doc.classList.add("is-filled");
+  if (doc.classList.contains("is-stretch")) doc.classList.add("is-filled");
+  if (lastFooter) doc.classList.add("is-footer-edge");
   remarkJointCorners(doc);
   const rules = wrap && table ? columnRules(wrap, table) : undefined;
   if (wrap && rules) {
@@ -6749,7 +6834,8 @@ export const stretchItemTable = (root: ParentNode = document): void => {
         zoom,
         slack,
         pageWidth,
-        wide?.units
+        wide?.units,
+        footerMargin
       )
     : "";
   if (style.textContent !== css) style.textContent = css;

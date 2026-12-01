@@ -967,8 +967,16 @@
   height: auto;
 }
 
-.lh-large-image + .lh-large-image {
-  margin-top: 8px;
+/* An item's images, a row each, read as one block: 8 px between them, no rule. */
+.lh-items > tbody > tr.lh-image-row:has(+ tr.lh-image-row.is-more) > td {
+  --lh-sep: 0 0 transparent;
+
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.lh-items .lh-image-row.is-more > td {
+  padding-top: 10px; /* the table's cell padding: the same gap under a repeated heading */
 }
 
 /* The column-sum row ("Total"): the zebra colour, closing the table's rounded bottom. */
@@ -1267,6 +1275,18 @@
   font-weight: 600 /* never above 600 (user rule) */;
   line-height: 1.3333;
   letter-spacing: 0;
+}
+
+/* The grand total's figure in the theme colour, as Refrens' native Letterhead (user,
+   2026-12-01); the label stays in the ink colour. A light theme colour uses the ink
+   (--lh-accent-text). */
+.lh-totals-table .lh-totals .lh-grand-row > .ceres-subtotal-value {
+  color: var(--lh-accent-text);
+}
+
+/* Payment Record's Due Amount in the theme colour too (native Letterhead). */
+.lh-payment-record [class~="lh-meta-dueAmount"] > .lh-field-value {
+  color: var(--lh-accent-text);
 }
 
 /* The rules run across the column gap, so they read as one line. */
@@ -1892,6 +1912,17 @@
     break-before: avoid;
   }
 
+  /* The item's first image stays with it; a page may break before each later image (a row
+     each), never through one: a two-image row split under the repeated heading, the second
+     image's top touching it (quotation 2026/02/1355, 2026-12-01). */
+  .lh-items .lh-image-row.is-more {
+    break-before: auto;
+  }
+
+  .lh-items .lh-image-row {
+    break-inside: avoid;
+  }
+
   /* An item's original images never taller than 55 % of a page, in proportion, so an item
      and its images print together on one page (user, 2026-10-19; as the Viraj template). */
   .lh-large-image {
@@ -1995,6 +2026,15 @@
   .lh-doc .lh-band,
   .lh-doc .lh-foot-band {
     padding-inline: 16px;
+  }
+
+  /* The foot band split by a page break keeps its 24 px inside on every piece: the tint and
+     padding are drawn again at the foot of one page and the top of the next, so what continues
+     there never starts at the band's very edge (user, 2026-12-01). */
+  .lh-doc .lh-foot-band {
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   .lh-tab {
@@ -2407,13 +2447,28 @@ body[class~="isDibella"]
     border-color: transparent;
   }
 
+  /* The heading's colour in one shape too (the outline below carries it, behind the headings):
+     painted cell by cell, the end cells (one layer) and the middle ones (overlapping layers)
+     left a lighter last line at a fractional print size, a pale notch under the first and last
+     columns on every repeated heading (quotation 2026/02/1355, 2026-12-01). A ::before would
+     lay out as an extra first cell and shift the columns. */
+  .lh-doc .lh-items > thead > tr > th {
+    position: relative;
+    z-index: 1;
+    background: none;
+    box-shadow: none;
+  }
+
   .lh-items > thead > tr::after {
     position: absolute;
     inset: 0;
     box-sizing: border-box;
-    border: 1px solid var(--lh-line);
+    z-index: 0;
+    border: 1px solid var(--lh-head-tint); /* the heading's own colour, as on screen: grey sides
+                                               and ends showed round the green heading */
     border-bottom: 0;
     border-radius: 8px 8px 0 0;
+    background: var(--lh-head-tint);
     content: "";
     pointer-events: none;
   }

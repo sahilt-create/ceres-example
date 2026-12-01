@@ -234,11 +234,14 @@
                         </td>
                       </tr>
                       {{#if originalImages.length}}
-                        <tr class="lh-image-row lh-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="lh-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
-                        </tr>
+                        {{!-- One row per original image, so a page breaks between images and never
+                              through one (user, 2026-12-01: a two-image row split under the repeated
+                              heading). --}}
+                        {{#each originalImages}}
+                          <tr class="lh-image-row lh-group-image-row{{#unless @first}} is-more{{/unless}}{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                            <td colspan="{{../colspan}}"><img class="lh-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
+                          </tr>
+                        {{/each}}
                       {{/if}}
                     {{else}}
                       {{#if nameRow}}
@@ -295,12 +298,12 @@
                         </tr>
                       {{/if}}
                       {{#if imageRow}}
-                        {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="lh-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="lh-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
-                        </tr>
+                        {{!-- Original images: a row each under the item, across the whole table. --}}
+                        {{#each originalImages}}
+                          <tr class="lh-image-row{{#unless @first}} is-more{{/unless}}{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                            <td colspan="{{../colspan}}"><img class="lh-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
+                          </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
