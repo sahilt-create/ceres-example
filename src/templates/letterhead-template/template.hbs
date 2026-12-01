@@ -14,7 +14,7 @@
   update targets.
 --}}
 {{#with (lhView @root) as |view|}}
-<div class="lh-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-lh-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-lh-side-margin="{{view.print.sideMargin}}" data-lh-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--lh-text-scale: {{view.print.textScale}}; --lh-print-scale: {{view.print.printScale}}; --lh-print-width: {{view.print.printWidth}}px; --lh-browser-print-width: {{view.print.browserPrintWidth}}px; --lh-print-base: {{view.print.printBase}}px; --lh-browser-print-height: {{view.print.browserPrintHeight}}px; --lh-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --lh-theme: {{view.theme.accent}}; --lh-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --lh-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --lh-script-font: {{{view.script.font}}};{{/if}}">
+<div class="lh-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-lh-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-lh-side-margin="{{view.print.sideMargin}}" data-lh-paper-width="{{view.print.paperWidth}}" data-lh-page-size="{{view.print.pageSize}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--lh-text-scale: {{view.print.textScale}}; --lh-print-scale: {{view.print.printScale}}; --lh-print-width: {{view.print.printWidth}}px; --lh-browser-print-width: {{view.print.browserPrintWidth}}px; --lh-print-base: {{view.print.printBase}}px; --lh-browser-print-height: {{view.print.browserPrintHeight}}px; --lh-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --lh-theme: {{view.theme.accent}}; --lh-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --lh-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --lh-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="lh-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -130,13 +130,6 @@
                       {{/each}}
                     </div>
                   {{/unless}}
-                  {{#unless view.supplyUnderShipTo}}{{#if view.supply}}
-                    <div class="lh-fields lh-supply" data-testid="section" data-section="supply" data-ceres-country-of-supply{{#if view.supply.hidden}} style="display:none"{{/if}}>
-                      {{#each view.supply.rows}}
-                        <p class="lh-field lh-supply-cell"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="lh-field-label">{{label}}</span><span class="lh-field-value">{{value}}</span></p>
-                      {{/each}}
-                    </div>
-                  {{/if}}{{/unless}}
                 </div>
                 {{!-- One QR: the e-invoice QR while the IRN is active, else the document QR; ZATCA / LHDN. --}}
                 <div class="lh-qr-list lh-details-qrs">
@@ -201,13 +194,6 @@
                     {{/each}}
                   </div>
                 {{/if}}
-                {{#if isShipTo}}{{#if view.supply}}
-                    <div class="lh-fields lh-supply" data-testid="section" data-section="supply" data-ceres-country-of-supply{{#if view.supply.hidden}} style="display:none"{{/if}}>
-                      {{#each view.supply.rows}}
-                        <p class="lh-field lh-supply-cell"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="lh-field-label">{{label}}</span><span class="lh-field-value">{{value}}</span></p>
-                      {{/each}}
-                    </div>
-                  {{/if}}{{/if}}
               </div>
             {{/each}}
 
@@ -369,6 +355,16 @@
                 on the left; the totals, then "For <business>" over the signature on the right. --}}
           <div class="lh-bottom">
             <div class="lh-bottom-main">
+              {{!-- Country / Place of Supply under the items, beside the totals (Refrens' native
+                    Letterhead, quotation A00052-E). --}}
+              {{#if view.supply}}
+                <div class="lh-fields lh-supply" data-testid="section" data-section="supply" data-ceres-country-of-supply{{#if view.supply.hidden}} style="display:none"{{/if}}>
+                  {{#each view.supply.rows}}
+                    <p class="lh-field lh-supply-cell"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="lh-field-label">{{label}}</span><span class="lh-field-value">{{value}}</span></p>
+                  {{/each}}
+                </div>
+              {{/if}}
+
               {{#if view.words}}
                 <section class="lh-card lh-words ceres-subtotal-words{{#if view.totals.hidden}} is-hidden-by-totals{{/if}}{{#if view.words.hiddenBySetting}} is-hidden-by-words-setting{{/if}}" data-ceres-total-in-words>
                   <h2 class="lh-card-title lh-words-label">{{view.words.label}}</h2>
@@ -376,33 +372,6 @@
                 </section>
               {{/if}}
 
-              {{#if view.notes}}
-                <section class="lh-card lh-notes" data-testid="section" data-section="notes">
-                  {{#if view.notes.title}}<h2 class="lh-card-title" data-role="title">{{view.notes.title}}</h2>{{/if}}
-                  <div class="lh-note-body">{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}</div>
-                </section>
-              {{/if}}
-
-              {{#if view.additional}}
-                <section class="lh-card" data-testid="section" data-section="additional">
-                  {{#if view.additional.title}}<h2 class="lh-card-title" data-role="title">{{view.additional.title}}</h2>{{/if}}
-                  <div class="lh-kv">
-                    {{#each view.additional.rows}}
-                      <span class="lh-kv-label" data-role="ai-label">{{label}}</span>
-                      <span class="lh-kv-value{{#if isDate}} lh-num{{/if}}" data-role="ai-value">{{#if isDate}}{{lhDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span>
-                    {{/each}}
-                  </div>
-                </section>
-              {{/if}}
-
-              {{#if view.attachments}}
-                <section class="lh-card" data-testid="section" data-section="attachments">
-                  {{#if view.attachments.title}}<h2 class="lh-card-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
-                  <ol class="lh-attachments">
-                    {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
-                  </ol>
-                </section>
-              {{/if}}
             </div>
 
             <div class="lh-bottom-side">
@@ -458,61 +427,17 @@
             </div>
           </div>
 
-          {{!-- The tinted foot band (Letterhead design): Terms | Bank Account Details | UPI - Scan to pay. --}}
-          {{#if view.hasFootBand}}
-            <footer class="lh-foot-band" data-testid="section" data-section="foot-band">
-              {{#if view.terms.length}}
-                <div class="lh-foot-terms">
-                  {{#each view.terms}}
-                    <section class="lh-card lh-terms" data-testid="section" data-section="terms">
-                      <h2 class="lh-card-title" data-role="title">{{title}}</h2>
-                      <ol class="lh-terms-list">
-                        {{#each items}}<li>{{this}}</li>{{/each}}
-                      </ol>
-                    </section>
-                  {{/each}}
-                </div>
-              {{/if}}
-              {{#if view.bank.show}}
-                <section class="lh-card lh-bank" data-testid="section" data-section="bank">
-                  {{#if view.bank.rows.length}}
-                    <div class="lh-bank-main">
-                      {{#if view.bank.title}}<h2 class="lh-card-title" data-role="title">{{view.bank.title}}</h2>{{/if}}
-                      <div class="lh-kv lh-bank-rows">
-                        {{#each view.bank.rows}}
-                          <span class="lh-kv-label lh-bank-{{key}}">{{label}}</span>
-                          <span class="lh-kv-value{{#if isNum}} lh-num{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{value}}</span>
-                        {{/each}}
-                        {{#if view.bank.upi}}{{#unless view.bank.upi.qr}}
-                          <span class="lh-kv-label lh-bank-upi">{{view.bank.upi.label}}</span>
-                          <span class="lh-kv-value lh-num" data-testid="num">{{view.bank.upi.id}}</span>
-                        {{/unless}}{{/if}}
-                      </div>
-                    </div>
-                  {{/if}}
-                  {{#if view.bank.upi.qr}}
-                    <figure class="lh-upi">
-                      <figcaption class="lh-card-title lh-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
-                      {{#if view.bank.upi.note}}<p class="lh-upi-note">{{view.bank.upi.note}}</p>{{/if}}
-                      <img class="lh-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
-                      <p class="lh-upi-id lh-num">{{view.bank.upi.id}}</p>
-                    </figure>
-                  {{/if}}
-                </section>
-              {{/if}}
-            </footer>
-          {{/if}}
-
-          {{!-- Summaries last, after terms, notes and attachments (user request, 2026-10-27); rendered
+          {{!-- Summaries after the attachments, before the Terms | Bank band (user, 2026-12-01: this
+                template's own order; the band closes the document); rendered
                 with their data, hidden while switched off (live toggles). --}}
-          <section class="lh-card lh-widget-table" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#if view.hsn.hidden}} style="display: none;"{{/if}}>
-            {{#if view.hsn.title}}<h3 class="lh-card-title" data-role="title">{{view.hsn.title}}</h3>{{/if}}
-            {{> HsnSummaryTable (computeHsnSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
-          </section>
-
           <section class="lh-card lh-widget-table" data-testid="section" data-section="tax-summary" data-ceres-tax-summary{{#if view.taxSummary.hidden}} style="display: none;"{{/if}}>
             {{#if view.taxSummary.title}}<h3 class="lh-card-title" data-role="title">{{view.taxSummary.title}}</h3>{{/if}}
             {{> TaxSummaryTable (computeTaxSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
+          </section>
+
+          <section class="lh-card lh-widget-table" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#if view.hsn.hidden}} style="display: none;"{{/if}}>
+            {{#if view.hsn.title}}<h3 class="lh-card-title" data-role="title">{{view.hsn.title}}</h3>{{/if}}
+            {{> HsnSummaryTable (computeHsnSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
           </section>
 
           {{#if view.stock}}
@@ -552,6 +477,81 @@
                 </table>
               </div>
             </section>
+          {{/if}}
+
+          {{!-- The tinted foot band, placed as Refrens' native Letterhead (quotation A00052-E): Terms and
+                Notes | Bank Details and UPI, then Additional Information, then Attachments. --}}
+          {{#if view.hasFootBand}}
+            <footer class="lh-foot-band" data-testid="section" data-section="foot-band">
+              <div class="lh-foot-row">
+              {{#if view.hasFootLeft}}
+                <div class="lh-foot-terms">
+                  {{#each view.terms}}
+                    <section class="lh-card lh-terms" data-testid="section" data-section="terms">
+                      <h2 class="lh-card-title" data-role="title">{{title}}</h2>
+                      <ol class="lh-terms-list">
+                        {{#each items}}<li>{{this}}</li>{{/each}}
+                      </ol>
+                    </section>
+                  {{/each}}
+              {{#if view.notes}}
+                <section class="lh-card lh-notes" data-testid="section" data-section="notes">
+                  {{#if view.notes.title}}<h2 class="lh-card-title" data-role="title">{{view.notes.title}}</h2>{{/if}}
+                  <div class="lh-note-body">{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}</div>
+                </section>
+              {{/if}}
+
+                </div>
+              {{/if}}
+              {{#if view.bank.show}}
+                <section class="lh-card lh-bank" data-testid="section" data-section="bank">
+                  {{#if view.bank.rows.length}}
+                    <div class="lh-bank-main">
+                      {{#if view.bank.title}}<h2 class="lh-card-title" data-role="title">{{view.bank.title}}</h2>{{/if}}
+                      <div class="lh-kv lh-bank-rows">
+                        {{#each view.bank.rows}}
+                          <span class="lh-kv-label lh-bank-{{key}}">{{label}}</span>
+                          <span class="lh-kv-value{{#if isNum}} lh-num{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{value}}</span>
+                        {{/each}}
+                        {{#if view.bank.upi}}{{#unless view.bank.upi.qr}}
+                          <span class="lh-kv-label lh-bank-upi">{{view.bank.upi.label}}</span>
+                          <span class="lh-kv-value lh-num" data-testid="num">{{view.bank.upi.id}}</span>
+                        {{/unless}}{{/if}}
+                      </div>
+                    </div>
+                  {{/if}}
+                  {{#if view.bank.upi.qr}}
+                    <figure class="lh-upi">
+                      <figcaption class="lh-card-title lh-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
+                      {{#if view.bank.upi.note}}<p class="lh-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                      <img class="lh-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
+                      <p class="lh-upi-id lh-num">{{view.bank.upi.id}}</p>
+                    </figure>
+                  {{/if}}
+                </section>
+              {{/if}}
+              </div>
+              {{#if view.additional}}
+                <section class="lh-card" data-testid="section" data-section="additional">
+                  {{#if view.additional.title}}<h2 class="lh-card-title" data-role="title">{{view.additional.title}}</h2>{{/if}}
+                  <div class="lh-kv">
+                    {{#each view.additional.rows}}
+                      <span class="lh-kv-label" data-role="ai-label">{{label}}</span>
+                      <span class="lh-kv-value{{#if isDate}} lh-num{{/if}}" data-role="ai-value">{{#if isDate}}{{lhDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span>
+                    {{/each}}
+                  </div>
+                </section>
+              {{/if}}
+
+              {{#if view.attachments}}
+                <section class="lh-card" data-testid="section" data-section="attachments">
+                  {{#if view.attachments.title}}<h2 class="lh-card-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
+                  <ol class="lh-attachments">
+                    {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
+                  </ol>
+                </section>
+              {{/if}}
+            </footer>
           {{/if}}
 
           {{#if view.enquiry}}

@@ -1,5 +1,10 @@
 @import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
 
+/* Currency symbols the main face may lack (₹ ₱ ₩ ₦ ₽ ₺ ₴ ₸ ₿ …; ฿ ৳ ៛): Noto Sans, instead of a
+   heavier system face that reads too dark (currency-symbol-font rule, user 2026-11-25). Google
+   serves them by unicode-range, so only the subsets a page uses download. */
+@import "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Khmer:wght@400;600&display=swap";
+
 /*
  * Letterhead Template — the user's "letterhead.pdf" design (2026-11-19), built on the Modern
  * template's print engine.
@@ -16,6 +21,16 @@
  * tables' titles (capitals, the user's pick, 2026-10-24). Text sizes follow the
  * document's text scale (--lh-text-scale).
  */
+
+/* Antialiased text everywhere on the page, the host's wrappers included (user, 2026-11-26:
+   a rule for every template). */
+:root:has(.lh-doc),
+:root:has(.lh-doc) body {
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+}
 
 .lh-doc {
   /* Smooth, lighter glyph edges on macOS screens (user, 2026-11-04). */
@@ -77,8 +92,9 @@
    * --lh-script-font is the Noto face for the document's Language/Script setting (set inline
    * by the template, loaded from Google Fonts); it fills in the glyphs the main face lacks.
    */
-  --lh-font: var(--subtitle-font, "Inter"), var(--lh-script-font, "Inter"), sans-serif;
-  --lh-title-font: var(--title-font, "Inter"), var(--lh-script-font, "Inter"), sans-serif;
+  --lh-symbol-fonts: "Noto Sans", "Noto Sans Thai", "Noto Sans Bengali", "Noto Sans Khmer";
+  --lh-font: var(--subtitle-font, "Inter"), var(--lh-script-font, "Inter"), var(--lh-symbol-fonts), sans-serif;
+  --lh-title-font: var(--title-font, "Inter"), var(--lh-script-font, "Inter"), var(--lh-symbol-fonts), sans-serif;
   --lh-table-font: var(--lh-font);
   --lh-label-font: var(--lh-title-font);
 
@@ -275,8 +291,10 @@
   align-items: center;
 }
 
+/* The document title in the theme colour (user, 2026-11-30); the ink colour on a light theme
+   (--lh-accent-text), and Lydia's live colour picker repaints it. */
 .lh-title {
-  color: var(--lh-ink);
+  color: var(--lh-accent-text);
   font-family: var(--lh-title-font);
   font-size: calc(var(--lh-font-size-xl) * var(--lh-text-scale, 1));
   font-weight: 600;
@@ -428,11 +446,13 @@
   white-space: pre-line;
 }
 
-/* Label | value rows: a 132 px label column (Letterhead design), 4 px between rows. */
+/* Label | value rows: the label column as wide as the card's longest label (at most 45 %, a
+   longer label wraps), the value 12 px after it (user, 2026-11-30: the fixed 132 px column left
+   too big a gap); 4 px between rows. */
 .lh-fields {
   display: grid;
-  grid-template-columns: minmax(0, calc(132px * var(--lh-text-scale, 1))) minmax(min-content, 1fr);
-  gap: 4px 0;
+  grid-template-columns: fit-content(45%) minmax(min-content, 1fr);
+  gap: 4px 12px;
   font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
   line-height: var(--lh-lh);
 }
@@ -447,7 +467,6 @@
 }
 
 .lh-field-label {
-  padding-inline-end: 8px;
   color: var(--lh-label);
   font-family: var(--lh-label-font);
   overflow-wrap: break-word;
@@ -580,8 +599,8 @@
    a shorter label), 16 px, the value. */
 .lh-kv {
   display: grid;
-  grid-template-columns: fit-content(50%) minmax(min-content, 1fr); /* a figure stays whole */
-  gap: 4px 24px; /* Letterhead design */
+  grid-template-columns: fit-content(45%) minmax(min-content, 1fr); /* a figure stays whole */
+  gap: 4px 12px; /* as the cards' fields (user, 2026-11-30) */
   color: var(--lh-ink);
   font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
   line-height: var(--lh-lh);
@@ -1150,7 +1169,8 @@
 .lh-attachments {
   contain: inline-size;
   padding: 0;
-  list-style: none;
+  list-style: decimal inside; /* numbered, as Refrens' native Letterhead lists them; inside, so
+                                 the clipped (ellipsis) line keeps its number */
   color: var(--lh-ink);
   font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
   line-height: var(--lh-lh);
@@ -1199,6 +1219,11 @@
      broke letter by letter ("CGS/T", "Tot/al"; real PDF, quotation A00052-E, 2026-11-01). */
   grid-template-columns: minmax(min-content, 1fr) fit-content(60%);
   gap: 4px 20px; /* rows 24 px apart (Letterhead design) */
+}
+
+/* A totals row left with only invisible characters takes no room (helpers removeHiddenSymbol). */
+.lh-totals-table .lh-totals > tr.is-blank-row {
+  display: none;
 }
 
 .lh-totals-table .lh-totals > tr {
@@ -1325,9 +1350,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 60px;
-  padding: 4px;
-  background: var(--lh-fill); /* the design's signature panel */
 }
 
 .lh-signature-for,
@@ -1358,16 +1380,41 @@
 
 /* ------------------------------------------------------------ foot band */
 
-/* Terms | Bank Account Details | UPI on the tint, edge to edge, 24 px inside (Letterhead
-   design). The terms take what the bank details leave; a missing part leaves no gap. */
+/* The tinted foot band sits straight on the letterhead footer, no white strip between them
+   (user, 2026-11-30); any other last block keeps the 24 px letterhead gap. */
+.lh-doc .lh-page-body > .lh-foot-band + .lh-letterhead-footer,
+.lh-doc .lh-page-body > .lh-foot-band + .refrens-branding-widget:empty + .lh-letterhead-footer {
+  margin-top: calc(-1 * var(--lh-section-gap));
+}
+
+/* The tint, edge to edge, 24 px inside (Letterhead design), holding what Refrens' native
+   Letterhead puts there (quotation A00052-E): Terms and Notes | Bank and UPI, then Additional
+   Information, then Attachments, 24 px apart. */
 .lh-foot-band {
   display: flex;
-  flex-wrap: wrap;
-  gap: 24px 40px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 24px;
   margin-inline: calc(-1 * var(--lh-gutter));
   padding: 24px var(--lh-gutter);
   background: var(--lh-tint);
+}
+
+/* Terms and Notes in the left column, Bank and UPI in the right, as Refrens' native Letterhead
+   (about 2 : 3); a long account name wraps in its column (bank-wrap rule) instead of pushing
+   the bank details under the terms. Either one alone takes the whole row. */
+.lh-foot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px 40px;
+  align-items: start;
+}
+
+.lh-foot-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+.lh-foot-row:not(:has(> *)) {
+  display: none;
 }
 
 .lh-foot-terms {
@@ -1378,10 +1425,16 @@
   min-width: 0;
 }
 
-.lh-foot-band > .lh-bank {
-  flex: 0 1 auto;
-  justify-content: space-between;
-  margin-inline-start: auto;
+/* Their text wraps to the column and never widens it (a wide table in the notes). */
+.lh-foot-terms > .lh-card {
+  contain: inline-size;
+}
+
+/* Bank rows from the column's start, the UPI block right after them (bank-wrap rule); with no
+   terms or notes the bank details move to the left edge (user, 2026-12-01). */
+.lh-foot-row > .lh-bank {
+  justify-content: flex-start;
+  margin-inline-start: 0;
 }
 
 .lh-foot-band .lh-card {
@@ -1403,8 +1456,10 @@
   letter-spacing: 0;
 }
 
+/* The UPI QR on the tint with no frame around it (user, 2026-12-01: no padding); 120 px, the
+   code's own white ground. */
 .lh-foot-band .lh-upi-qr {
-  padding: 4px;
+  padding: 0;
   background: var(--lh-paper);
 }
 
@@ -1725,15 +1780,12 @@
   }
 }
 
-/* Under 760 px (A5, a large text scale, a tablet): the cards two across, and the label column
-   hugs its labels up to the design's 132 px so a label does not break word by word. */
-@container lh-doc (width < 760px) {
+/* Under 640 px (A5, A4 at text scale 1.2, a tablet): the cards two across. Not 760: A4 at
+   margin 1 prints 734 px wide and its cards went two across, a long details card then ran a
+   page and left no room to stretch the table (quotation LTG3443, 2026-11-30). */
+@container lh-doc (width < 640px) {
   .lh-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .lh-fields {
-    grid-template-columns: fit-content(calc(132px * var(--lh-text-scale, 1))) minmax(min-content, 1fr);
   }
 }
 
@@ -1845,7 +1897,7 @@
   .lh-large-image {
     /* px cap: on a Pageless PDF's one tall page vh is the whole document. --lh-vh is the
        page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
-    max-height: min(calc(55 * var(--lh-vh, 1vh)), 600px);
+    max-height: min(calc(0.55 * (100 * var(--lh-vh, 1vh) - var(--lh-repeat-height, 0px))), 600px); /* 55 % of what the repeated letterhead / footer leave (helpers prepareBrowserPrint) */
 
     /* Never wider than its row: at the 600 px cap a wide photo ran 730 px on a 736 px Legal
        page, past the table's room, and the whole table printed at 98 % to make way for it. */
@@ -1918,15 +1970,26 @@
     break-before: avoid-page;
   }
 
+  /* Released (helpers releaseTallFooter) when the part before it and the footer together are
+     taller than a page: kept, Chrome left a page holding only the part before it. */
+  .lh-page-body > .lh-letterhead-footer.is-released {
+    break-before: auto;
+  }
+
   .lh-card-title {
     break-after: avoid-page;
   }
 
-  /* The header band and each box above the items print whole. In print the page has no
-     gutter of its own (margins are the paper's), so the tinted bands keep 16 px inside. */
-  .lh-band,
-  .lh-box {
+  /* The header band prints whole; the cards above the items break between their lines, a
+     long custom field line by line (field-line-breaks rule: moved whole, it left page 1 mostly
+     empty), each tab title with its first line. In print the page has no gutter of its own
+     (margins are the paper's), so the tinted bands keep 16 px inside. */
+  .lh-band {
     break-inside: avoid;
+  }
+
+  .lh-box {
+    break-inside: auto;
   }
 
   .lh-doc .lh-band,
@@ -2141,6 +2204,13 @@
     margin-top: var(--lh-section-gap);
   }
 
+  /* The foot band straight on the last-page footer in print too (blocks are spaced by margins
+     here, not the flex gap). */
+  .lh-doc .lh-page-body > .lh-foot-band + .lh-letterhead-footer,
+  .lh-doc .lh-page-body > .lh-foot-band + .refrens-branding-widget:empty + .lh-letterhead-footer {
+    margin-top: 0;
+  }
+
   /* 20 px from the band to the cards, as on screen. */
   .lh-doc .lh-page-body > .lh-band + * {
     margin-top: 20px;
@@ -2271,11 +2341,13 @@ body[class~="isDibella"]
   /* A card that can split (terms, notes, additional info, attachments) lays out as a block:
      Chrome split a column flex card at its very start, leaving an empty box at the page's
      foot. The 8 px between its parts moves from the gap to margins. */
-  .lh-bottom-main > .lh-card:not(.lh-bank) {
+  .lh-bottom-main > .lh-card:not(.lh-bank),
+  .lh-foot-band .lh-card:not(.lh-bank) {
     display: block;
   }
 
-  .lh-bottom-main > .lh-card:not(.lh-bank) > * + * {
+  .lh-bottom-main > .lh-card:not(.lh-bank) > * + *,
+  .lh-foot-band .lh-card:not(.lh-bank) > * + * {
     margin-top: 8px;
   }
 }

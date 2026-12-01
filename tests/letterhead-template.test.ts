@@ -502,11 +502,12 @@ describe("Letterhead Template — boolean settings", () => {
     expect(html).toContain('<span class="lh-item-code">HSN/SAC: 8415</span>');
   });
 
-  it("Country / Place of Supply in their own row above the items, as refrens.com prints them; hideCountryOfSupply hides them (kept for the live toggle)", () => {
+  it("Country / Place of Supply under the items beside the totals, as Refrens' native Letterhead; hideCountryOfSupply hides them (kept for the live toggle)", () => {
     const html = render();
     const at = html.indexOf('data-section="supply"');
-    expect(at).toBeGreaterThan(-1);
-    expect(at).toBeLessThan(html.indexOf('data-section="items"'));
+    expect(at).toBeGreaterThan(html.indexOf('data-section="items"'));
+    expect(at).toBeGreaterThan(html.indexOf('class="lh-bottom-main"'));
+    expect(at).toBeLessThan(html.indexOf('class="lh-bottom-side"'));
     expect(tagWith(html, "data-ceres-country-of-supply")).not.toContain(
       "display:none"
     );
@@ -747,7 +748,7 @@ describe("Letterhead Template — boolean settings", () => {
     expect(noParties).toMatch(/lh-transport-vehicleNumber[\s\S]*?WB01AB1234/);
   });
 
-  it("words, notes, additional info and attachments beside the totals; terms and bank in the foot band; the summaries before it", () => {
+  it("supply and words beside the totals; then the summaries; then the foot band: terms and notes | bank, additional info, attachments (Refrens' native Letterhead)", () => {
     const html = render((invoice) => {
       invoice.notes = "Thank you";
       invoice.attachments = ["https://example.com/drawing.pdf"];
@@ -757,26 +758,27 @@ describe("Letterhead Template — boolean settings", () => {
       html.indexOf('class="lh-bottom-main"'),
       html.indexOf('class="lh-bottom-side"')
     );
-    expect(main).not.toContain('data-section="bank"');
-    ["notes", "additional", "attachments"].forEach((section) =>
-      expect(main).toContain(`data-section="${section}"`)
+    ["bank", "notes", "additional", "attachments"].forEach((section) =>
+      expect(main).not.toContain(`data-section="${section}"`)
     );
-    // User request (2026-10-27): every summary table at the end, after terms, notes,
-    // additional info and attachments; only the enquiry line follows them.
+    // Refrens' native Letterhead (quotation A00052-E, 2026-12-01): the summaries under the
+    // totals, then the tinted band with Terms and Notes | Bank, Additional Information and
+    // Attachments; only the enquiry line follows it.
     const order = [
-      "notes",
-      "additional",
-      "attachments",
+      "totals",
+      "tax-summary",
+      "hsn",
       "foot-band",
       "terms",
+      "notes",
       "bank",
-      "hsn",
-      "tax-summary",
+      "additional",
+      "attachments",
       "enquiry",
     ].map((section) => html.indexOf(`data-section="${section}"`));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html.indexOf('data-section="hsn"')).toBeGreaterThan(
+    expect(html.indexOf('data-section="tax-summary"')).toBeGreaterThan(
       html.indexOf('class="lh-after"')
     );
     expect(html.indexOf('data-section="totals"')).toBeGreaterThan(
@@ -1107,9 +1109,9 @@ describe("Letterhead Template — files and CSS", () => {
     ].forEach((sample) => expect(code).not.toContain(sample));
   });
 
-  it("lists attachments without an indent; a long name never widens its column", () => {
+  it("numbers attachments as Refrens' native Letterhead; a long name never widens its column", () => {
     expect(source).toMatch(
-      /\.lh-attachments \{\s*contain: inline-size;\s*padding: 0;\s*list-style: none;/
+      /\.lh-attachments \{\s*contain: inline-size;\s*padding: 0;\s*list-style: decimal inside;/
     );
     // The totals move under the cards rather than run past the page edge.
     expect(source).toMatch(
@@ -1884,9 +1886,11 @@ describe("Letterhead Template — enquiry line", () => {
 });
 
 describe("Letterhead Template — band in print", () => {
-  it("prints the header band and each card whole, a tab with its card", () => {
+  it("prints the header band whole and the cards line by line, a tab with its first line", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
-    expect(css).toMatch(/\.lh-band,\s*\.lh-box \{\s*break-inside: avoid;/);
+    expect(css).toMatch(/\.lh-band \{\s*break-inside: avoid;/);
+    // The cards break between their lines (field-line-breaks rule).
+    expect(css).toMatch(/\.lh-box \{\s*break-inside: auto;/);
     expect(css).toMatch(/\.lh-tab \{\s*break-after: avoid-page;/);
     expect(css).toMatch(/\.lh-title-block \{\s*break-after: avoid-page;/);
   });
@@ -2153,6 +2157,17 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
     expect(order.every((at) => at >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(css()).toMatch(/\.lh-band \{[^}]*background: var\(--lh-tint\);/);
+    // Labels and values: the label column hugs the longest label, the value 12 px after it, in
+    // every card and key/value list (user, 2026-11-30).
+    expect(css()).toMatch(
+      /\.lh-fields \{[^}]*grid-template-columns: fit-content\(45%\) minmax\(min-content, 1fr\);\s*gap: 4px 12px;/
+    );
+    expect(css()).toMatch(
+      /\.lh-kv \{[^}]*grid-template-columns: fit-content\(45%\) minmax\(min-content, 1fr\);[^}]*gap: 4px 12px;/
+    );
+    expect(css()).not.toMatch(/132px/);
+    // The title in the theme colour (user, 2026-11-30).
+    expect(css()).toMatch(/\.lh-title \{\s*color: var\(--lh-accent-text\);/);
   });
 
   it("orders the cards: details, Billed By, Payment Record, Billed To, Shipped From, Shipped To, Transport", () => {
@@ -2182,29 +2197,22 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
     );
   });
 
-  it("puts Country / Place of Supply under Shipped To, in the details without one", () => {
-    const withShip = render((invoice) => {
+  it("puts Country / Place of Supply under the items beside the totals, never in a card", () => {
+    const html = render((invoice) => {
       invoice.countryOfSupply = "IN";
       invoice.placeOfSupply = "29";
       invoice.shippedTo = { name: "Site Office", city: "Howrah" };
     });
-    const shipTo = withShip.slice(withShip.indexOf('data-role="shipped-to"'));
-    expect(shipTo).toContain("data-ceres-country-of-supply");
-    const details = withShip.slice(
-      withShip.indexOf('data-section="details"'),
-      withShip.indexOf('data-role="shipped-to"')
+    const grid = html.slice(
+      html.indexOf('class="lh-grid"'),
+      html.indexOf('data-section="items"')
     );
-    expect(details).not.toContain("data-ceres-country-of-supply");
-    const noShip = render((invoice) => {
-      invoice.countryOfSupply = "IN";
-      invoice.placeOfSupply = "29";
-      delete invoice.shippedTo;
-    });
-    const noShipDetails = noShip.slice(
-      noShip.indexOf('data-section="details"'),
-      noShip.indexOf('data-section="items"')
+    expect(grid).not.toContain("data-ceres-country-of-supply");
+    const main = html.slice(
+      html.indexOf('class="lh-bottom-main"'),
+      html.indexOf('class="lh-bottom-side"')
     );
-    expect(noShipDetails).toContain("data-ceres-country-of-supply");
+    expect(main).toContain("data-ceres-country-of-supply");
   });
 
   it("shows a Payment Record (Invoiced Amount, Due Amount) on an invoice, never on a quotation", () => {
@@ -2226,7 +2234,7 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
     );
   });
 
-  it("puts the amount in words and the notes beside the totals, terms and bank in the foot band", () => {
+  it("puts the amount in words beside the totals; terms and notes | bank in the foot band", () => {
     const html = render((invoice) => {
       invoice.notes = "Thank you";
     });
@@ -2234,16 +2242,25 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
       html.indexOf('class="lh-bottom-main"'),
       html.indexOf('class="lh-bottom-side"')
     );
-    expect(main.indexOf("data-ceres-total-in-words")).toBeLessThan(
-      main.indexOf('data-section="notes"')
-    );
+    expect(main).toContain("data-ceres-total-in-words");
+    expect(main).not.toContain('data-section="notes"');
     expect(html).toMatch(/lh-words-value">Ten Lakh Twenty One Thousand [A-Z]/);
     const foot = html.slice(html.indexOf('data-section="foot-band"'));
     expect(foot.indexOf('data-section="terms"')).toBeLessThan(
+      foot.indexOf('data-section="notes"')
+    );
+    expect(foot.indexOf('data-section="notes"')).toBeLessThan(
       foot.indexOf('data-section="bank"')
     );
     expect(css()).toMatch(
       /\.lh-foot-band \{[^}]*background: var\(--lh-tint\);/
+    );
+    // Terms and notes | bank in two columns; the bank details alone take the row, from the left.
+    expect(css()).toMatch(
+      /\.lh-foot-row > :only-child \{\s*grid-column: 1 \/ -1;/
+    );
+    expect(css()).toMatch(
+      /\.lh-foot-row > \.lh-bank \{\s*justify-content: flex-start;/
     );
   });
 

@@ -35,6 +35,29 @@ import { computePaymentColumns } from "../../widgets/payment-table/utils";
 import type { SubtotalRow } from "../../widgets/subtotal/utils";
 import type { ImageInput } from "../../widgets/image/utils";
 
+/*
+ * A custom currency symbol made only of invisible characters (a business's way to print figures
+ * with no symbol, e.g. U+3164 HANGUL FILLER) shows as a crossed box in the PDF and the preview:
+ * the fonts have no glyph for it. It becomes WORD JOINER (U+2060), which browsers never draw,
+ * and removeHiddenSymbol takes it and the space after it out of the page once drawn (ported
+ * from Enterprise / BPS Technologies; user 2026-11-25, quotation LTG3443).
+ */
+export const HIDDEN_SYMBOL = "\u2060";
+const INVISIBLE =
+  /[\s\p{Cf}\p{Zs}\p{Mn}\u115F\u1160\u3164\uFFA0\u2800\u180E\u2028\u2029]/gu;
+
+/* A totals row whose label and figures are all empty or invisible characters. */
+const isBlankTotalsRow = (row: object): boolean =>
+  ["label", "value", "note", "converted"].every((key) => {
+    const value = (row as Record<string, unknown>)[key];
+    return typeof value !== "string" || value.replace(INVISIBLE, "") === "";
+  }) && !(row as Record<string, unknown>).extra;
+
+export const isInvisibleSymbol = (value: unknown): boolean =>
+  typeof value === "string" &&
+  value.length > 0 &&
+  value.replace(INVISIBLE, "") === "";
+
 interface FormatContext {
   locale: string;
   digits: number;
@@ -87,6 +110,33 @@ const CODE_KEYS = ["hsn", "classification", "sku", "batch", "unit"];
 const text = (value: unknown): string => {
   if (typeof value === "number" && Number.isFinite(value)) return String(value);
   return asText(value).trim();
+};
+
+/* The hidden symbol and the space the formatter puts after it, out of every text in the page. */
+export const removeHiddenSymbol = (root: ParentNode = document): void => {
+  if (typeof document === "undefined") return;
+  root.querySelectorAll<HTMLElement>(".lh-doc").forEach((doc) => {
+    const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const value = node.nodeValue || "";
+      if (value.includes(HIDDEN_SYMBOL)) {
+        node.nodeValue = value.replace(/\u2060[\s\u00a0]?/g, "");
+      }
+      // Private-use characters (Word's Symbol-font bullet U+F0B7 pasted into terms) have no
+      // glyph in any web font and printed as a box; Refrens' own templates print nothing there
+      // (quotation A00052-E, 2026-12-01).
+      if (/[\uE000-\uF8FF]/.test(node.nodeValue || "")) {
+        node.nodeValue = (node.nodeValue || "").replace(/[\uE000-\uF8FF]/g, "");
+      }
+    }
+
+    // A totals row left with no visible text (its label and figure were only the hidden
+    // symbol) takes no room either.
+    doc.querySelectorAll<HTMLElement>(".lh-totals > tr").forEach((row) => {
+      const blank = (row.textContent || "").replace(INVISIBLE, "") === "";
+      row.classList.toggle("is-blank-row", blank);
+    });
+  });
 };
 
 const firstText = (...values: unknown[]): string =>
@@ -212,6 +262,9 @@ export const withMoneyDefaults = <T>(state: T): T => {
   ) {
     invoice.subUnitLength = moneyDigits(invoice);
   }
+  if (isInvisibleSymbol(invoice.customCurrencySymbol)) {
+    invoice.customCurrencySymbol = HIDDEN_SYMBOL;
+  }
   return state;
 };
 
@@ -285,11 +338,11 @@ const labelOr = (labels: UnknownRecord, key: string, fallback: string) =>
   firstText(labels[key], fallback);
 
 /*
- * A section heading: an empty override deliberately hides it (the platform's guarded
- * heading), so only a key that was never set falls back.
+ * A section heading: the business's own wording, or the default when none is saved. Refrens
+ * stores blank labels ("" for shippedFrom / shippedTo / billedTo on many documents); a blank
+ * one never hides the heading (user 2026-11-30: Shipped From / Shipped To captions missing).
  */
-const heading = (labels: UnknownRecord, key: string, fallback: string) =>
-  typeof labels[key] === "string" ? text(labels[key]) : fallback;
+const heading = labelOr;
 
 /* ------------------------------------------------------------------ settings */
 
@@ -2885,7 +2938,10 @@ export const mapItemTable = (
   const labels = asRecord(invoice.customLabels);
   const listed = asArray(invoice.items)
     .map(asRecord)
-    .filter((item) => item.hidden !== true && item.isAdditionalCharge !== true);
+    // Every item prints, item.hidden included: Refrens marks a quick expenditure's items hidden
+    // (an entry-form flag) and its own templates print them; filtered out, the table showed its
+    // heading row and no item (expenditure 6a5ee496…, user 2026-11-30).
+    .filter((item) => item.isAdditionalCharge !== true);
   const realItems = listed.filter(isRealItem);
   const allColumns = resolveColumns(state, realItems);
   const items = withGroupSubtotals(listed, allColumns, settings.groupSubtotal);
@@ -3031,7 +3087,10 @@ export const mapItemTable = (
         originalImages,
         hasDetail,
         // Rows are vertically centred; one with a note or images reads from the top.
-        isRich: hasDetail || (showThumbnail && thumbnailOf(item) !== ""),
+        isRich:
+          hasDetail ||
+          originalImages.length > 0 ||
+          (showThumbnail && thumbnailOf(item) !== ""),
         detailInline: hasDetail && !inDetailRow,
         detailRow: inDetailRow,
         // The full-width row keeps the serial column and spans everything after it.
@@ -3752,10 +3811,16 @@ export const mapTotals = (
   );
   const ctx = formatContext(invoice);
   // "BGN 1 = ₹57.22": the unit side stays a whole 1, whatever the decimal places.
+  // Its label reads "Applied Exchange Rate" (applied-exchange-rate-label rule, every template),
+  // unless the business named the row itself.
   const unitRate = (row: SubtotalRow): SubtotalRow =>
     row.key === "conversionRate"
       ? {
           ...row,
+          label:
+            row.label === "Conversion Rate"
+              ? "Applied Exchange Rate"
+              : row.label,
           value: row.value.replace(
             /^.*? = /,
             `${formatCurrency(
@@ -4037,6 +4102,10 @@ export const mapPrint = (state: UnknownRecord) => {
     sideMargin: compactDecimal(sideMarginPx),
     // The paper's width in px, as printed (placeStampRoom).
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
+    // The paper as a browser's own print must take it (applyBrowserPrintPage): the document's
+    // size and orientation, A4 portrait by default. Without it Chrome printed on its dialog's
+    // default paper (Letter) and the table stretched for A4 stopped short (user, 2026-11-28).
+    pageSize: `${compactDecimal(paperMm)}mm ${compactDecimal(paperHeightMm)}mm`,
     /*
      * The printed item table runs down to the foot of the page it ends on, always (user,
      * 2026-11-04: "stretch ke baare me kitna batana padega", as the E-commerce and Letterhead
@@ -4314,6 +4383,33 @@ const mapEcommerceOperator = (invoice: UnknownRecord) => {
   ];
 };
 
+/* "Invoice Details", "Quotation Details", "Credit Note Details": named after the document TYPE,
+   never after the title typed on it ("Consultancy Service Tax Invoice Details" read wrong;
+   user, 2026-11-30). A business's own documentDetails label still wins. */
+const DOC_TYPE_TITLES: Record<string, string> = {
+  INVOICE: "Invoice",
+  PROFORMAINV: "Proforma Invoice",
+  QUOTATION: "Quotation",
+  DELIVERYCHALLAN: "Delivery Challan",
+  PURCHASEORDER: "Purchase Order",
+  SALESORDER: "Sales Order",
+  CREDITNOTE: "Credit Note",
+  DEBITNOTE: "Debit Note",
+  EXPENDITURE: "Expenditure",
+};
+export const detailsTitle = (invoice: UnknownRecord): string => {
+  const labels = asRecord(invoice.customLabels);
+  const own = text(labels.documentDetails);
+  if (own) return own;
+  // An expenditure is stored as an INVOICE with isExpenditure (Refrens' "Expenditure").
+  const type =
+    invoice.isExpenditure === true || invoice.isQuickExpenditure === true
+      ? "EXPENDITURE"
+      : text(invoice.billType).toUpperCase();
+  const name = firstText(DOC_TYPE_TITLES[type], "Document");
+  return `${name} Details`;
+};
+
 export const buildLetterheadView = (root: unknown) => {
   const state = asRecord(root);
   const invoice = asRecord(state.invoice);
@@ -4410,23 +4506,6 @@ export const buildLetterheadView = (root: unknown) => {
       ]
     : [];
 
-  // Letterhead design: "<Document> Details" over the document details, and a Payment Record
-  // card (Invoiced Amount, then what is due) on an invoice or proforma.
-  const docNames: Record<string, string> = {
-    INVOICE: "Invoice",
-    PROFORMAINV: "Proforma Invoice",
-    QUOTATION: "Quotation",
-    DELIVERYCHALLAN: "Delivery Challan",
-    PURCHASEORDER: "Purchase Order",
-    SALESORDER: "Sales Order",
-    CREDITNOTE: "Credit Note",
-    DEBITNOTE: "Debit Note",
-    EXPENDITURE: "Expenditure",
-  };
-  const docName =
-    docNames[text(invoice.billType).toUpperCase()] ||
-    firstText(invoice.invoiceTitle) ||
-    "Document";
   const paymentRecord = dueAmount.length
     ? {
         title: labelOr(labels, "paymentRecord", "Payment Record"),
@@ -4448,7 +4527,7 @@ export const buildLetterheadView = (root: unknown) => {
 
   return {
     brand: { name: seller ? seller.name : "", logo },
-    detailsTitle: labelOr(labels, "documentDetails", `${docName} Details`),
+    detailsTitle: detailsTitle(invoice),
     paymentRecord,
     title: firstText(invoice.invoiceTitle),
     subtitle: text(invoice.invoiceSubTitle),
@@ -4490,12 +4569,8 @@ export const buildLetterheadView = (root: unknown) => {
     // Shipped From in the left column, Shipped To in the right one, whichever is present.
     dispatchParties: [
       shippedFrom ? { ...shippedFrom, role: "shipped-from", column: 1 } : null,
-      shippedTo
-        ? { ...shippedTo, role: "shipped-to", column: 2, isShipTo: true }
-        : null,
+      shippedTo ? { ...shippedTo, role: "shipped-to", column: 2 } : null,
     ].filter(Boolean),
-    // Place / Country of Supply under Shipped To (standing rule), in the details without one.
-    supplyUnderShipTo: shippedTo !== null,
     hasShipping: shippedFrom !== null || shippedTo !== null,
     // Country / Place of Supply in a row of their own just above the items, as refrens.com's
     // default layout prints them, with or without a Shipped To (user, 2026-10-23).
@@ -4504,7 +4579,15 @@ export const buildLetterheadView = (root: unknown) => {
     table,
     descriptionFullWidth: options.descriptionFullWidth,
     bank,
-    hasFootBand: Boolean(bank.show) || terms.length > 0,
+    // The tinted foot band, as Refrens' native Letterhead places it (quotation A00052-E): Terms
+    // and Notes | Bank and UPI, then Additional Information and Attachments.
+    hasFootLeft: terms.length > 0 || Boolean(notes.notes),
+    hasFootBand:
+      Boolean(bank.show) ||
+      terms.length > 0 ||
+      Boolean(notes.notes) ||
+      Boolean(additional) ||
+      Boolean(notes.attachments),
     totals: {
       ...totals,
       // One list in the side column: the totals, the grand total between its rules, then
@@ -4517,7 +4600,9 @@ export const buildLetterheadView = (root: unknown) => {
           emphasis: "normal",
         })),
         ...totals.due,
-      ],
+        // A row with nothing to show (no label, no figure, or only invisible characters) is
+        // left out: it printed as an empty strip above the Total bar (user, 2026-11-25).
+      ].filter((row) => !isBlankTotalsRow(row)),
     },
     words: mapWords(state, options),
     terms,
@@ -5123,6 +5208,16 @@ export const splitTotals = (root: ParentNode = document): void => {
     typeof window.matchMedia === "function" &&
     window.matchMedia("print").matches;
   if (!printing) return;
+  // The page-foot closing rule (styles.css .lh-items-corners) as wide as the rows' own bottom
+  // rule as printed, so it lies exactly on it where a page ends between rows.
+  root.querySelectorAll<HTMLTableElement>(".lh-items").forEach((table) => {
+    const width = Array.from(table.tBodies)
+      .flatMap((body) => Array.from(body.rows))
+      .flatMap((row) => Array.from(row.cells))
+      .map((cell) => parseFloat(getComputedStyle(cell).borderBottomWidth) || 0)
+      .find((value) => value > 0);
+    if (width) table.style.setProperty("--lh-close-rule", `${width}px`);
+  });
   root.querySelectorAll<HTMLTableElement>(".lh-items").forEach((table) => {
     const groups = Array.from(
       table.querySelectorAll<HTMLElement>(TOTALS_GROUPS)
@@ -5473,6 +5568,18 @@ export const prepareBrowserPrint = (
       if (pageHeight > 0)
         doc.style.setProperty("--lh-vh", `${pageHeight / 100}px`);
       withPrintMedia(() => {
+        // What the page frame's repeated header and footer (every-page letterhead, footer,
+        // margin rows) take from every page: a large image is capped to the room left, so an
+        // item and its picture still fit a page together (styles.css .lh-large-image; LTG3443
+        // browser print, 2026-11-28: the image went to a page of its own).
+        const frame = doc.querySelector<HTMLElement>(".lh-page-frame");
+        const repeated = ["thead", "tfoot"]
+          .map((part) => frame?.querySelector<HTMLElement>(`:scope > ${part}`))
+          .reduce(
+            (sum, part) => sum + (part?.getBoundingClientRect().height || 0),
+            0
+          );
+        doc.style.setProperty("--lh-repeat-height", `${Math.ceil(repeated)}px`);
         preparingBrowserPrint = true;
         try {
           layout?.();
@@ -6055,6 +6162,56 @@ const flowUnits = (
       })),
     };
   };
+  /*
+   * A card of the grid above the items (Details, Billed By / To, Shipped, Transport): in print it
+   * breaks between its lines (field-line-breaks rule), each column on its own, as Chrome
+   * fragments grid cells. Its lines are the text's own line boxes (a long custom field is one
+   * value over many lines) and its pictures (the QR); the tab title prints once, at the top.
+   */
+  const splitBox = (card: Element): FlowCard => {
+    const at = box(card);
+    const lines: { top: number; bottom: number }[] = [];
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!(node.nodeValue || "").trim()) continue; // eslint-disable-line no-continue
+      range.selectNodeContents(node);
+      Array.from(range.getClientRects()).forEach((rect) =>
+        lines.push({
+          top: (rect.top - origin) / scale,
+          bottom: (rect.bottom - origin) / scale,
+        })
+      );
+    }
+    card.querySelectorAll("img, .lh-tab").forEach((el) => {
+      if (el.getClientRects().length) lines.push(box(el));
+    });
+    const bands: { top: number; bottom: number }[] = [];
+    lines
+      .filter((line) => line.bottom > line.top)
+      .sort((a, b) => a.top - b.top)
+      .forEach((line) => {
+        const last = bands[bands.length - 1];
+        if (last && line.top < last.bottom - 1)
+          last.bottom = Math.max(last.bottom, line.bottom);
+        else bands.push({ ...line });
+      });
+    // The tab title keeps to the first line under it (styles.css .lh-tab break-after: avoid).
+    if (bands.length > 1 && card.querySelector(":scope > .lh-tab")) {
+      const tab = bands.shift() as { top: number; bottom: number };
+      bands[0].top = tab.top;
+    }
+    return {
+      top: at.top,
+      bottom: at.bottom,
+      head: 0,
+      close: 0,
+      breaks: bands.slice(0, -1).map((band, n) => ({
+        fit: band.bottom,
+        resume: bands[n + 1].top,
+      })),
+    };
+  };
   const walk = (parent: Element) => {
     const children = flatChildren(parent).filter((child) => {
       if (child === filler) return false;
@@ -6104,21 +6261,36 @@ const flowUnits = (
       )
         ? row.map(splitCard)
         : undefined;
-      if (cards) {
+      const boxes =
+        !cards &&
+        row.every(
+          (el) =>
+            el.matches(".lh-box") && !avoids(getComputedStyle(el).breakInside)
+        )
+          ? row.map(splitBox)
+          : undefined;
+      if (boxes) {
+        push(
+          { top: box(child).top, bottom: rowBottom, cards: boxes },
+          join,
+          row
+        );
+      } else if (cards) {
         // The party, shipping and transport cards in print break between their lines, each
         // piece with its edges and title (styles.css lh-split-frame): placed line by line.
         push({ top: box(child).top, bottom: rowBottom, cards }, join, row);
         if (row.some((el) => el.contains(filler))) anchor = units.length - 1;
       } else if (
         row.length > 1 &&
-        row.some((el) => el.classList.contains("lh-bottom-main"))
+        row.some((el) => el.matches(".lh-bottom-main, .lh-foot-terms"))
       ) {
         // The bank details, terms and notes beside the totals (Letterhead's bottom): only what lies
         // level with the totals goes as one; the terms below them break line by line. Taken as
         // one unit, the whole column (pages of terms) fitted no page, the stretch filled the
         // table's last page and the totals went to the next (PDF, 2026-11-12).
+        // The same for Terms and Notes beside the bank details in the foot band.
         const main = row.find((el) =>
-          el.classList.contains("lh-bottom-main")
+          el.matches(".lh-bottom-main, .lh-foot-terms")
         ) as Element;
         const besideBottom = Math.max(
           ...row.filter((el) => el !== main).map((el) => box(el).bottom)
@@ -6284,10 +6456,12 @@ const STRETCH_STYLE_ID = "lh-stretch-pages";
 const PAGE_HEIGHTS: [number, number] = [280, 1800];
 
 /*
- * An item lengthened at a page break runs to the page's foot less this (as the E-commerce
- * template): its row's rule then lands on the page piece's closing rule, not above it.
+ * An item lengthened at a page break runs to the page's foot less this. 40 px, not 4: on pages a
+ * stamped every-page letterhead and footer shrink, the planner's room came out 24–40 px larger
+ * than Chrome's and the fill spilled onto the next page as an empty piece of table (heading row
+ * only; credit note UG006, 2026-11-30, at text scale 0.8 and 0.9).
  */
-const BREAK_SLACK = 4;
+const BREAK_SLACK = 40;
 
 export const stretchPrintRules = (
   units: FlowUnit[],
@@ -6348,7 +6522,22 @@ export const stretchPrintRules = (
           slack
         )}; }`
       );
-    if (wide && wide.length === units.length) {
+    /*
+     * The break fills only look at the units up to the table's end (the anchor), so the two
+     * measures need to match there only: the blocks after the table may group differently (a
+     * notes line level with the totals in one measure and not the other), and requiring the
+     * whole lists to match left every page break unfilled (quotation LTG3443, 2026-11-30).
+     */
+    const sameHead =
+      wide !== undefined &&
+      wide.length > anchor &&
+      units
+        .slice(0, anchor + 1)
+        .every(
+          (unit, at) =>
+            unit.row === wide[at].row && unit.group === wide[at].group
+        );
+    if (wide && sameHead) {
       const wideSized = flowAtHeight(wide, height);
       const narrowPages = placeUnits(sized, pageLayout).placed.map(
         (unit) => unit.page
@@ -6356,10 +6545,30 @@ export const stretchPrintRules = (
       const widePages = placeUnits(wideSized, pageLayout).placed.map(
         (unit) => unit.page
       );
+      /*
+       * Filled only where both measures put the item at the break and the one after it on the
+       * same pages; earlier pages may differ (a long custom field in a card wraps a line or two
+       * later in the wide measure: requiring every unit above to agree left the table on
+       * quotation LTG3443's item page unstretched, 2026-11-30). The room is the smaller of the
+       * two measures', so the fill never pushes the next item over.
+       */
       const agree = (upTo: number) =>
-        widePages.slice(0, upTo + 1).every((at, n) => at === narrowPages[n]);
-      flowBreakFills(wideSized, anchor, pageLayout, breakKeep, agree).forEach(
-        (fill) =>
+        widePages[upTo] === narrowPages[upTo] &&
+        widePages[upTo - 1] === narrowPages[upTo - 1];
+      const narrowFills = new Map(
+        flowBreakFills(sized, anchor, pageLayout, breakKeep, agree).map(
+          (fill) => [fill.unit, fill.room] as const
+        )
+      );
+      flowBreakFills(wideSized, anchor, pageLayout, breakKeep, agree)
+        .filter((fill) => narrowFills.has(fill.unit))
+        .map((fill) => {
+          const other = narrowFills.get(fill.unit) as FlowLength;
+          return flowAt(other, page) < flowAt(fill.room, page)
+            ? { ...fill, room: other }
+            : fill;
+        })
+        .forEach((fill) =>
           parts.push(
             `.lh-doc.is-stretch .lh-items tr[data-lh-break="${
               fill.unit
@@ -6368,7 +6577,7 @@ export const stretchPrintRules = (
               breakKeep
             )}; }`
           )
-      );
+        );
     }
     return parts.join(" ");
   };
@@ -6405,6 +6614,46 @@ const printZoom = (): number => drawnPrintZoom();
  * when print starts the print rules decide, and when it ends the screen's comes back.
  */
 /*
+ * The last-page footer keeps to the content before it (styles.css: break-before avoid-page)
+ * unless that content's last block and the footer cannot share a page: then Chrome moved the
+ * block over and still left the footer alone, with a page holding only what came before it
+ * (landscape USD invoice 084, 2026-11-26). Page height: the printed page's content height in
+ * the document's own pixels (--lh-browser-print-height), as the blocks measure.
+ */
+export const releaseTallFooter = (root: ParentNode = document): void => {
+  const printing =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("print").matches;
+  root.querySelectorAll<HTMLElement>(".lh-doc").forEach((doc) => {
+    const footer = doc.querySelector<HTMLElement>(
+      ".lh-page-body > .lh-letterhead-footer"
+    );
+    if (!footer) return;
+    footer.classList.remove("is-released");
+    // A Long PDF is one page as tall as the content: nothing to release.
+    if (
+      !printing ||
+      doc.classList.contains("is-pageless") ||
+      !footer.getClientRects().length
+    )
+      return;
+    const page = parseFloat(
+      getComputedStyle(doc).getPropertyValue("--lh-browser-print-height")
+    );
+    let block = footer.previousElementSibling as HTMLElement | null;
+    while (block && !block.getClientRects().length)
+      block = block.previousElementSibling as HTMLElement | null;
+    if (!block || !(page > 0)) return;
+    const gap = parseFloat(getComputedStyle(footer).marginTop) || 0;
+    const together =
+      block.getBoundingClientRect().height +
+      gap +
+      footer.getBoundingClientRect().height;
+    footer.classList.toggle("is-released", together > page);
+  });
+};
+
+/*
  * The summary rows never stretch (user, 2026-11-02): a group's Sub total closing the item list
  * stays on the Total row, and the empty space goes above it, under the last item.
  */
@@ -6439,6 +6688,8 @@ export const stretchItemTable = (root: ParentNode = document): void => {
     return;
   }
   if (!doc.classList.contains("is-stretch")) return;
+  // The footer released or kept first: kept, the planner joins it to the block before it.
+  releaseTallFooter(root);
   // Measured without the filler (is-filled off) and no row lengthened at a page break (marks
   // off), then shown with the rules' heights. Measured twice: as laid out, and with the text a
   // touch wider (is-flow-measure, styles.css), as Chrome prints it.
@@ -6653,6 +6904,8 @@ export const fitDetails = (root: ParentNode = document): void => {
 };
 
 export const fitItemsToScreen = (root: ParentNode = document): void => {
+  removeHiddenSymbol(root);
+  releaseTallFooter(root);
   fitDetails(root);
   const printing =
     typeof window.matchMedia === "function" &&
@@ -6750,6 +7003,8 @@ const runPrintLayoutIfPrinting = (): void => {
  * and footer, styles.css .lh-stamp-room); none on A4 portrait or narrower.
  */
 const A4_PORTRAIT_WIDTH = (210 / 25.4) * 96;
+/* px kept between a stamped letterhead / footer and the content (placeStampRoom). */
+const STAMP_SLACK = 4;
 
 export const placeStampRoom = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".lh-doc");
@@ -6759,8 +7014,14 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     printZoom() *
     (parseFloat(getComputedStyle(doc).getPropertyValue("--lh-print-scale")) ||
       1);
+  // Chrome lays the service's page margins out under the html zoom (the text scale): at 0.8
+  // a margin the letterhead's height came out 80 % of it, and the title ran under the stamp
+  // (real PDF, quotation A00052-D, 2026-11-25).
+  const marginZoom = printZoom();
+  // The side margin at either edge of the paper, in paper px (mapPrint, 30 px per step).
+  const side = parseFloat(doc.dataset.lhSideMargin || "") || 0;
   const room = (img: HTMLImageElement | null): number => {
-    if (!img || !(paper > A4_PORTRAIT_WIDTH)) return 0;
+    if (!img || !(paper > 0)) return 0;
     if (!img.complete || !img.naturalWidth) {
       img.addEventListener(
         "load",
@@ -6772,11 +7033,16 @@ export const placeStampRoom = (root: ParentNode = document): void => {
       );
       return 0;
     }
-    return (
-      ((paper - A4_PORTRAIT_WIDTH) * img.naturalHeight) /
-      img.naturalWidth /
-      zoom
-    );
+    // The service stamps the image across the whole paper but keeps a margin only as tall as
+    // the image is at the A4 portrait width less both side margins, and Chrome draws that
+    // margin under the html zoom (real PDF of quotation LTG3443, 2026-11-30: margin 110 pt,
+    // stamp 119 pt, so the stamp covered the top of every page; at text scale 0.8 by 40 pt).
+    // The room is the difference, plus 4 px so no row's edge touches the stamp.
+    const aspect = img.naturalHeight / img.naturalWidth;
+    const stamp = paper * aspect;
+    const margin =
+      Math.max(0, A4_PORTRAIT_WIDTH - 2 * side) * aspect * marginZoom;
+    return stamp > margin ? (stamp - margin + STAMP_SLACK) / zoom : 0;
   };
   const top = room(
     doc.querySelector<HTMLImageElement>(
@@ -6869,7 +7135,10 @@ export const applyBrowserPrintPage = (): void => {
       1);
   doc.style.setProperty("--lh-page-zoom", compactDecimal(pageZoom));
   const vertical = doc.classList.contains("is-pageless") ? cm(1) : "0";
-  const css = `@page { margin: ${vertical} ${px(side)}; }`;
+  const size = doc.dataset.lhPageSize;
+  const css = `@page { ${
+    size && !doc.classList.contains("is-pageless") ? `size: ${size}; ` : ""
+  }margin: ${vertical} ${px(side)}; }`;
   if (existing?.textContent === css) return;
   const style = existing ?? document.createElement("style");
   style.id = BROWSER_PAGE_STYLE_ID;
@@ -6885,6 +7154,7 @@ export const registerLetterheadWords = (): void => {
   const schedule = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
+      removeHiddenSymbol();
       prepareReadableStylesheet();
       applyBrowserPrintPage();
       loadScriptFonts();
