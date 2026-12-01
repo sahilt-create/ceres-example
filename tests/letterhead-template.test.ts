@@ -2274,7 +2274,7 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
     );
     // Split by a page break, each piece keeps the band's padding (user, 2026-12-01).
     expect(css()).toMatch(
-      /\.lh-doc \.lh-foot-band \{[^}]*box-decoration-break: clone;/
+      /\.lh-doc \.lh-foot-band > \* \{[^}]*background: var\(--lh-tint\);[^}]*box-decoration-break: clone;/
     );
     expect(css()).toMatch(
       /\.lh-foot-row > \.lh-bank \{\s*justify-content: flex-start;/
