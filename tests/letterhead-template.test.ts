@@ -2163,12 +2163,22 @@ describe("Letterhead Template — Letterhead design (user's PDF, 2026-11-19)", (
     // Labels and values: the label column hugs the longest label, the value 12 px after it, in
     // every card and key/value list (user, 2026-11-30).
     expect(css()).toMatch(
-      /\.lh-fields \{[^}]*grid-template-columns: fit-content\(45%\) minmax\(min-content, 1fr\);\s*gap: 4px 12px;/
+      /\.lh-fields \{[^}]*grid-template-columns: fit-content\(45%\) minmax\(0, 1fr\);\s*gap: 4px 12px;/
     );
     expect(css()).toMatch(
       /\.lh-kv \{[^}]*grid-template-columns: fit-content\(45%\) minmax\(min-content, 1fr\);[^}]*gap: 4px 12px;/
     );
     expect(css()).not.toMatch(/132px/);
+    // A value that cannot wrap widens its card (helpers fitCards: span 2 / the row), the text
+    // of every card wraps inside it (user, 2026-12-01).
+    const helpers = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "helpers.ts"),
+      "utf8"
+    );
+    expect(helpers).toMatch(/export const fitCards/);
+    expect(css()).toMatch(
+      /\.lh-box\.is-squeezed \.lh-field-value \{[^}]*overflow-wrap: anywhere;/
+    );
     // The title in the theme colour (user, 2026-11-30).
     expect(css()).toMatch(/\.lh-title \{\s*color: var\(--lh-accent-text\);/);
   });
