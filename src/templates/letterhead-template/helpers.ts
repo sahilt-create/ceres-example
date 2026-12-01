@@ -5713,6 +5713,13 @@ export interface FlowUnit {
   // the table (flowBreakFills). A group's Sub total row never is (summary rows never stretch).
   group?: number;
   row?: Element;
+  /*
+   * Table rows joined into this unit (an item and its first large image, break-before: avoid):
+   * where each joined row's predecessor ends (`bottom`, its last row `row`) and the next starts
+   * (`top`). Chrome keeps them together only while they fit a page; a unit taller than a page
+   * it breaks between them (stretchPrintRules splits it there).
+   */
+  parts?: { bottom: number; top: number; row?: Element }[];
 }
 
 /*
@@ -5753,6 +5760,7 @@ export const flowAtHeight = (units: FlowUnit[], vh: number): FlowUnit[] => {
   let moved = 0;
   return units.map((unit) => {
     const top = unit.top + moved;
+    const before = moved;
     const lines = new Map<number, { measured: number; now: number }>();
     (unit.images || []).forEach((image) => {
       const key = Math.round(image.top);
@@ -5767,7 +5775,24 @@ export const flowAtHeight = (units: FlowUnit[], vh: number): FlowUnit[] => {
     lines.forEach((line) => {
       moved += line.now - line.measured;
     });
-    return { ...unit, top, bottom: unit.bottom + moved };
+    // A joined row's ends move with the images above them.
+    const shiftAt = (y: number) => {
+      let shift = before;
+      lines.forEach((line, key) => {
+        if (key < y) shift += line.now - line.measured;
+      });
+      return shift;
+    };
+    return {
+      ...unit,
+      top,
+      bottom: unit.bottom + moved,
+      parts: unit.parts?.map((part) => ({
+        ...part,
+        bottom: part.bottom + shiftAt(part.bottom),
+        top: part.top + shiftAt(part.top),
+      })),
+    };
   });
 };
 
@@ -5810,6 +5835,8 @@ export interface FlowPlaced {
   end: FlowLength;
   // Cut by a page break: starts on an earlier page than it ends on.
   broken?: boolean;
+  // The page it starts on (after any move whole to the next page).
+  start?: number;
 }
 
 /*
@@ -5847,6 +5874,7 @@ const placeUnits = (
     const top = (): FlowLength => ({ c: unit.top + shift.c, k: shift.k });
     const bottom = (): FlowLength => ({ c: unit.bottom + shift.c, k: shift.k });
     let broken = false;
+    let startPage = index;
     for (
       let guard = 0;
       guard < 200 &&
@@ -5878,6 +5906,7 @@ const placeUnits = (
         // Moves whole to the next page, its spacing above it dropped.
         if (near) nearMoves.add(at);
         index += 1;
+        startPage = index;
         const next = pageStart(index, unit);
         const was = top();
         shift = { c: shift.c + next.c - was.c, k: shift.k + next.k - was.k };
@@ -5906,6 +5935,7 @@ const placeUnits = (
       bottom: bottom(),
       end: regionEnd(index, unit),
       broken,
+      start: startPage,
     });
   });
   return { placed, cut: cutAt, doubt, nearMoves };
@@ -5936,7 +5966,15 @@ export const flowFiller = (
   const firstNext = placed.findIndex(
     (unit, n) => n > anchor && unit.page > at.page
   );
-  if (firstNext > 0 && placed[firstNext].broken) return undefined;
+  // Only when that unit begins on this page: one that moves whole to the next page and breaks
+  // there (a foot band taller than a page) leaves this page's room as it is (FitKing
+  // quotation's last item page, 321 pt left unfilled, 2026-12-01).
+  if (
+    firstNext > 0 &&
+    placed[firstNext].broken &&
+    (placed[firstNext].start ?? at.page) <= at.page
+  )
+    return undefined;
   const after = placed
     .slice(anchor + 1)
     .filter((unit) => unit.page === at.page);
@@ -5986,7 +6024,11 @@ export const flowBreakFills = (
   );
   const mayForce = doubt > lastOfTable && cut > lastOfTable;
   const fills: { unit: number; room: FlowLength }[] = [];
-  for (let at = 0; at < anchor && at + 1 < limit; at += 1) {
+  // Up to the first unit whose place is in doubt, that one included: the doubt is about where
+  // it ends (near a page's foot), not where it starts, which the certain units before it decide.
+  // Stopping one short left an item's last page unfilled when the next item only just fitted
+  // its own page (invoice 0024 page 3, 2026-12-01).
+  for (let at = 0; at < anchor && at < limit; at += 1) {
     const room = roomBelow(placed[at]);
     const filled =
       units[at].group === 0 &&
@@ -6044,6 +6086,17 @@ const flowUnits = (
     );
   const mergeInto = (into: FlowUnit, unit: FlowUnit, images: FlowImage[]) => {
     /* eslint-disable no-param-reassign */
+    if (
+      into.group === 0 &&
+      unit.group === 0 &&
+      into.row instanceof HTMLTableRowElement &&
+      unit.row instanceof HTMLTableRowElement
+    )
+      into.parts = [
+        ...(into.parts || []),
+        { bottom: into.bottom, top: unit.top, row: into.row },
+        ...(unit.parts || []),
+      ];
     into.bottom = Math.max(into.bottom, unit.bottom);
     into.fluid = Boolean(into.fluid && unit.fluid);
     if (images.length) into.images = [...(into.images || []), ...images];
@@ -6602,9 +6655,53 @@ export const stretchPrintRules = (
           (unit, at) =>
             unit.row === wide[at].row && unit.group === wide[at].group
         );
+    /*
+     * A unit taller than a page (an item and its large image, kept together by break-before:
+     * avoid) Chrome breaks between its rows anyway: placed whole, the planner gave up on every
+     * page after it and the item's page was left unfilled (invoice 0024 with stamped letterhead
+     * and footer, 2026-12-01). Split there for the break fills.
+     */
+    const region = page - layout.head - layout.foot;
+    const splitTall = (list: FlowUnit[]) => {
+      const out: FlowUnit[] = [];
+      let at = anchor;
+      list.forEach((unit, n) => {
+        if (
+          unit.parts?.length &&
+          unit.bottom - unit.top > region - (unit.head || 0)
+        ) {
+          let { top } = unit;
+          unit.parts.forEach((part, k) => {
+            out.push({
+              ...unit,
+              top,
+              bottom: part.bottom,
+              row: part.row,
+              parts: undefined,
+              images: undefined,
+              first: k === 0 ? unit.first : false,
+            });
+            ({ top } = part);
+          });
+          out.push({
+            ...unit,
+            top,
+            parts: undefined,
+            images: undefined,
+            first: false,
+          });
+        } else out.push(unit);
+        if (n === anchor) at = out.length - 1;
+      });
+      return { list: out, at };
+    };
     if (wide && sameHead) {
-      const wideSized = flowAtHeight(wide, height);
-      const narrowPages = placeUnits(sized, pageLayout).placed.map(
+      const narrowSplit = splitTall(sized);
+      const wideSplit = splitTall(flowAtHeight(wide, height));
+      const splitAnchor = narrowSplit.at;
+      const narrowUnits = narrowSplit.list;
+      const wideSized = wideSplit.list;
+      const narrowPages = placeUnits(narrowUnits, pageLayout).placed.map(
         (unit) => unit.page
       );
       const widePages = placeUnits(wideSized, pageLayout).placed.map(
@@ -6621,11 +6718,18 @@ export const stretchPrintRules = (
         widePages[upTo] === narrowPages[upTo] &&
         widePages[upTo - 1] === narrowPages[upTo - 1];
       const narrowFills = new Map(
-        flowBreakFills(sized, anchor, pageLayout, breakKeep, agree).map(
-          (fill) => [fill.unit, fill.room] as const
-        )
+        (wideSplit.at === splitAnchor
+          ? flowBreakFills(
+              narrowUnits,
+              splitAnchor,
+              pageLayout,
+              breakKeep,
+              agree
+            )
+          : []
+        ).map((fill) => [fill.unit, fill.room] as const)
       );
-      flowBreakFills(wideSized, anchor, pageLayout, breakKeep, agree)
+      flowBreakFills(wideSized, splitAnchor, pageLayout, breakKeep, agree)
         .filter((fill) => narrowFills.has(fill.unit))
         .map((fill) => {
           const other = narrowFills.get(fill.unit) as FlowLength;
@@ -6633,16 +6737,17 @@ export const stretchPrintRules = (
             ? { ...fill, room: other }
             : fill;
         })
-        .forEach((fill) =>
-          parts.push(
-            `.lh-doc.is-stretch .lh-items tr[data-lh-break="${
-              fill.unit
-            }"] > td::after { content: ""; display: block; height: ${length(
-              fill.room,
-              breakKeep
-            )}; }`
-          )
-        );
+        .forEach((fill) => {
+          // Rows carry a stable mark (stretchItemTable), the same at every page height.
+          const mark = wideSized[fill.unit]?.row?.getAttribute("data-lh-break");
+          if (mark)
+            parts.push(
+              `.lh-doc.is-stretch .lh-items tr[data-lh-break="${mark}"] > td::after { content: ""; display: block; height: ${length(
+                fill.room,
+                breakKeep
+              )}; }`
+            );
+        });
     }
     return parts.join(" ");
   };
@@ -6784,9 +6889,18 @@ export const stretchItemTable = (root: ParentNode = document): void => {
   doc.classList.add("is-flow-measure");
   const wide = measureFlow(doc, filler, true);
   doc.classList.remove("is-flow-measure");
-  flow?.units.forEach((unit, at) => {
-    if (unit.group === 0 && unit.row instanceof HTMLTableRowElement)
-      unit.row.setAttribute("data-lh-break", String(at));
+  let mark = 0;
+  flow?.units.forEach((unit) => {
+    if (unit.group !== 0) return;
+    [...(unit.parts || []).map((part) => part.row), unit.row].forEach((row) => {
+      if (
+        row instanceof HTMLTableRowElement &&
+        !row.hasAttribute("data-lh-break")
+      ) {
+        row.setAttribute("data-lh-break", String(mark));
+        mark += 1;
+      }
+    });
   });
   if (doc.classList.contains("is-stretch")) doc.classList.add("is-filled");
   if (lastFooter) doc.classList.add("is-footer-edge");
@@ -6819,11 +6933,18 @@ export const stretchItemTable = (root: ParentNode = document): void => {
   const laid = doc.classList.contains("is-browser-print")
     ? doc.getBoundingClientRect().width
     : 0;
+  // Chrome evaluates a print's width media query on the whole paper, margins included (A4:
+  // 794 px), not on the laid-out width (719 px at margin 1): the range runs up to the paper, or
+  // no stretch rule ever matched in a browser's print (2026-12-01).
+  const paperPx = parseFloat(doc.dataset.lhPaperWidth || "") || 0;
   const pageWidth: [number, number] | undefined =
     laid > 0
       ? [
           (laid / htmlZoom - BROWSER_WIDTH_SLACK) * htmlZoom,
-          (laid / htmlZoom + BROWSER_WIDTH_SLACK) * htmlZoom,
+          Math.max(
+            (laid / htmlZoom + BROWSER_WIDTH_SLACK) * htmlZoom,
+            paperPx + BROWSER_WIDTH_SLACK
+          ),
         ]
       : undefined;
   const css = flow
@@ -6989,10 +7110,74 @@ export const fitDetails = (root: ParentNode = document): void => {
   });
 };
 
+/*
+ * The cards above the items (Details, Billed By / To, Shipped, Transport): text wraps in its
+ * card; a value that cannot wrap (a long document number, a code, an email with no break) and
+ * is wider than its card makes that card span as many of the grid's columns as it needs, the
+ * whole row at most; wider than the row, it breaks (is-squeezed). Measured afresh at every
+ * width: the preview, a phone, the PDF service and a browser's print (user, 2026-12-01: a long
+ * invoice number ran over the Billed By card).
+ */
+let cardsWatch: ResizeObserver | undefined;
+export const fitCards = (root: ParentNode = document): void => {
+  root.querySelectorAll<HTMLElement>(".lh-grid").forEach((grid) => {
+    if (typeof ResizeObserver === "function") {
+      cardsWatch ??= new ResizeObserver(refitSoon);
+      cardsWatch.observe(grid);
+    }
+    const boxes = Array.from(
+      grid.querySelectorAll<HTMLElement>(":scope > .lh-box")
+    );
+    boxes.forEach((card) => {
+      card.style.removeProperty("grid-column");
+      card.classList.remove("is-squeezed");
+    });
+    const style = getComputedStyle(grid);
+    const columns = style.gridTemplateColumns
+      .split(" ")
+      .map((size) => parseFloat(size))
+      .filter((size) => size > 0);
+    if (!columns.length) return;
+    const column = columns[0];
+    const gap = parseFloat(style.columnGap) || 0;
+    boxes.forEach((card) => {
+      if (card.offsetParent === null) return;
+      const over = Math.max(
+        0,
+        ...Array.from(
+          card.querySelectorAll<HTMLElement>(".lh-field-value, .lh-party-name")
+        ).map((value) => value.scrollWidth - value.clientWidth)
+      );
+      if (over <= 1) return;
+      // In the column's own units: the ratio holds under any zoom.
+      const width = card.clientWidth || column;
+      const needed = ((width + over) / width) * column;
+      const span = Math.ceil((needed + gap) / (column + gap) - 0.001);
+      if (span >= columns.length) {
+        card.style.setProperty("grid-column", "1 / -1");
+        if (needed > columns.length * column + (columns.length - 1) * gap)
+          card.classList.add("is-squeezed");
+      } else if (span > 1) {
+        card.style.setProperty("grid-column", `span ${span}`);
+      }
+    });
+  });
+};
+
 export const fitItemsToScreen = (root: ParentNode = document): void => {
   removeHiddenSymbol(root);
   releaseTallFooter(root);
   fitDetails(root);
+  fitCards(root);
+  // A Long PDF in the PDF service is laid out on screen, never in print media: the room for
+  // the stamped letterhead and footer is set here (styles.css .is-pageless padding).
+  if (
+    typeof document !== "undefined" &&
+    document.body?.classList.contains("isDibella") &&
+    document.querySelector(".lh-doc.is-pageless")
+  )
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define -- defined below, run after load
+    placeStampRoom(root);
   const printing =
     typeof window.matchMedia === "function" &&
     window.matchMedia("print").matches;
@@ -7130,14 +7315,17 @@ export const placeStampRoom = (root: ParentNode = document): void => {
       Math.max(0, A4_PORTRAIT_WIDTH - 2 * side) * aspect * marginZoom;
     return stamp > margin ? (stamp - margin + STAMP_SLACK) / zoom : 0;
   };
+  // The images the service stamps (no-dibella: the template's own copies hidden), wherever
+  // the template keeps them: the every-page frame, or the first / last page (a Long PDF, which
+  // the service stamps too).
   const top = room(
     doc.querySelector<HTMLImageElement>(
-      ".lh-page-frame-header .lh-letterhead.no-dibella:not(.is-empty) img"
+      ".lh-letterhead.no-dibella:not(.is-empty) img"
     )
   );
   const bottom = room(
     doc.querySelector<HTMLImageElement>(
-      ".lh-page-frame-footer .lh-footer-spacer.no-dibella:not(.is-empty) img"
+      ":is(.lh-footer-spacer, .lh-letterhead-footer).no-dibella:not(.is-empty) img"
     )
   );
   doc.style.setProperty("--lh-stamp-top", `${compactDecimal(top)}px`);
@@ -7309,8 +7497,11 @@ export const registerLetterheadPrint = (): void => {
   }
 
   const pageless = () => Boolean(document.querySelector(".lh-doc.is-pageless"));
-  // A Pageless PDF (one page as tall as the content) places nothing on pages.
-  const pagelessLayout = () => {};
+  // A Pageless PDF (one page as tall as the content) places nothing on pages; the PDF service
+  // still stamps its letterhead and footer over it, so the content keeps clear of them.
+  const pagelessLayout = () => {
+    if (document.body?.classList.contains("isDibella")) placeStampRoom();
+  };
   // The totals are lined up last, on the fitted and split item columns. The preview's filler
   // goes first (stretchOnScreen), so the print steps measure the document as it prints.
   const printLayout = () => {
@@ -7330,6 +7521,7 @@ export const registerLetterheadPrint = (): void => {
   printLayoutHook = () => {
     fitItemsToScreen();
     if (!pageless()) printLayout();
+    else pagelessLayout();
   };
   window.matchMedia("print").addEventListener("change", (event) => {
     fitItemsToScreen();

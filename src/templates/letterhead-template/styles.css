@@ -451,7 +451,11 @@
    too big a gap); 4 px between rows. */
 .lh-fields {
   display: grid;
-  grid-template-columns: fit-content(45%) minmax(min-content, 1fr);
+
+  /* The value column never wider than the card (minmax 0): text wraps inside it, and a value
+     that cannot wrap (a long document number) widens the card instead (helpers fitCards: it
+     spans two columns or the row), never runs into the card beside it (user, 2026-12-01). */
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   gap: 4px 12px;
   font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
   line-height: var(--lh-lh);
@@ -485,6 +489,12 @@
 
 /* An email or a long code breaks only at the box's edge; a figure never does. */
 .lh-field-value.lh-break:not(.lh-num) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Wider than a whole row (fitCards): the value breaks inside its column, the last resort. */
+.lh-box.is-squeezed .lh-field-value {
   overflow-wrap: anywhere;
   white-space: normal;
 }
@@ -1400,6 +1410,26 @@
 
 /* ------------------------------------------------------------ foot band */
 
+/* A Long PDF in the PDF service is not laid out in print media, yet the service still stamps the
+   every-page letterhead and footer over its margins, wider than the margins it keeps: the same
+   room as a paged PDF's (helpers placeStampRoom) above and below the content (invoice 0030,
+   2026-12-01: the header band ran 21 pt under the stamped letterhead). */
+@media screen {
+  body[class~="isDibella"] .lh-doc.is-pageless {
+    padding-top: var(--lh-stamp-top, 0);
+    padding-bottom: var(--lh-stamp-bottom, 0);
+  }
+}
+
+/* The tinted header band sits straight under the letterhead image in the preview, no white
+   strip between them (user, 2026-12-01), as print already lays it; any other first block keeps
+   the 24 px letterhead gap. */
+@media screen {
+  body:not([class~="isDibella"]) .lh-doc:has(.lh-letterhead:not(.is-empty)) .lh-page-body > .lh-band:first-child {
+    margin-top: calc(-1 * var(--lh-section-gap));
+  }
+}
+
 /* The tinted foot band sits straight on the letterhead footer, no white strip between them
    (user, 2026-11-30); any other last block keeps the 24 px letterhead gap. */
 .lh-doc .lh-page-body > .lh-foot-band + .lh-letterhead-footer,
@@ -2032,6 +2062,12 @@
      padding are drawn again at the foot of one page and the top of the next, so what continues
      there never starts at the band's very edge (user, 2026-12-01). */
   .lh-doc .lh-foot-band {
+    /* Whole when it fits a page: its Terms | Bank row cannot split (Chrome breaks no side-by-side
+       columns when it keeps the last-page footer with the content), so the row went to the next
+       page and left the band's top as an empty tinted box (invoice 2253, 2026-12-01). Taller
+       than a page, it still breaks. */
+    break-inside: avoid;
+
     /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
@@ -2068,6 +2104,7 @@
     ) {
     break-inside: auto;
   }
+
 
   /*
    * Footer on every page (pdfOptions.footerOnLastPage off): the real footer is fixed to the
