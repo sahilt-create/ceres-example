@@ -7176,7 +7176,7 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
     document.body?.classList.contains("isDibella") &&
     document.querySelector(".lh-doc.is-pageless")
   )
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define -- defined below, run after load
+    // eslint-disable-next-line no-use-before-define, @typescript-eslint/no-use-before-define -- defined below, run after load
     placeStampRoom(root);
   const printing =
     typeof window.matchMedia === "function" &&

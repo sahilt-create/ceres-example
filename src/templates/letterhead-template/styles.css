@@ -2061,16 +2061,34 @@
   /* The foot band split by a page break keeps its 24 px inside on every piece: the tint and
      padding are drawn again at the foot of one page and the top of the next, so what continues
      there never starts at the band's very edge (user, 2026-12-01). */
-  .lh-doc .lh-foot-band {
-    /* Whole when it fits a page: its Terms | Bank row cannot split (Chrome breaks no side-by-side
-       columns when it keeps the last-page footer with the content), so the row went to the next
-       page and left the band's top as an empty tinted box (invoice 2253, 2026-12-01). Taller
-       than a page, it still breaks. */
-    break-inside: avoid;
 
+  /*
+   * The foot band in print: its tint and padding are painted on its parts (the Terms | Bank row,
+   * Additional Information, Attachments), not on the band box, so it breaks between and inside
+   * them like any content. Kept whole it went to the next page and left the page above half
+   * empty (invoice 0011, 2026-12-01); painted on the band, a part that moved on left an empty
+   * tinted box behind (invoice 2253). Each part split by a page keeps its padding (clone).
+   */
+  .lh-doc .lh-page-body > .lh-foot-band {
+    gap: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .lh-doc .lh-foot-band > * {
+    padding: 12px 16px;
+    background: var(--lh-tint);
     /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+  }
+
+  .lh-doc .lh-foot-band > :first-child {
+    padding-top: 24px;
+  }
+
+  .lh-doc .lh-foot-band > :last-child {
+    padding-bottom: 24px;
   }
 
   .lh-tab {
