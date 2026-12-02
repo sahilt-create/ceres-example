@@ -3680,6 +3680,10 @@ describe("Modern Manufacturing template — CSS (spec tokens and scope)", () => 
     expect(rule(".mm-items thead th")).toMatch(/font-weight: 600;/);
     expect(rule(".mm-item-name")).toMatch(/font-weight: 600;/);
     expect(rule(".mm-signature-for")).toMatch(/font-weight: 600;/);
+    // Item images that failed to load take no room; an image row left empty goes (2026-12-02).
+    expect(css).toContain(
+      ".mm-items .mm-image-row:not(:has(img:not(.is-broken))) {\n  display: none;"
+    );
     expect(rule(".mm-party-name")).toMatch(
       /font-size: 13px;\s*line-height: [\d.]+;\s*font-weight: 600;/
     );

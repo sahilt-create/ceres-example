@@ -293,6 +293,23 @@
   visibility: hidden;
 }
 
+/*
+ * An item's or group's images that failed to load (an expired or deleted file) take no room
+ * at all: the thumbnail, each image below the name, and each original image; a gallery or
+ * an original-images row left with nothing in it goes too (user, 2026-12-02: a blank strip
+ * in the item and an empty row under it on proforma A00003, all three images 404).
+ */
+.mm-items :is(.mm-item-thumbnail, .ceres-image-link):has(> img.is-broken),
+.mm-items .ceres-image-gallery > img.is-broken,
+.mm-items img.mm-large-image.is-broken {
+  display: none;
+}
+
+.mm-items .ceres-image-gallery:not(:has(img:not(.is-broken))),
+.mm-items .mm-image-row:not(:has(img:not(.is-broken))) {
+  display: none;
+}
+
 /* The company name, first in the seller block. */
 .mm-brand-name {
   max-width: 100%;

@@ -5235,6 +5235,8 @@ export const registerModernManufacturingPrint = (): void => {
       const { target } = event;
       if (target instanceof HTMLImageElement && target.closest(".mm-doc")) {
         target.classList.add("is-broken");
+        // A failed item image gives up its room (styles.css): lay the page out again.
+        refitSoon();
       }
     },
     true
