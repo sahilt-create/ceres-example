@@ -109,8 +109,12 @@
                 <div class="mm-seller"><h1 class="mm-brand-name" data-role="company-name">{{view.brand.name}}</h1></div>
               {{/if}}
             </div>
-            {{!-- The document QR alone on the right. --}}
+            {{!-- The document QR alone on the right; a ZATCA (Saudi e-invoice) QR takes its place
+                 (user, 2026-12-02: it sat alone in a box under Billed To). --}}
             <div class="mm-header-end">
+              <div class="mm-qr mm-header-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode">
+                <img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" />
+              </div>
               <div class="mm-qr mm-header-qr{{#unless view.compliance.qr.document}} is-empty{{/unless}}" data-ceres-field-container="documentQr">
                 <img data-ceres-field="documentQr"{{#if view.compliance.qr.document}} src="{{view.compliance.qr.document}}"{{/if}} alt="Document QR Code" />
               </div>
@@ -221,9 +225,6 @@
             <div class="mm-qr-list">
               <div class="mm-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode">
                 <img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" />
-              </div>
-              <div class="mm-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode">
-                <img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" />
               </div>
               <div class="mm-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode">
                 <img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" />

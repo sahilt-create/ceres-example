@@ -1808,10 +1808,12 @@ export const mapCompliance = (state: UnknownRecord) => {
       .map((_, index) => rows.slice(index * 2, index * 2 + 2)),
     qr: {
       irn: einvoiceActive ? irnQr : "",
+      // In the header's QR place, instead of the document QR (user, 2026-12-02).
       zatca: text(invoice.zatcaQrCode),
       lhdn: text(invoice.lhdnQrCode),
       // documentQr arrives as text (a JSON summary of the document): draw it.
-      document: einvoiceActive ? "" : qrImage(documentQr),
+      document:
+        einvoiceActive || text(invoice.zatcaQrCode) ? "" : qrImage(documentQr),
     },
   };
 };

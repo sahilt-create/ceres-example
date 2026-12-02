@@ -1762,6 +1762,23 @@ describe("Modern Manufacturing template — view model", () => {
     );
     expect(live.showIrn).toBe(true);
     expect(live.rows.map((row) => row.key)).toEqual(["ackNo", "ackDate"]);
+    // A ZATCA QR takes the header's QR place, so no document QR beside it (2026-12-02).
+    const saudi = mapCompliance(
+      state((invoice) => {
+        invoice.zatcaQrCode = "data:image/png;base64,ZZ";
+        invoice.documentQr = "https://cdn.example/doc-qr.png";
+      })
+    );
+    expect(saudi.qr.zatca).toBe("data:image/png;base64,ZZ");
+    expect(saudi.qr.document).toBe("");
+    const saudiHtml = render((invoice) => {
+      invoice.zatcaQrCode = "data:image/png;base64,ZZ";
+    });
+    const headerHtml = saudiHtml.slice(
+      saudiHtml.indexOf('class="mm-header-end"'),
+      saudiHtml.indexOf('data-section="banner"')
+    );
+    expect(headerHtml).toContain('data-ceres-field="zatcaQrCode"');
     // One QR (user decision): while the IRN is active its QR prints, not the document QR.
     expect(live.qr).toEqual({
       irn: "data:image/png;base64,QQ",
