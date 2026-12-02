@@ -2347,6 +2347,13 @@
   .mm-large-image {
     max-height: var(--mm-photo-cap, 600px); /* 55 % of the paper (helpers photoCap), never vh */
     object-fit: contain;
+
+    /* Capped by height, it starts at the row's start, not its middle (user, 2026-12-02). */
+    object-position: left top;
+  }
+
+  .mm-doc[dir="rtl"] .mm-large-image {
+    object-position: right top;
   }
 
   /* A table in a description or note breaks between its rows, its headings repeated at the top
