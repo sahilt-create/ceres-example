@@ -935,6 +935,10 @@ describe("Modern Manufacturing template — view model", () => {
     expect(bgn.main.find((row) => row.key === "conversionRate")?.value).toBe(
       "BGN\u00a01 = ₹57.22"
     );
+    // Labelled "Applied Exchange Rate", not the widget's "Conversion Rate" (user, 2026-12-02).
+    expect(bgn.main.find((row) => row.key === "conversionRate")?.label).toBe(
+      "Applied Exchange Rate"
+    );
     // Off (refrens.com's default): the document's currency only, and no rate row.
     const plain = foreign(undefined);
     expect(plain.main.find((row) => row.key === "total")?.converted).toBeNull();
