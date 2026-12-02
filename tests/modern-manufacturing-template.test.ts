@@ -328,6 +328,13 @@ describe("Modern Manufacturing template — render", () => {
       "For Vertex Foundry Components",
       "Authorised Signatory",
     ].forEach((expected) => expect(signed).toContain(expected));
+    // "For <company>" above the signature, the designation under it (user, 2026-12-02).
+    const forAt = signed.indexOf('class="mm-signature-for"');
+    const markAt = signed.indexOf('class="mm-signature-mark"');
+    const labelAt = signed.indexOf('class="mm-signature-label"');
+    expect(forAt).toBeGreaterThan(-1);
+    expect(forAt).toBeLessThan(markAt);
+    expect(markAt).toBeLessThan(labelAt);
     // A digital signature counts too, awaiting or signed.
     const digital = render((invoice) => {
       invoice.signatureMethod = "DIGITAL";

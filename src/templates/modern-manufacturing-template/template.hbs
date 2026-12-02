@@ -631,6 +631,8 @@
           {{#if view.signature.hasMark}}
             <section class="mm-signature-section" data-testid="section" data-section="signature">
               <div class="mm-signature" data-testid="signature">
+                {{!-- "For <company>" above the signature, the designation under it (user, 2026-12-02). --}}
+                {{#if view.signature.forLabel}}<p class="mm-signature-for">{{view.signature.forLabel}}</p>{{/if}}
                 <div class="mm-signature-mark">
                   {{#if view.signature.image}}
                     {{> CeresImage src=view.signature.image alt=view.signature.label class="mm-signature-image"}}
@@ -645,7 +647,6 @@
                   {{/if}}
                 </div>
                 <div class="mm-signature-line"></div>
-                {{#if view.signature.forLabel}}<p class="mm-signature-for">{{view.signature.forLabel}}</p>{{/if}}
                 {{#if view.signature.label}}<p class="mm-signature-label">{{view.signature.label}}</p>{{/if}}
               </div>
             </section>

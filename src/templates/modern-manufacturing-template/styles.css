@@ -2018,14 +2018,15 @@
   border-top: 1px solid var(--mm-line);
 }
 
-/* Company 12/700 #1e293b, designation 12/400 #64748b, 2 px apart. */
+/* "For <company>" heads the block, the signature 8 px under it; the designation sits under
+   the line (user, 2026-12-02). Company #1e293b 600, designation #64748b 400. */
 .mm-signature-for {
+  margin-bottom: 8px;
   color: var(--mm-signature-ink);
   font-weight: 600;
 }
 
 .mm-signature-label {
-  margin-top: 2px;
   color: var(--mm-signature-muted);
 }
 
@@ -2292,8 +2293,10 @@
     width: auto !important;
   }
 
-
-  .mm-desc-min {
+  /* With the preview's widths the item column keeps the preview's floor too (the hidden
+     spacer in its heading): without it, many columns squeezed it to a word's width and the
+     names broke mid-word, each item a third of a page (user, 2026-11-04). */
+  .mm-items:not(.is-planned) .mm-desc-min {
     display: none;
   }
 
