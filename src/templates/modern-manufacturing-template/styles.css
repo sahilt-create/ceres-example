@@ -2629,6 +2629,24 @@
     border-radius: 0 0 6px 6px;
   }
 
+  /*
+   * 2 px of nothing under the closing edge. At a page foot Chrome sets the repeated edge up to
+   * a pixel past the page's printable area (its height is not a whole pixel: A00004 on staging,
+   * area ends 773.43 pt, edge drawn 773.25-774 pt), and the PDF cut the line to a faint sliver
+   * with fading corners (user, 2026-12-02: "even and consistent border, not cropped"). The
+   * frame gives the 2 px back below, so the gap after the box is unchanged.
+   */
+  .mm-split-gap {
+    display: table-cell;
+    height: 2px;
+    padding: 0;
+    border: 0;
+  }
+
+  .mm-split-frame {
+    margin-bottom: -2px;
+  }
+
   /* Two boxes side by side: the line between them runs through the edges too, from the top
      border to the bottom one on every page (user, 2026-11-02: it stopped short of both). It
      lies on the second box's own line, at the middle of the frame. */
