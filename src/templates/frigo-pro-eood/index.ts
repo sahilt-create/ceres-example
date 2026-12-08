@@ -8,7 +8,7 @@ import "./styles.css";
 import "../../widgets/date-time";
 import "../../widgets/markdown-viewer";
 import "../../widgets/phone-number";
-import "./qrCode";
+import { qrSrc } from "./qrCode";
 import "../../widgets/image";
 import "./line-items/styles.css";
 import "../../widgets/subtotal";
@@ -27,6 +27,7 @@ import {
 // Register custom helpers
 declare const Handlebars: any;
 registerFrigoProTemplateHelpers(Handlebars);
+Handlebars.registerHelper("qrSrc", (value: unknown) => qrSrc(value));
 
 // Export template to global for main renderer to consume. Payments recorded
 // against the invoice are appended to the item table as advance-payment lines;

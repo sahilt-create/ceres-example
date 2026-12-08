@@ -5,7 +5,8 @@
 // `qrSrc` passes image sources through and draws everything else as a QR, offline, with
 // the same encoder the other templates in this repo ship (no npm dependency).
 //
-// Registers the Handlebars helper: qrSrc
+// index.ts registers qrSrc as a Handlebars helper (a bare side-effect import of this file
+// would be tree-shaken: package.json marks only widgets and CSS as having side effects).
 
 /* eslint-disable no-bitwise, no-continue */
 
@@ -453,8 +454,3 @@ export const qrSrc = (value: unknown): string => {
   cache.set(content, encoded);
   return encoded;
 };
-
-declare const Handlebars: any;
-if (typeof Handlebars !== "undefined") {
-  Handlebars.registerHelper("qrSrc", (value: unknown) => qrSrc(value));
-}
