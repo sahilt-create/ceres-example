@@ -176,8 +176,9 @@ describe("devkripa-tex-program-order", () => {
     expect(html).toContain("Shown description");
     expect(html).toContain("example.com/sign.png");
     expect(html).toContain("dk-meta-dueDate");
-    expect(html).toContain('data-role="billed-to"');
-    expect(html).toContain("Mill One");
+    // Billed To is hidden for now (user, 2026-12-11).
+    expect(html).not.toContain('data-role="billed-to"');
+    expect(html).not.toContain("Mill One");
   });
 
   it("prints Billed By as the header: name, address, its fields", () => {

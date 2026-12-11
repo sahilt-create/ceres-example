@@ -4810,10 +4810,11 @@ export const buildDevKripaView = (root: unknown) => {
     hasMoney: table.columns.some((column) =>
       ["money", "discount", "tax"].includes(text(asRecord(column).kind))
     ),
-    // Billed To, Shipped From, Shipped To (Country / Place of Supply under it, standing rule),
-    // Transport: the party cards under the items, the mock's card style.
+    // Shipped From, Shipped To (Country / Place of Supply under it, standing rule), Transport:
+    // the party cards under the items, the mock's card style. Billed To is hidden for now
+    // (user, 2026-12-11); to bring it back, put
+    // `buyer ? { ...withFields(buyer), role: "billed-to" } : null,` first in this list.
     programParties: [
-      buyer ? { ...withFields(buyer), role: "billed-to" } : null,
       shippedFrom ? { ...shippedFrom, role: "shipped-from" } : null,
       shippedTo
         ? {

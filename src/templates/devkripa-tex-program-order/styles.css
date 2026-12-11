@@ -3594,13 +3594,15 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   /* The fields' column as wide as its longest "Name: number" line (numbers never wrap). */
   grid-template-columns: minmax(0, 1fr) minmax(min-content, 1.6fr) minmax(min-content, 1fr);
   gap: 12px;
-  align-items: center;
+
+  /* Logo, name and fields all start at the top of the header (user, 2026-12-11). */
+  align-items: start;
   margin-bottom: 10px;
 }
 
 .dk-doc .dk-logo {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   min-width: 0;
 }
 
