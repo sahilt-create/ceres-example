@@ -296,6 +296,16 @@
             </section>
           {{/if}}
 
+          {{!-- Order under the items (user, 2026-12-11): T&C, notes, attachments, additional
+                information, signature; the fixed note last. --}}
+          {{!-- Terms: each group a card, its title grey, its terms numbered. --}}
+          {{#each view.programTerms}}
+            <section class="dk-card dk-terms" data-testid="section" data-section="terms">
+              {{#if title}}<h2 class="dk-card-title" data-role="title">{{title}}</h2>{{/if}}
+              <ol class="dk-terms-list">{{#each items}}<li>{{this}}</li>{{/each}}</ol>
+            </section>
+          {{/each}}
+
           {{!-- The document's notes: the full-width box under the items, its heading the business's
                 notes label ("Design Note", user 2026-12-10). --}}
           {{#if view.notes}}
@@ -305,19 +315,14 @@
             </section>
           {{/if}}
 
-          {{!-- Fixed text, on every Program Order (user, 2026-12-10). --}}
-          <section class="dk-closing dk-fixed-note" data-testid="section" data-section="fixed-note">
-            <span class="dk-note-label">Note:</span>
-            <p class="dk-note-body">Please check your design number and other details against the photo once, let us know if any issue.</p>
-          </section>
-
-          {{!-- Terms: each group a card, its title grey, its terms numbered. --}}
-          {{#each view.programTerms}}
-            <section class="dk-card dk-terms" data-testid="section" data-section="terms">
-              {{#if title}}<h2 class="dk-card-title" data-role="title">{{title}}</h2>{{/if}}
-              <ol class="dk-terms-list">{{#each items}}<li>{{this}}</li>{{/each}}</ol>
+          {{#if view.attachments}}
+            <section class="dk-card dk-attachments-card" data-testid="section" data-section="attachments">
+              {{#if view.attachments.title}}<h2 class="dk-card-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
+              <ol class="dk-attachments">
+                {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
+              </ol>
             </section>
-          {{/each}}
+          {{/if}}
 
           {{#if view.additional}}
             <section class="dk-card dk-additional" data-testid="section" data-section="additional">
@@ -328,15 +333,6 @@
                   <span class="dk-kv-value{{#if isDate}} dk-num{{/if}}" data-role="ai-value">{{#if isDate}}{{dkDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span>
                 {{/each}}
               </div>
-            </section>
-          {{/if}}
-
-          {{#if view.attachments}}
-            <section class="dk-card dk-attachments-card" data-testid="section" data-section="attachments">
-              {{#if view.attachments.title}}<h2 class="dk-card-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
-              <ol class="dk-attachments">
-                {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
-              </ol>
             </section>
           {{/if}}
 
@@ -406,6 +402,12 @@
               </div>
             </section>
           {{/if}}
+
+          {{!-- Fixed text, on every Program Order (user, 2026-12-10), always the last thing on the document (2026-12-11). --}}
+          <section class="dk-closing dk-fixed-note" data-testid="section" data-section="fixed-note">
+            <span class="dk-note-label">Note:</span>
+            <p class="dk-note-body">Please check your design number and other details against the photo once, let us know if any issue.</p>
+          </section>
 
           </div>
           {{> RefrensBranding @root.invoice}}

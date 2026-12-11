@@ -3521,8 +3521,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   --dk-number: #3d82dc; /* the document number */
   --dk-qty: #14b0a0; /* the order quantity */
   --dk-lh: 1.5;
-  --dk-font-size-base: 15px;
-  --dk-font-size-xl: 30px; /* the title (mock crop: 277 of 920 px wide) */
+  --dk-font-size-base: 14px;
+  --dk-font-size-xl: 20px; /* the title; values 14 px, labels 13 px (user, 2026-12-11) */
   --dk-font: var(--subtitle-font, "Poppins"), var(--dk-script-font, "Poppins"), var(--dk-symbol-fonts), sans-serif;
   --dk-title-font: var(--title-font, "Poppins"), var(--dk-script-font, "Poppins"), var(--dk-symbol-fonts), sans-serif;
 
@@ -3535,7 +3535,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
    onto an empty last page. */
 @media screen and (width >= 600px) {
   .dk-doc {
-    padding-inline: 40px;
+    padding-inline: 24px;
   }
 }
 
@@ -3565,7 +3565,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   gap: 4px 10px;
   align-items: center;
   justify-content: center;
-  padding-bottom: 22px;
+  padding-bottom: 10px;
   border-bottom: 2px solid #2a2e35;
 }
 
@@ -3581,9 +3581,9 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
 .dk-doc .dk-head .dk-subtitle,
 .dk-doc .dk-head .dk-copy {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: #6b7280;
-  font-size: calc(17px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   text-align: center;
 }
 
@@ -3593,9 +3593,9 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
   /* The fields' column as wide as its longest "Name: number" line (numbers never wrap). */
   grid-template-columns: minmax(0, 1fr) minmax(min-content, 1.6fr) minmax(min-content, 1fr);
-  gap: 16px;
+  gap: 12px;
   align-items: center;
-  margin-bottom: 22px;
+  margin-bottom: 10px;
 }
 
 .dk-doc .dk-logo {
@@ -3610,7 +3610,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   width: auto;
   max-width: min(100%, 240px);
   height: auto;
-  max-height: 96px;
+  max-height: 72px;
   padding: 0;
   border: 0;
   background: none;
@@ -3628,7 +3628,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   margin: 0 0 2px;
   color: #7a8291;
   font-family: "Noto Sans Devanagari", var(--dk-font);
-  font-size: calc(14px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   line-height: 1.4;
 }
 
@@ -3636,7 +3636,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   margin: 0;
   color: #111;
   font-family: var(--dk-title-font);
-  font-size: calc(35px * var(--dk-text-scale, 1));
+  font-size: calc(23px * var(--dk-text-scale, 1));
   font-weight: 700;
   letter-spacing: 0.02em;
   line-height: 1.25;
@@ -3648,8 +3648,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-brand-address {
   margin: 2px 0 0;
   color: #444;
-  font-size: calc(17px * var(--dk-text-scale, 1));
-  line-height: 1.45;
+  font-size: calc(13px * var(--dk-text-scale, 1));
+  line-height: 1.35;
 }
 
 .dk-doc .dk-contacts {
@@ -3663,8 +3663,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-contact-line {
   margin: 0;
   color: #222;
-  font-size: calc(20px * var(--dk-text-scale, 1));
-  line-height: 1.6;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -3682,6 +3682,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 }
 
 .dk-doc .dk-contact-label {
+  font-size: calc(13px * var(--dk-text-scale, 1));
   flex: none;
   white-space: nowrap;
 }
@@ -3712,8 +3713,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-details {
   display: flex;
   flex-direction: column;
-  gap: 19px; /* 47 px line to line, the mock */
-  margin: 26px 0 0;
+  gap: 4px; /* dense (user, 2026-12-11) */
+  margin: 12px 0 0;
   padding: 0;
   border: 0;
   background: none;
@@ -3723,8 +3724,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   display: flex;
   gap: 0 6px;
   margin: 0;
-  font-size: calc(19px * var(--dk-text-scale, 1));
-  line-height: 1.5;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  line-height: 1.4;
 }
 
 .dk-doc .dk-detail-label {
@@ -3744,6 +3745,11 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-detail[class~="dk-meta-invoiceNumber"] .dk-detail-value {
   color: var(--dk-number);
   font-weight: 700;
+}
+
+/* Labels 13 px beside their 14 px values (user, 2026-12-11). */
+.dk-doc .dk-detail-label {
+  font-size: calc(13px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-qr-list {
@@ -3774,16 +3780,16 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-program {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 20px;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid #eceef1;
 }
 
 /* The first item's photo panel reaches up beside the details, as the mock places it: the
    details head its left column, over a light rule. */
 .dk-doc .dk-program.is-first {
-  margin-top: 33px;
+  margin-top: 14px;
   padding-top: 0;
   border-top: 0;
 }
@@ -3795,15 +3801,15 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 }
 
 .dk-doc .dk-left > .dk-details {
-  margin: 0 0 32px;
-  padding: 10px 0 24px;
+  margin: 0 0 12px;
+  padding: 4px 0 10px;
   border-bottom: 1px solid #eceef1;
 }
 
 .dk-doc .dk-program-row {
   display: grid;
   grid-template-columns: minmax(0, 39%) minmax(0, 1fr);
-  gap: 38px;
+  gap: 16px;
   align-items: stretch;
   break-inside: avoid;
 }
@@ -3826,26 +3832,26 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-cards {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 6px;
   min-width: 0;
 }
 
 .dk-doc .dk-card {
   display: block;
   margin: 0;
-  padding: 17px 20px;
+  padding: 7px 12px;
   border: 1px solid var(--dk-card-line);
   border-radius: 6px;
   background: var(--dk-card-fill);
-  font-size: calc(21px * var(--dk-text-scale, 1));
-  line-height: 1.65;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  line-height: 1.45;
   break-inside: avoid;
 }
 
 .dk-doc .dk-card-label {
   margin-inline-end: 6px;
   color: var(--dk-card-label);
-  font-size: calc(18px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   font-weight: 600;
 }
 
@@ -3880,7 +3886,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-item-code {
   display: block;
   color: #666670;
-  font-size: calc(15px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   font-weight: 400;
 }
 
@@ -3889,7 +3895,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 20px;
+  padding: 10px;
   border: 1px dashed var(--dk-panel-line);
   border-radius: 5px;
   background: var(--dk-panel-fill);
@@ -3898,7 +3904,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-photo-strip {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
   width: 100%;
 }
@@ -3949,11 +3955,11 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
 /* --------------------------------------------------------------- closing */
 .dk-doc .dk-closing {
-  margin-top: 18px;
-  padding-top: 16px;
+  margin-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid #eceef1;
-  font-size: calc(15px * var(--dk-text-scale, 1));
-  line-height: 1.6;
+  font-size: calc(13px * var(--dk-text-scale, 1));
+  line-height: 1.45;
 }
 
 .dk-doc .dk-closing + .dk-closing {
@@ -3975,10 +3981,10 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   padding-inline-start: 18px;
 }
 
-/* The fixed note: 17 px as the mock (its line spans 855 of 920 px). */
+/* The fixed note: 13 px, as every label and secondary text (user, 2026-12-11). */
 .dk-doc.dk-doc .dk-fixed-note,
 .dk-doc.dk-doc .dk-fixed-note :is(.dk-note-label, .dk-note-body) {
-  font-size: calc(17px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-fixed-note,
@@ -4004,14 +4010,14 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
 /* The notes box under the items ("Design Note"), full width. */
 .dk-doc .dk-sheet > .dk-design-note {
-  margin-top: 12px;
+  margin-top: 6px;
 }
 
 /* An item's own description, small under its name. */
 .dk-doc .dk-item-desc {
   margin-top: 4px;
   color: #444;
-  font-size: calc(17px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -4033,7 +4039,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  margin-top: 24px;
+  margin-top: 12px;
   break-inside: avoid;
 }
 
@@ -4046,7 +4052,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
 .dk-doc .dk-signature-for {
   margin: 6px 0 0;
-  font-size: calc(17px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   font-weight: 600;
 }
 
@@ -4055,6 +4061,11 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
  * semibold names beside dark values, 12 px gaps. */
 .dk-doc .dk-status {
   display: inline-flex;
+}
+
+/* The status tag 13 px, as all secondary text (user, 2026-12-11: values 14, labels 13). */
+.dk-doc .dk-status .invoice-tag {
+  font-size: calc(13px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-qr-list {
@@ -4090,40 +4101,40 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 }
 
 .dk-doc .dk-sheet .dk-card-title {
-  margin: 0 0 6px;
+  margin: 0 0 2px;
   color: var(--dk-card-label);
-  font-size: calc(18px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 /* Party cards: two to four across, as many as there are. */
 .dk-doc .dk-parties {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 20px;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid #eceef1;
 }
 
 .dk-doc .dk-party {
   display: block;
-  font-size: calc(18px * var(--dk-text-scale, 1));
-  line-height: 1.55;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  line-height: 1.4;
 }
 
 .dk-doc .dk-party-name {
   margin: 0;
   color: #1a1d23;
-  font-size: calc(19px * var(--dk-text-scale, 1));
+  font-size: calc(14px * var(--dk-text-scale, 1));
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .dk-doc .dk-party-address {
   margin: 2px 0 4px;
-  font-size: calc(17px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   color: #444;
   white-space: pre-line;
 }
@@ -4156,9 +4167,9 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
   /* The totals column grows to its widest amount: numbers never wrap or stick out. */
   grid-template-columns: minmax(0, 1fr) minmax(min-content, 39%);
-  gap: 12px;
+  gap: 6px;
   align-items: start;
-  margin-top: 12px;
+  margin-top: 6px;
   break-inside: avoid;
 }
 
@@ -4169,30 +4180,30 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-money-side {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
   min-width: 0;
 }
 
 .dk-doc .dk-words {
   display: block;
-  font-size: calc(18px * var(--dk-text-scale, 1));
+  font-size: calc(14px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-totals-card {
-  padding: 6px 16px;
+  padding: 4px 12px;
 }
 
 .dk-doc .dk-totals-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: calc(19px * var(--dk-text-scale, 1));
+  font-size: calc(14px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-totals-table :is(th, td) {
-  padding: 7px 0;
+  padding: 4px 0;
   border: 0;
   background: none;
-  line-height: 1.45;
+  line-height: 1.35;
   vertical-align: top;
 }
 
@@ -4217,12 +4228,12 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   display: table-cell;
   position: static;
   margin: 0;
-  padding-block: 10px;
+  padding-block: 6px;
   border: 0;
   border-top: 1px solid var(--dk-card-line);
   background: none;
   color: #111;
-  font-size: calc(22px * var(--dk-text-scale, 1));
+  font-size: calc(14px * var(--dk-text-scale, 1));
   font-weight: 700;
 }
 
@@ -4230,7 +4241,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .ceres-subtotal-converted,
 .dk-doc .ceres-subtotal-extra {
   color: #666670;
-  font-size: calc(15px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
   font-weight: 400;
 }
 
@@ -4238,9 +4249,9 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-bank {
   display: flex;
   flex-flow: row wrap;
-  gap: 8px 16px;
+  gap: 4px 12px;
   align-items: flex-start;
-  font-size: calc(18px * var(--dk-text-scale, 1));
+  font-size: calc(14px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-bank > .dk-card-title {
@@ -4255,8 +4266,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-kv {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 3px 10px;
-  line-height: 1.5;
+  gap: 1px 10px;
+  line-height: 1.35;
 }
 
 .dk-doc .dk-kv-label {
@@ -4278,12 +4289,65 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   text-align: center;
 }
 
+/* Bank and UPI in line (user, 2026-12-11): the QR beside its caption, note and UPI ID, all
+   starting on the bank rows' first line, at the rows' size and line height. */
+.dk-doc.dk-doc .dk-bank .dk-upi {
+  display: grid;
+  grid-template: "qr caption" auto "qr note" auto "qr id" 1fr / auto minmax(16ch, max-content);
+  flex: 0 1 auto;
+  width: max-content; /* the engine's min-content broke the UPI ID out of the card */
+  min-width: 0;
+  max-width: 100%;
+
+  /* As wide as the UPI ID (it never wraps); the note wraps within 26ch. */
+  gap: 1px 10px;
+  align-items: start;
+  line-height: 1.35;
+  text-align: start;
+}
+
+/* The bank rows keep their width: without room beside them the UPI goes under them. */
+.dk-doc.dk-doc .dk-bank .dk-bank-main {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+.dk-doc.dk-doc .dk-bank .dk-upi-caption {
+  grid-area: caption;
+  margin: 0;
+  color: var(--dk-card-label);
+  font-size: calc(13px * var(--dk-text-scale, 1));
+  font-weight: 600;
+}
+
+.dk-doc.dk-doc .dk-bank .dk-upi-note {
+  grid-area: note;
+  max-width: 26ch;
+  margin: 0;
+  color: var(--dk-card-label);
+  font-size: calc(13px * var(--dk-text-scale, 1));
+}
+
+.dk-doc.dk-doc .dk-bank .dk-upi-qr {
+  grid-area: qr;
+  width: 80px;
+  height: 80px;
+  margin: 0;
+}
+
+.dk-doc.dk-doc .dk-bank .dk-upi-id {
+  grid-area: id;
+  color: #1a1d23;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  overflow-wrap: anywhere;
+}
+
 .dk-doc .dk-upi-caption,
 .dk-doc .dk-upi-note,
 .dk-doc .dk-upi-id {
   margin: 0;
   color: var(--dk-card-label);
-  font-size: calc(15px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-upi-qr {
@@ -4295,9 +4359,9 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 /* Terms, additional information, attachments: cards under the note line. */
 .dk-doc .dk-sheet > :is(.dk-terms, .dk-additional, .dk-attachments-card, .dk-widget-table, .dk-logistics) {
   display: block;
-  margin-top: 12px;
-  font-size: calc(18px * var(--dk-text-scale, 1));
-  line-height: 1.6;
+  margin-top: 6px;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  line-height: 1.45;
 }
 
 .dk-doc .dk-terms-list,
@@ -4316,11 +4380,11 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-widget-table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: calc(17px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
 }
 
 .dk-doc .dk-widget-table :is(th, td) {
-  padding: 6px 8px;
+  padding: 4px 6px;
   border: 1px solid var(--dk-card-line);
 }
 
@@ -4345,7 +4409,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 .dk-doc .dk-signature-banner {
   margin: 0;
   color: var(--dk-card-label);
-  font-size: calc(17px * var(--dk-text-scale, 1));
+  font-size: calc(13px * var(--dk-text-scale, 1));
 }
 
 @container dk-doc (width < 700px) {
@@ -4392,7 +4456,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
 .dk-doc.dk-doc .dk-totals-card .dk-totals > tr > :is(th, td) {
   display: table-cell;
-  padding: 7px 0;
+  padding: 4px 0;
   border: 0;
   background: none;
   text-align: start;
@@ -4404,7 +4468,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 }
 
 .dk-doc.dk-doc .dk-totals-card .dk-totals > tr.dk-grand-row > :is(th, td) {
-  padding-block: 10px;
+  padding-block: 6px;
   border-top: 1px solid var(--dk-card-line);
 }
 
@@ -4442,11 +4506,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
     max-height: min(600px, calc(var(--dk-browser-print-height, 1047px) * 0.55));
   }
 
-  /* The fixed note never starts a page alone: it goes over with the notes box. */
-  .dk-doc .dk-sheet > .dk-design-note {
-    break-after: avoid;
-  }
-
+  /* The fixed note, last on the document, never starts a page alone: the block above it goes
+     over with it. */
   .dk-doc .dk-fixed-note {
     break-before: avoid;
     break-inside: avoid;
@@ -4498,7 +4559,7 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   }
 
   .dk-doc .dk-program .dk-photo-strip {
-    padding: 20px;
+    padding: 10px;
     border: 1px dashed var(--dk-panel-line);
     border-radius: 5px;
     background: var(--dk-panel-fill);

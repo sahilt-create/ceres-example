@@ -212,4 +212,36 @@ describe("devkripa-tex-program-order", () => {
       html.match(/class="dk-section dk-details"|data-section="details"/g)
     ).toHaveLength(1);
   });
+
+  it("prints the fixed note as the last thing on the document", () => {
+    const html = render((invoice) => {
+      invoice.signature = "https://example.com/sign.png";
+    });
+    const sections = [...html.matchAll(/data-section="([a-z-]+)"/g)].map(
+      (match) => match[1]
+    );
+    expect(sections[sections.length - 1]).toBe("fixed-note");
+  });
+
+  it("orders the closing blocks: T&C, notes, attachments, additional info, signature, note", () => {
+    const html = render((invoice) => {
+      invoice.terms = [{ label: "Terms", terms: ["Shown term"] }];
+      invoice.notes = "Use digital print.";
+      invoice.attachments = ["https://example.com/order-sheet.pdf"];
+      invoice.customFooters = [
+        { label: "Transporter", value: "Shree Roadways" },
+      ];
+      invoice.signature = "https://example.com/sign.png";
+    });
+    const order = [
+      'data-section="terms"',
+      'data-section="notes"',
+      'data-section="attachments"',
+      'data-section="additional"',
+      'data-testid="signature"',
+      'data-section="fixed-note"',
+    ].map((hook) => html.indexOf(hook));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
 });
