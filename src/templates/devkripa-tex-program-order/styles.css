@@ -3919,10 +3919,17 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   object-fit: contain;
 }
 
-/* Notes: the label above, the text below it across the card's width, as Terms and Conditions
-   (user, 2026-12-14). */
+/* Notes: "Label: text" as the item name card (user, 2026-12-14, with a picture): the label, then
+   the text's first paragraph on the same line, wrapping back to the card's left edge; later
+   paragraphs, lists and tables start on their own lines. */
 .dk-doc .dk-design-note {
   display: block;
+}
+
+.dk-doc .dk-design-note > .dk-note-value,
+.dk-doc .dk-design-note > .dk-note-value :is(.markdown-viewer-widget, .toastui-editor-contents, .md),
+.dk-doc .dk-design-note > .dk-note-value .toastui-editor-contents > p:first-child {
+  display: inline;
 }
 
 .dk-doc .dk-note-value {
@@ -4110,8 +4117,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 6px;
 
-  /* Just below Billed By, above the title (user, 2026-12-11). */
-  margin: 0 0 10px;
+  /* Under the title block, above the details (user, 2026-12-14). */
+  margin: 10px 0 0;
 }
 
 .dk-doc .dk-party {
@@ -4633,7 +4640,16 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   line-height: 1.45;
 }
 
-/* The enquiry line, centred above the fixed note, as Refrens prints it (user, 2026-12-14). */
+/* The enquiry line, centred under the fixed note (last), in a card: grey fill, 6 px corners, the cards'
+   grey border (user, 2026-12-14, replacing the engine's black box). */
+.dk-doc.dk-doc .dk-enquiry {
+  padding: 7px 12px;
+  border: 1px solid var(--dk-card-line);
+  border-radius: 6px;
+  background: var(--dk-card-fill);
+  break-inside: avoid;
+}
+
 .dk-doc .dk-enquiry {
   margin: 10px 0 0;
   color: var(--dk-card-label);
@@ -4702,4 +4718,36 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   color: var(--dk-card-label);
   font-size: calc(13px * var(--dk-text-scale, 1));
   font-weight: 600;
+}
+
+/* A logo that fails to load leaves its column empty: the name stays centred and the fields stay
+   on the right (2026-12-14). */
+.dk-doc .dk-head-row > .dk-logo:has(.is-broken) {
+  display: flex;
+  visibility: hidden;
+}
+
+/* Narrow (phone, A5): no empty logo column; the name takes the row. */
+@container dk-doc (width < 700px) {
+  .dk-doc .dk-head-row > .dk-logo:has(.is-broken) {
+    display: none;
+  }
+
+  .dk-doc .dk-head-row:has(> .dk-logo .is-broken) > .dk-brand {
+    grid-column: 1 / -1;
+  }
+}
+
+/* "Show Total in Words" off hides the totals card with the words (user, 2026-12-14): the bank
+   details then take the row, and a row with nothing left is not printed. */
+.dk-doc .dk-totals-card.is-hidden-by-words-setting {
+  display: none;
+}
+
+.dk-doc .dk-money:has(> .dk-totals-card.is-hidden-by-words-setting) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dk-doc .dk-money:has(> .dk-totals-card.is-hidden-by-words-setting):not(:has(.dk-bank)) {
+  display: none;
 }

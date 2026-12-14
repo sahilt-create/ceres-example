@@ -154,10 +154,8 @@ describe("devkripa-tex-program-order", () => {
 
   it("prints the notes box with its label and a lone dash as text", () => {
     const html = render();
-    // The label above the text, as Terms and Conditions (user, 2026-12-14).
-    expect(html).toMatch(
-      /data-section="notes">\s*(?:<!--[\s\S]*?-->\s*)?<h2 class="dk-card-title" data-role="title">Design Note<\/h2>/
-    );
+    // "Label: text" as the item name card (user, 2026-12-14).
+    expect(html).toContain('<span class="dk-card-label">Design Note:</span>');
     expect(view().notesPlain).toBe("-");
   });
 
@@ -219,7 +217,7 @@ describe("devkripa-tex-program-order", () => {
     ).toHaveLength(1);
   });
 
-  it("prints the fixed note as the last thing on the document", () => {
+  it("prints the fixed note last when the document has no contact details", () => {
     const html = render((invoice) => {
       invoice.signature = "https://example.com/sign.png";
     });
@@ -229,7 +227,7 @@ describe("devkripa-tex-program-order", () => {
     expect(sections[sections.length - 1]).toBe("fixed-note");
   });
 
-  it("prints Shipped From / Shipped To / Transport just below Billed By, above the title", () => {
+  it("prints Shipped From / Shipped To / Transport under Billed By and the title", () => {
     const html = render((invoice) => {
       invoice.shippedFrom = {
         name: "Dispatch Godown",
@@ -241,7 +239,8 @@ describe("devkripa-tex-program-order", () => {
     });
     const parties = html.indexOf('data-section="parties"');
     expect(parties).toBeGreaterThan(html.indexOf('data-section="billed-by"'));
-    expect(parties).toBeLessThan(html.indexOf('data-role="title"'));
+    // The title block first, then the cards (user, 2026-12-14).
+    expect(parties).toBeGreaterThan(html.indexOf('data-role="title"'));
     expect(html).toContain("Mill Two");
   });
 
@@ -279,6 +278,14 @@ describe("devkripa-tex-program-order", () => {
     expect(html).toContain("data-ceres-total-in-words");
   });
 
+  it("hides the totals card with Show Total in Words off (user, 2026-12-14)", () => {
+    const off = render((invoice) => {
+      invoice.hideTotalInWords = true;
+    });
+    expect(off).toMatch(/dk-totals-card is-hidden-by-words-setting/);
+    expect(render()).not.toMatch(/dk-totals-card is-hidden-by-words-setting/);
+  });
+
   it("keeps Refrens' Hide Totals setting", () => {
     const html = render((invoice) => {
       invoice.hideTotals = true;
@@ -286,14 +293,19 @@ describe("devkripa-tex-program-order", () => {
     expect(html).toContain("is-hidden-by-totals");
   });
 
-  it("prints the enquiry line (contact email and phone) before the fixed note", () => {
+  // The contact line comes under the fixed note, last of all (user, 2026-12-14).
+  it("prints the enquiry line (contact email and phone) after the fixed note, last", () => {
     const html = render((invoice) => {
       invoice.contact = { email: "orders@example.com", phone: "+919800000000" };
     });
     const at = html.indexOf('data-section="enquiry"');
     expect(at).toBeGreaterThan(0);
     expect(html).toContain("orders@example.com");
-    expect(at).toBeLessThan(html.indexOf('data-section="fixed-note"'));
+    expect(at).toBeGreaterThan(html.indexOf('data-section="fixed-note"'));
+    const sections = [...html.matchAll(/data-section="([a-z-]+)"/g)].map(
+      (match) => match[1]
+    );
+    expect(sections[sections.length - 1]).toBe("enquiry");
   });
 
   it("prints item group names and group sub totals (user, 2026-12-14)", () => {

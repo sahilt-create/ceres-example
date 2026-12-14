@@ -98,8 +98,18 @@
                 {{/each}}
               </div>
             </div>
-            {{!-- Shipped From | Shipped To | Transport (Billed To hidden for now): cards just below
-                  Billed By (user, 2026-12-11), the caption grey, the name bold, address and fields under it. --}}
+            {{#if view.title}}
+              <div class="dk-title-row">
+                <h1 class="dk-title" data-role="title">{{view.title}}</h1>
+                {{#if view.status}}
+                  <span class="dk-status{{#unless view.status.inPrint}} no-print{{/unless}}"><span class="invoice-tag {{view.status.color}}">{{view.status.text}}</span></span>
+                {{/if}}
+              </div>
+            {{/if}}
+            {{#if view.subtitle}}<p class="dk-subtitle">{{view.subtitle}}</p>{{/if}}
+            {{#if view.copy}}<p class="dk-copy" data-role="tag">{{view.copy}}</p>{{/if}}
+            {{!-- Shipped From | Shipped To | Transport (Billed To hidden for now): cards under the
+                  title (user, 2026-12-14; under Billed By since 2026-12-11), the caption grey, the name bold, address and fields under it. --}}
             {{#if view.programParties.length}}
               <section class="dk-parties" data-testid="section" data-section="parties">
                 {{#each view.programParties}}
@@ -114,16 +124,6 @@
                 {{/each}}
               </section>
             {{/if}}
-            {{#if view.title}}
-              <div class="dk-title-row">
-                <h1 class="dk-title" data-role="title">{{view.title}}</h1>
-                {{#if view.status}}
-                  <span class="dk-status{{#unless view.status.inPrint}} no-print{{/unless}}"><span class="invoice-tag {{view.status.color}}">{{view.status.text}}</span></span>
-                {{/if}}
-              </div>
-            {{/if}}
-            {{#if view.subtitle}}<p class="dk-subtitle">{{view.subtitle}}</p>{{/if}}
-            {{#if view.copy}}<p class="dk-copy" data-role="tag">{{view.copy}}</p>{{/if}}
           </header>
 
           {{#each view.programBlocks}}
@@ -240,7 +240,7 @@
                 </section>
               {{/if}}
             </div>
-            <div class="dk-card dk-totals-card">
+            <div class="dk-card dk-totals-card{{#if view.words.hiddenBySetting}} is-hidden-by-words-setting{{/if}}">
               <table class="dk-totals-table" data-testid="totals-table">
                 <tbody class="dk-totals ceres-subtotal" data-ceres-subtotal data-testid="section" data-section="totals">
                   {{#each view.totals.rows}}
@@ -277,8 +277,9 @@
                 notes label ("Design Note", user 2026-12-10). --}}
           {{#if view.notes}}
             <section class="dk-card dk-design-note" data-testid="section" data-section="notes">
-              {{!-- The label above, the text below it, as Terms and Conditions (user, 2026-12-14). --}}
-              <h2 class="dk-card-title" data-role="title">{{#if view.notes.title}}{{view.notes.title}}{{else}}{{view.noteLabel}}{{/if}}</h2>
+              {{!-- "Label: text" on one line, the text wrapping back to the card's left edge, as the item
+                    name card (user, 2026-12-14, with a picture; replaces the label above the text). --}}
+              <span class="dk-card-label">{{#if view.notes.title}}{{view.notes.title}}{{else}}{{view.noteLabel}}{{/if}}:</span>
               <div class="dk-card-value dk-note-value">{{#if view.notesPlain}}{{view.notesPlain}}{{else}}{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}{{/if}}</div>
             </section>
           {{/if}}
@@ -380,17 +381,17 @@
             </section>
           {{/if}}
 
-          {{!-- The document's enquiry line (Refrens' contact email / phone), as Refrens prints it;
-                the fixed note stays the last thing (user, 2026-12-14). --}}
-          {{#if view.enquiry}}
-            <p class="dk-enquiry" data-testid="section" data-section="enquiry">{{view.enquiry.lead}}{{#if view.enquiry.email}} {{view.enquiry.emailLabel}} <a class="dk-email" href="mailto:{{view.enquiry.email}}">{{view.enquiry.email}}</a>{{/if}}{{#if view.enquiry.phone}}{{#if view.enquiry.email}},{{/if}} {{view.enquiry.phoneLabel}} <span class="dk-num">{{formatPhoneNumber view.enquiry.phone}}</span>{{/if}}</p>
-          {{/if}}
-
-          {{!-- Fixed text, on every Program Order (user, 2026-12-10), always the last thing on the document (2026-12-11). --}}
+          {{!-- Fixed text, on every Program Order (user, 2026-12-10); only the enquiry line comes after it (2026-12-14). --}}
           <section class="dk-closing dk-fixed-note" data-testid="section" data-section="fixed-note">
             <span class="dk-note-label">Note:</span>
             <p class="dk-note-body">Please check your design number and other details against the photo once, let us know if any issue.</p>
           </section>
+
+          {{!-- The document's enquiry line (Refrens' contact email / phone), the last thing on the
+                document, under the fixed note (user, 2026-12-14). --}}
+          {{#if view.enquiry}}
+            <p class="dk-enquiry" data-testid="section" data-section="enquiry">{{view.enquiry.lead}}{{#if view.enquiry.email}} {{view.enquiry.emailLabel}} <a class="dk-email" href="mailto:{{view.enquiry.email}}">{{view.enquiry.email}}</a>{{/if}}{{#if view.enquiry.phone}}{{#if view.enquiry.email}},{{/if}} {{view.enquiry.phoneLabel}} <span class="dk-num">{{formatPhoneNumber view.enquiry.phone}}</span>{{/if}}</p>
+          {{/if}}
 
           </div>
           {{> RefrensBranding @root.invoice}}
