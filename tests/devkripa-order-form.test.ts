@@ -127,7 +127,10 @@ describe("devkripa-order-form", () => {
     expect(html).toContain('df-contact-label">Accounts :');
     // The GSTIN prints under the name only, not again on the right.
     expect(html).not.toContain('df-contact-label">GSTIN');
-    expect(html).toContain("Udhana, Surat, Gujarat");
+    // The address in two lines: the street, then the city, state, PIN and country.
+    expect(html).toMatch(
+      /<span class="df-brand-address-line">[^<]*Udhana<\/span><span class="df-brand-address-line">Surat, Gujarat/
+    );
   });
 
   it("puts the buyer and custom fields left, number, date and Mobile right", () => {

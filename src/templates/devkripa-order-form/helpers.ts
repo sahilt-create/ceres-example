@@ -4993,12 +4993,13 @@ export const buildDevKripaView = (root: unknown) => {
           label: stripColon(asRecord(row).label),
         })),
       })),
-    // Billed By's tax numbers under its name ("GSTIN : …", the mock); its address on one line
-    // under the header.
+    // Billed By's tax numbers under its name ("GSTIN : …", the mock); its address under the
+    // header in two lines: the street, then the city, state, PIN and country (user, 14 Dec:
+    // one long line ran across the page).
     sellerIds: seller ? seller.ids : [],
-    sellerAddressLine: seller
-      ? [seller.street, seller.region].map(text).filter(Boolean).join(", ")
-      : "",
+    sellerAddressLines: seller
+      ? [seller.street, seller.region].map(text).filter(Boolean)
+      : [],
     // The template writes the colon itself ("Total (in words):").
     wordsLabel: text(asRecord(mapWords(state, options)).label).replace(
       /\s*:\s*$/,

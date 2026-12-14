@@ -103,7 +103,7 @@
                 {{/each}}
               </div>
             </div>
-            {{#if view.sellerAddressLine}}<p class="df-brand-address" data-role="address">{{view.sellerAddressLine}}</p>{{/if}}
+            {{#if view.sellerAddressLines.length}}<p class="df-brand-address" data-role="address">{{#each view.sellerAddressLines}}<span class="df-brand-address-line">{{this}}</span>{{/each}}</p>{{/if}}
           </header>
 
           <section class="df-order" data-testid="section" data-section="details">
