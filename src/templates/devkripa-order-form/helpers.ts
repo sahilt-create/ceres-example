@@ -3616,7 +3616,7 @@ export const mapBank = (state: UnknownRecord) => {
     // With bank transfer off, the box holds UPI alone and says so.
     title:
       rows.length > 0
-        ? heading(labels, "bankDetails", "Account Details") // DevKripa reference
+        ? heading(labels, "bankDetails", "Bank Details") // user, 14 Dec
         : heading(labels, "upiDetails", "UPI Details"),
     rows: rows.map((row) => ({
       ...row,
@@ -4903,9 +4903,20 @@ export const buildDevKripaView = (root: unknown) => {
                 key: "buyerCity",
                 label: "City",
                 value:
-                  buyer.street || !buyerPin
+                  buyer.street || !buyerPin || regionRest.includes(buyerPin)
                     ? buyerCity
                     : `${buyerCity} - ${buyerPin}`,
+              }),
+            ]
+          : []),
+        // No street: the state, PIN and country still print, under the city (user, 14 Dec:
+        // a client with only city + state printed the city alone).
+        ...(!buyer.street && regionRest
+          ? [
+              devkripaDetail({
+                key: "buyerAddress",
+                label: "Address",
+                value: regionRest,
               }),
             ]
           : []),
@@ -5155,11 +5166,9 @@ export const buildDevKripaView = (root: unknown) => {
     transport,
     table,
     descriptionFullWidth: options.descriptionFullWidth,
-    // "Account Holder:", "Account Number:" … as the reference writes them.
-    bank: {
-      ...bank,
-      rows: bank.rows.map((row) => ({ ...row, label: withColon(row.label) })),
-    },
+    // "Account Holder:" … : the colon comes from the stylesheet (.df-kv-label::after); adding
+    // one here too printed "Account Holder::" (user, 14 Dec).
+    bank,
     totals: {
       ...totals,
       // One list in the side column: the totals, the grand total between its rules, then

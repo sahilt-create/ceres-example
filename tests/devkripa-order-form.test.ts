@@ -135,6 +135,8 @@ describe("devkripa-order-form", () => {
     expect((v.orderLeft as Json[]).map((c) => [c.label, c.value])).toEqual([
       ["M/s", "RADHIKA BOUTIQUE"],
       ["City", "HYDRABAD"],
+      // No street: the state and country still print, under the city.
+      ["Address", "Telangana, India"],
       ["Transport", "NA"],
       ["Agent", "NA"],
     ]);
@@ -143,7 +145,7 @@ describe("devkripa-order-form", () => {
     ).toEqual(["Order No.", "Order Date", "Mobile"]);
   });
 
-  it("prints the buyer's address only with a street, and its tax number", () => {
+  it("prints the buyer's street address and its tax number", () => {
     const left = view((invoice) => {
       invoice.billedTo.address = "12 Market Road";
       invoice.billedTo.pincode = "500001";

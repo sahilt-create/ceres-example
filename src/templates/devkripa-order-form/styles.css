@@ -4120,15 +4120,18 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
   overflow-wrap: anywhere;
 }
 
+/* The UPI block sits beside the bank rows while the line has room, and moves under them only
+   when it has none (user, 14 Dec: the QR wrapped under the rows with half the line empty). */
 .df-doc .df-bank-main {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
+  flex-flow: row wrap;
+  gap: 12px 40px;
   align-items: flex-start;
+  max-width: none;
 }
 
 .df-doc .df-bank-rows {
-  flex: 1 1 12ch;
+  flex: 0 1 auto;
 }
 
 .df-doc .df-upi {
