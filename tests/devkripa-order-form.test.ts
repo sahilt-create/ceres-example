@@ -178,13 +178,26 @@ describe("devkripa-order-form", () => {
     expect(render((invoice) => delete invoice.notes)).toContain("Remark:");
   });
 
-  it("prints the notes as the Notes line", () => {
-    expect(render()).toContain('class="df-notes-label">Notes:</span>');
-    expect(
-      render((invoice) => {
-        invoice.customLabels.notes = "Note";
-      })
-    ).toContain('class="df-notes-label">Note:</span>');
+  it("prints the document notes in the Remark box", () => {
+    const html = render();
+    expect(html).toMatch(
+      /class="df-remark-label">Remark:<\/span>\s*<div class="df-remark-body">(<div class="md">)?THIS IS AN ESTIMATE/
+    );
+    const empty = render((invoice) => delete invoice.notes);
+    expect(empty).toContain("Remark:");
+    expect(empty).not.toContain("df-remark-body");
+  });
+
+  it("ends with the fixed Notes line, whatever the notes", () => {
+    const fixed =
+      '<span class="df-notes-label">Notes:</span> <span class="df-notes-body">THIS IS AN ESTIMATE ORDER FORM, AND NOT AN INVOICE.</span>';
+    const html = render((invoice) => {
+      invoice.notes = "Deliver by Friday";
+      invoice.terms = [{ label: "Terms", terms: ["Shown term"] }];
+    });
+    expect(html).toContain(fixed);
+    expect(html.indexOf(fixed)).toBeGreaterThan(html.indexOf("Shown term"));
+    expect(render((invoice) => delete invoice.notes)).toContain(fixed);
   });
 
   it("keeps the stretch space after the totals", () => {

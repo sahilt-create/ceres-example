@@ -307,8 +307,12 @@
           {{/if}}
 
           <div class="df-closing" data-testid="section" data-section="closing">
-            {{!-- Fixed, on every Order Form (the mock): a box for the remark, written by hand. --}}
-            <div class="df-remark" data-testid="remark"><span class="df-remark-label">Remark:</span></div>
+            {{!-- The document's notes (Refrens' Additional Notes) in the "Remark:" box (user, 2026-12-14).
+                  The box prints on every Order Form, empty when there are no notes (the mock). --}}
+            <div class="df-remark" data-testid="remark" data-section="notes">
+              <span class="df-remark-label">Remark:</span>
+              {{#if view.notes}}<div class="df-remark-body">{{#if view.notesPlain}}{{view.notesPlain}}{{else}}{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}{{/if}}</div>{{/if}}
+            </div>
 
             {{#if view.grand}}
               <p class="df-grand ceres-subtotal-row ceres-subtotal-row-{{view.grand.emphasis}}{{#if view.totals.hidden}}{{#unless view.grand.survivesHideTotals}} is-hidden-by-totals{{/unless}}{{/if}}" data-ceres-subtotal-row="{{view.grand.key}}"{{#if view.grand.survivesHideTotals}} data-ceres-subtotal-keep{{/if}} data-testid="grand-total">
@@ -330,13 +334,6 @@
               </p>
             {{/if}}
 
-            {{!-- The document's notes, "Notes: …" in large type (the mock). --}}
-            {{#if view.notes}}
-              <div class="df-notes" data-testid="section" data-section="notes">
-                <span class="df-notes-label">{{#if view.notes.title}}{{view.notes.title}}{{else}}{{view.noteLabel}}{{/if}}:</span>
-                <div class="df-notes-body">{{#if view.notesPlain}}{{view.notesPlain}}{{else}}{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}{{/if}}</div>
-              </div>
-            {{/if}}
           </div>
 
           {{#if view.bank.show}}
@@ -459,6 +456,9 @@
               </div>
             </section>
           {{/if}}
+
+          {{!-- Fixed text, the last line of every Order Form (user, 2026-12-14): not editable. --}}
+          <p class="df-notes" data-testid="fixed-note"><span class="df-notes-label">Notes:</span> <span class="df-notes-body">THIS IS AN ESTIMATE ORDER FORM, AND NOT AN INVOICE.</span></p>
 
           </div>
           {{> RefrensBranding @root.invoice}}
