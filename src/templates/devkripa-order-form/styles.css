@@ -3633,7 +3633,7 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
 .df-doc .df-brand .df-subtitle {
   margin-top: 4px;
   color: #000;
-  font-size: calc(14px * var(--df-text-scale, 1));
+  font-size: calc(16px * var(--df-text-scale, 1)); /* user, 14 Dec */
   font-weight: 700;
   line-height: 1.3;
 }
