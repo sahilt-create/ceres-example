@@ -3515,9 +3515,10 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
  * ========================================================================================= */
 .df-doc {
   --df-ink: #000;
-  --df-line: #c9c9c9; /* the item table's rules (the mock's light grey) */
+  --df-rule: #ddd; /* the tables' rules: the user's sample (14 Dec) */
+  --df-line: #ddd; /* the item table's rules: the user's sample (14 Dec) */
   --df-frame: #333; /* the page frame */
-  --df-head-tint: #eeeeef; /* the table's heading row */
+  --df-head-tint: #f2f2f2; /* the table's heading row: the user's sample (14 Dec) */
   --df-zebra: var(--df-paper);
   --df-lh: 1.4;
   --df-font: var(--subtitle-font, Arial), var(--df-script-font, Arial), helvetica, var(--df-symbol-fonts), sans-serif;
