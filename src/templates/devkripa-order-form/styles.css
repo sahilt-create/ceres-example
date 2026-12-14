@@ -4293,3 +4293,10 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
 .df-doc .df-items.is-sum-measuring .df-sum-text {
   position: absolute;
 }
+
+/* The item's name column keeps some room beside a long description (user, 14 Dec: "QA-26996-
+   Steel Bracket" broke at every hyphen): a floor, never a fixed width — a longer name still
+   widens it. Scaled with the text, the same in preview and print. */
+.df-doc .df-items:not(.is-cards, .is-grid) > thead > tr > th.df-col-name {
+  min-width: calc(130px * var(--df-text-scale, 1));
+}
