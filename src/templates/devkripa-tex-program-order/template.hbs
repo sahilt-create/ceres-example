@@ -34,6 +34,8 @@
           hidden otherwise, and under an every-page letterhead, which sits on the page's edge. --}}
     <thead class="dk-page-frame-header">
       <tr class="dk-page-margin" aria-hidden="true"><td></td></tr>
+      {{!-- Room between each printed page's black border and its content (print rules). --}}
+      <tr class="dk-border-room" aria-hidden="true"><td></td></tr>
       {{#if view.letterheadEveryPage}}
         {{!-- What the PDF service's stamped letterhead takes past its margin (helpers.ts placeStampRoom). --}}
         <tr class="dk-stamp-room is-top" aria-hidden="true"><td></td></tr>
@@ -64,6 +66,7 @@
       {{#if view.ownSignatureNote}}
         <tr class="dk-signature-note"><td><p>This is an electronically generated document, no signature is required.</p></td></tr>
       {{/if}}
+      <tr class="dk-border-room" aria-hidden="true"><td></td></tr>
       <tr class="dk-page-margin" aria-hidden="true"><td></td></tr>
     </tfoot>
     <tbody>
@@ -411,6 +414,10 @@
       </tr>
     </tbody>
   </table>
+
+  {{!-- The design's black border round every printed page (print rules; on screen the
+        document's own border). --}}
+  <div class="dk-page-border" aria-hidden="true"></div>
 
   {{!-- On every page: fixed to each printed page's foot (print rules), outside the frame. --}}
   {{#if view.footerEveryPage}}

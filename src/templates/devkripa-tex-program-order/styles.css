@@ -172,7 +172,9 @@
    in Refrens' PDF only. */
 .dk-page-frame > * > tr.dk-signature-note,
 .dk-page-frame > * > tr.dk-page-margin,
-.dk-page-frame > * > tr.dk-stamp-room {
+.dk-page-frame > * > tr.dk-border-room,
+.dk-page-frame > * > tr.dk-stamp-room,
+.dk-page-border {
   display: none;
 }
 
@@ -2185,9 +2187,11 @@
   container: dk-doc / inline-size;
 }
 
-@media screen and (width <= 720px) {
+/* No margin of the template's own outside its border on screen: the Refrens card (Lydia)
+   gives that (user, 2026-12-14). The gutter is the room inside the border (rules at the end). */
+@media screen {
   .dk-doc {
-    --dk-gutter: 16px;
+    --dk-gutter: var(--dk-border-room);
   }
 }
 
@@ -3530,14 +3534,6 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   color: var(--dk-ink);
 }
 
-/* The mock's wider side margins, on screen only: in print the page margin setting places the
-   content, and --dk-gutter (24 px) is also the engine's bottom padding, which at 40 px spilled
-   onto an empty last page. */
-@media screen and (width >= 600px) {
-  .dk-doc {
-    padding-inline: 24px;
-  }
-}
 
 .dk-doc .dk-sheet {
   display: flex;
@@ -4750,4 +4746,51 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 
 .dk-doc .dk-money:has(> .dk-totals-card.is-hidden-by-words-setting):not(:has(.dk-bank)) {
   display: none;
+}
+
+/*
+ * The design's black border (user, 2026-12-14): round the whole document on screen, with the
+ * content 24 px inside it and no margin outside it (the Refrens card gives that). In print it
+ * is drawn round every page, inside the page margins, and the content keeps 24 px from it:
+ * a repeating row above and below each page's content, the frame's cell padding at the sides.
+ */
+.dk-doc {
+  --dk-border: 2px solid #1a1d23;
+  --dk-border-radius: 8px;
+  --dk-border-room: 24px;
+}
+
+@media screen {
+  .dk-doc.dk-doc {
+    border: var(--dk-border);
+    border-radius: var(--dk-border-radius);
+  }
+}
+
+@media print {
+  .dk-doc .dk-page-border {
+    display: block;
+    position: fixed;
+    inset: 0;
+    border: var(--dk-border);
+    border-radius: var(--dk-border-radius);
+    pointer-events: none;
+  }
+
+  /* A browser's own print: the page's top and bottom margins are the 1 cm frame rows. */
+  body:not([class~="isDibella"]) .dk-doc:not(.is-pageless) .dk-page-border {
+    inset: calc(1cm / var(--dk-page-zoom, 1)) 0;
+  }
+
+  .dk-doc .dk-page-frame > * > tr.dk-border-room {
+    display: table-row;
+  }
+
+  .dk-doc .dk-page-frame > * > tr.dk-border-room > td {
+    height: var(--dk-border-room);
+  }
+
+  .dk-doc .dk-page-frame > tbody > tr > td.dk-page-frame-cell {
+    padding-inline: var(--dk-border-room);
+  }
 }

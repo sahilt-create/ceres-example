@@ -144,6 +144,30 @@ describe("devkripa-tex-program-order", () => {
     expect(render()).not.toContain(">Rate:");
   });
 
+  it("prints a configured unit's description, not its code", () => {
+    // PCS → PIECES, as set in the business's units (user, 2026-12-14).
+    const cards = (
+      view((invoice) => {
+        invoice.items[0].unit = "PCS";
+        invoice.owner = invoice.owner || {};
+        invoice.owner.configuration = {
+          ...(invoice.owner.configuration || {}),
+          units: [
+            { key: "NOS", code: "NOS", desc: "NUMBERS" },
+            { key: "PCS", code: "PCS", desc: "PIECES" },
+          ],
+        };
+      }).programItems as Json[]
+    )[0].cards as Json[];
+    expect(cards[5].unit).toBe("PIECES");
+  });
+
+  it("draws the design's black border round every printed page (user, 2026-12-14)", () => {
+    expect(render()).toContain(
+      '<div class="dk-page-border" aria-hidden="true"></div>'
+    );
+  });
+
   it("shows only original images in the photo panel", () => {
     const items = view((invoice) => {
       invoice.items[0].originalImages = [];

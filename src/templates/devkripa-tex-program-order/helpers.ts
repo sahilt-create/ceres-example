@@ -2224,6 +2224,7 @@ export const mapCompliance = (state: UnknownRecord) => {
  * list of { _id | id | key | value | code | unit, name … } entries, a { key: name } map, a
  * { name: key } map, or groups of these (same rules as the Solvin template). A key that
  * resolves nowhere is never printed: the item's own unit name fields are tried, else nothing.
+ * A configured unit prints its description (PCS → PIECES), as the business named it.
  */
 const UNIT_IDS = ["_id", "id", "key", "value", "code", "unit"];
 
@@ -2232,7 +2233,10 @@ const unitName = (entry: unknown, raw: string): string => {
     const value = text(entry);
     return value === raw ? "" : value;
   }
+  // The unit's description ("PIECES"), not its code ("PCS"): user, 2026-12-14.
   return firstText(
+    entry.desc,
+    entry.description,
     entry.displayName,
     entry.label,
     entry.name,
