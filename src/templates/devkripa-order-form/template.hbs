@@ -151,7 +151,7 @@
                   <tr data-testid="items-header">
                     {{#each view.table.header}}
                       <th class="{{className}}" data-col="{{col}}"{{#if width}} style="width: {{width}}px"{{/if}}>
-                        {{#if isName}}<span class="df-desc-min" aria-hidden="true" style="width: {{view.table.descriptionMin}}px"></span>{{/if}}
+                        {{#if isFlex}}<span class="df-desc-min" aria-hidden="true" style="width: {{view.table.descriptionMin}}px"></span>{{/if}}
                         {{#each labelParts}}{{this}}{{#unless @last}}<wbr />{{/unless}}{{/each}}
                       </th>
                     {{/each}}
@@ -204,6 +204,8 @@
                                 </div>
                               {{/if}}
                             </td>
+                          {{else if isDesc}}
+                            <td class="{{className}}" data-col="{{col}}" data-label="{{label}}" data-testid="item-description">{{#if description}}<div class="df-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData description) }}</div>{{else}}{{value}}{{/if}}</td>
                           {{else}}
                             <td class="{{className}}" data-col="{{col}}" data-label="{{label}}">{{#if isNum}}<span class="df-num" data-testid="num">{{value}}</span>{{else}}{{value}}{{/if}}</td>
                           {{/if}}

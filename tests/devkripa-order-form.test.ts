@@ -169,6 +169,23 @@ describe("devkripa-order-form", () => {
     expect(html).toContain('class="df-sum ceres-subtotal"');
   });
 
+  it("prints the item's description in its own column beside the name", () => {
+    const html = render((inv) => {
+      inv.items[0].description = "Soft **viscose** jacquard";
+    });
+    const cell = html.match(
+      /<td[^>]*data-testid="item-description"[^>]*>([\s\S]*?)<\/td>/
+    );
+    expect(cell && cell[1]).toContain("viscose");
+    expect(html).not.toContain("data-ceres-description-inline");
+    // Without the business's own Description column, one is added after the name.
+    const v = view((inv) => {
+      inv.columns = inv.columns.filter((c: Json) => c.label !== "Description");
+    });
+    const labels = ((v.table as Json).header as Json[]).map((h) => h.key);
+    expect(labels.slice(0, 2)).toEqual(["name", "itemDescription"]);
+  });
+
   it("prints the grand total under the fixed Remark box", () => {
     const html = render();
     expect(html.indexOf("Remark:")).toBeLessThan(

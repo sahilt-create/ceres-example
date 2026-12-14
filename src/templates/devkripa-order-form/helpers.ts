@@ -2573,6 +2573,14 @@ const cellValue = (
  */
 const MSIC_TYPES = ["QUOTATION", "DELIVERYCHALLAN"];
 
+const DESCRIPTION_KEY = "itemDescription";
+const isDescriptionColumn = (column: ItemColumn) =>
+  column.kind !== "name" &&
+  (column.key === DESCRIPTION_KEY ||
+    /^\s*(item\s+)?description\s*$/i.test(column.label));
+/* The name column's least width once the description has its own column. */
+const NAME_COLUMN_MIN = 130;
+
 const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
   const invoice = asRecord(state.invoice);
   const visibility = asRecord(asRecord(state.mapped).visibility);
@@ -2624,6 +2632,16 @@ const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
       0,
       makeColumn({ key: "unit", label: labelOr(labels, "unit", "Unit") })
     );
+  }
+  // The item's description reads in a column of its own beside the name (the Order Form
+  // mock: Design No | Description; user, 14 Dec): the business's own "Description" column
+  // when it has one, otherwise one added right after the name.
+  if (!columns.some(isDescriptionColumn)) {
+    const nameIndex = columns.findIndex((column) => column.kind === "name");
+    columns.splice(nameIndex + 1, 0, {
+      ...makeColumn({ key: DESCRIPTION_KEY, label: "Description" }),
+      kind: "text",
+    });
   }
   return columns;
 };
@@ -2976,10 +2994,21 @@ export const mapItemTable = (
   ];
 
   const unitMergeable = allColumns.some((column) => column.key === "quantity");
+  // The description column takes the free width (the planner's flexible "name" slot); the
+  // name column is sized to its longest word like any text column.
+  const descKey = (allColumns.find(isDescriptionColumn) || { key: "" }).key;
+  const plannerColumn = (column: ItemColumn): ItemColumn => {
+    if (column.key === descKey) return { ...column, kind: "name" };
+    if (column.kind === "name") return { ...column, kind: "text" };
+    return column;
+  };
   const layout = planTableLayout(
     allColumns.map((column) => ({
-      column,
-      values: valuesOf(column, false),
+      column: plannerColumn(column),
+      values:
+        column.kind === "name"
+          ? realItems.map((item) => text(item.name))
+          : valuesOf(column, false),
       // Qty as it would print once Unit merges into it (the third fallback).
       ...(column.key === "quantity" && unitMergeable
         ? { mergedValues: valuesOf(column, true) }
@@ -2992,13 +3021,21 @@ export const mapItemTable = (
   );
   const colspan = columns.length; // no serial column (the Order Form mock)
 
+  const columnWidth = (column: ItemColumn): number => {
+    if (column.key === descKey) return 0;
+    if (column.kind === "name") {
+      return Math.max(layout.widths[column.key] || 0, NAME_COLUMN_MIN);
+    }
+    return layout.widths[column.key];
+  };
   const header = columns.map((column) => ({
     key: column.key,
     col: (COLUMN_SPEC[column.key] || { col: column.key }).col,
     className: column.className,
     isName: column.kind === "name",
+    isFlex: column.key === descKey,
     labelParts: headerParts(column.label),
-    width: column.kind === "name" ? 0 : layout.widths[column.key],
+    width: columnWidth(column),
   }));
 
   /*
@@ -3066,7 +3103,8 @@ export const mapItemTable = (
       // take a row of their own under the item, across the whole table at its full width.
       const images = isGroupTotal ? [] : imageList(item.images);
       const originalImages = isGroupTotal ? [] : imageList(item.originalImages);
-      const hasDetail = description !== "" || images.length > 0;
+      // The description prints in its own column; only images stay under the name.
+      const hasDetail = images.length > 0;
       const inDetailRow = hasDetail && fullWidth;
       return {
         isItem: !isGroupTotal,
@@ -3080,13 +3118,14 @@ export const mapItemTable = (
         serial: isGroupTotal ? "" : `#${serial}`, // "#1", as the DevKripa reference numbers its lines
         name: text(item.name),
         inlineCodes,
-        description,
+        description: "",
         images,
         originalImages,
         hasDetail,
         // Rows are vertically centred; one with a note or images reads from the top.
         isRich:
           hasDetail ||
+          description !== "" ||
           originalImages.length > 0 ||
           (showThumbnail && thumbnailOf(item) !== ""),
         detailInline: hasDetail && !inDetailRow,
@@ -3111,6 +3150,20 @@ export const mapItemTable = (
           const isWord =
             column.kind === "text" &&
             (/^\S+$/.test(value) || value.length <= SHORT_TEXT);
+          if (column.key === descKey) {
+            return {
+              key: column.key,
+              col: "itemdesc",
+              className: `${column.className} df-col-itemdesc`,
+              isName: false,
+              isDesc: true,
+              isNum: false,
+              label: column.label,
+              // The item's own description; the business's column value when it has none.
+              description,
+              value: column.key === DESCRIPTION_KEY ? "" : value,
+            };
+          }
           return {
             key: column.key,
             col: (COLUMN_SPEC[column.key] || { col: column.key }).col,

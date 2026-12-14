@@ -2324,6 +2324,12 @@
     width: auto !important;
   }
 
+  /* With the description in its own column, the name (Design No) column keeps room for its
+     HSN/SAC line instead of shrinking to its longest word. */
+  .df-doc .df-items > thead > tr > th.df-col-name {
+    min-width: 7.5em;
+  }
+
   /* The screen's Description floor (.df-items .df-desc-min) gives way to the page width. */
   .df-items .df-desc-min {
     display: none;
@@ -4246,4 +4252,15 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
   .df-doc .df-head {
     break-inside: avoid;
   }
+}
+
+/* Original images: the item's row closes with its rule above the images row, as every other
+   row does (user, 14 Dec: "border missing when original images were added"). */
+.df-doc .df-items > tbody > tr:is(.df-item-row:has(+ .df-image-row), .df-item-row:has(+ .df-detail-row[style*="none"] + .df-image-row), .df-detail-row:not([style*="none"]):has(+ .df-image-row)) > td {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--df-line);
+}
+
+.df-doc .df-items > tbody > tr.df-image-row > td {
+  padding-top: 6px;
 }
