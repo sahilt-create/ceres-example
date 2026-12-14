@@ -3570,7 +3570,7 @@ export const mapBank = (state: UnknownRecord) => {
     // With bank transfer off, the box holds UPI alone and says so.
     title:
       rows.length > 0
-        ? heading(labels, "bankDetails", "Account Details") // DevKripa reference
+        ? heading(labels, "bankDetails", "Bank Details") // user, 2026-12-11 (was "Account Details")
         : heading(labels, "upiDetails", "UPI Details"),
     rows: rows.map((row) => ({
       ...row,
@@ -3851,10 +3851,40 @@ export const mapTotals = (
   const exchange = showsExchangeRate(state);
   const exchangeRow = <T extends SubtotalRow>(row: T): T =>
     exchange ? row : withoutExchange(row);
+  /*
+   * Sub Total always prints (user, 2026-12-14: "subtotal is not visible"). The shared widget
+   * follows refrens.com and gives a document without tax or discount no Sub Total / Amount
+   * row; this template adds one, first, with the document's own Sub Total label.
+   */
+  const totals = asRecord(invoice.totals);
+  const subTotalAmount = pickFirst(totals.subTotal, totals.amount);
+  const hasBase = model.groups.main.some((row) =>
+    ["subTotal", "amount"].includes(row.key)
+  );
+  const subTotalRow: SubtotalRow[] =
+    !hasBase && hasValue(subTotalAmount)
+      ? [
+          {
+            key: "subTotal",
+            label: heading(
+              asRecord(invoice.customLabels),
+              "subTotal",
+              "Sub Total"
+            ),
+            note: null,
+            value: formatMoney(subTotalAmount, ctx),
+            converted: null,
+            extra: null,
+            emphasis: "normal",
+            isTaxRow: false,
+            survivesHideTotals: false,
+          },
+        ]
+      : [];
   return {
     hidden: model.hidden,
     hideTaxes: model.hideTaxes,
-    main: model.groups.main
+    main: [...subTotalRow, ...model.groups.main]
       .filter((row) => exchange || row.key !== "conversionRate")
       .map(unitRate)
       // "Discount", as refrens.com prints it (the widget writes "Discount(10%)").
@@ -4747,52 +4777,84 @@ export const buildDevKripaView = (root: unknown) => {
    * item's photos sit in the panel beside the cards and its description is the full-width
    * note under them.
    */
-  const programItems = table.rows
-    .filter((row) => asRecord(row).isItem === true)
-    .map((row) => {
-      const item = row as UnknownRecord & {
-        cells: { key: string; label: string; value: string; isName: boolean }[];
-      };
-      const unitCell = item.cells.find((cell) => cell.key === "unit");
-      const hasQuantity = item.cells.some((cell) => cell.key === "quantity");
-      const cards = item.cells
-        .filter((cell) => !(cell.key === "unit" && hasQuantity))
-        .map((cell) => {
-          const isQty = cell.key === "quantity";
-          let value = cell.isName ? text(item.name) : text(cell.value);
-          // Without a Unit column Refrens merges the unit into the figure, "60 (Piece)": the
-          // card prints the figure, then the unit ("60 Piece", the mock).
-          let mergedUnit = "";
-          if (isQty) {
-            const merged = /^(.*\S)\s*\(([^()]+)\)$/.exec(value);
-            if (merged) [, value, mergedUnit] = merged;
-          }
-          return {
-            key: cell.key.replace(/[^A-Za-z0-9_-]/g, ""),
-            label: text(cell.label).replace(/\s*:\s*$/, ""),
-            value,
-            isName: cell.isName,
-            isQty,
-            unit: isQty ? (unitCell && text(unitCell.value)) || mergedUnit : "",
-          };
-        })
-        .filter((card) => card.isName || card.value !== "");
-      // The panel shows the item's original images (full size, user 2026-12-10).
-      const photos = asArray(item.originalImages).map(text).filter(Boolean);
-      // Its thumbnails (images[]) print small under the name only when it has no original:
-      // they are the same uploads, and the mock shows the design once.
-      const thumbs = photos.length
-        ? []
-        : asArray(item.images).map(text).filter(Boolean);
-      return {
-        cards,
-        photos,
-        hasPhotos: photos.length > 0,
-        description: text(item.description),
-        thumbs,
-        codes: asArray(item.inlineCodes).map(text).filter(Boolean),
-      };
+  type Cell = { key: string; label: string; value: string; isName: boolean };
+  const toCards = (
+    item: UnknownRecord & { cells: Cell[] },
+    isTotal = false
+  ) => {
+    const unitCell = item.cells.find((cell) => cell.key === "unit");
+    const hasQuantity = item.cells.some((cell) => cell.key === "quantity");
+    return item.cells
+      .filter((cell) => !(cell.key === "unit" && hasQuantity))
+      .map((cell) => {
+        const isQty = cell.key === "quantity";
+        let value = cell.isName ? text(item.name) : text(cell.value);
+        // Without a Unit column Refrens merges the unit into the figure, "60 (Piece)": the
+        // card prints the figure, then the unit ("60 Piece", the mock).
+        let mergedUnit = "";
+        if (isQty) {
+          const merged = /^(.*\S)\s*\(([^()]+)\)$/.exec(value);
+          if (merged) [, value, mergedUnit] = merged;
+        }
+        return {
+          key: cell.key.replace(/[^A-Za-z0-9_-]/g, ""),
+          label: text(cell.label).replace(/\s*:\s*$/, ""),
+          value,
+          isName: cell.isName && !isTotal,
+          isQty,
+          unit: isQty ? (unitCell && text(unitCell.value)) || mergedUnit : "",
+        };
+      })
+      .filter(
+        (card) =>
+          card.isName ||
+          (card.value !== "" && !(isTotal && card.key === "name"))
+      );
+  };
+  /*
+   * Item groups, as Refrens prints them (user, 2026-12-14: nothing hidden): the group's name
+   * above its first item and its "Sub total" card after its last one.
+   */
+  const programItems: UnknownRecord[] = [];
+  let groupTitles: string[] = [];
+  table.rows.forEach((entry) => {
+    const row = asRecord(entry);
+    if (row.isGroupHeader === true) {
+      if (text(row.name)) groupTitles.push(text(row.name));
+      return;
+    }
+    if (row.isGroupTotal === true) {
+      const last = programItems[programItems.length - 1];
+      if (last) {
+        last.groupTotal = {
+          label: text(row.name) || "Sub total",
+          cards: toCards(row as UnknownRecord & { cells: Cell[] }, true),
+        };
+      }
+      return;
+    }
+    if (row.isItem !== true) return;
+    const item = row as UnknownRecord & { cells: Cell[] };
+    const cards = toCards(item);
+    // The panel shows the item's original images (full size, user 2026-12-10).
+    const photos = asArray(item.originalImages).map(text).filter(Boolean);
+    // Its thumbnails (images[]) print small under the name only when it has no original:
+    // they are the same uploads, and the mock shows the design once.
+    const thumbs = photos.length
+      ? []
+      : asArray(item.images).map(text).filter(Boolean);
+    programItems.push({
+      cards,
+      photos,
+      hasPhotos: photos.length > 0,
+      description: text(item.description),
+      thumbs,
+      codes: asArray(item.inlineCodes).map(text).filter(Boolean),
+      groupTitles,
+      groupTotal: null,
     });
+    groupTitles = [];
+  });
   return {
     programItems,
     // The blocks the page prints: one per item, or one with no cards for a document without
@@ -4804,11 +4866,6 @@ export const buildDevKripaView = (root: unknown) => {
     wordsLabel: text(asRecord(mapWords(state, options)).label).replace(
       /\s*:\s*$/,
       ""
-    ),
-    // The totals print once the item table shows a money column (rate, amount, tax…); a
-    // program order without prices has none, and no "Total 0.00" (user's mock).
-    hasMoney: table.columns.some((column) =>
-      ["money", "discount", "tax"].includes(text(asRecord(column).kind))
     ),
     // Shipped From, Shipped To (Country / Place of Supply under it, standing rule), Transport:
     // the party cards under the items, the mock's card style. Billed To is hidden for now

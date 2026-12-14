@@ -154,7 +154,10 @@ describe("devkripa-tex-program-order", () => {
 
   it("prints the notes box with its label and a lone dash as text", () => {
     const html = render();
-    expect(html).toContain('<span class="dk-card-label">Design Note:</span>');
+    // The label above the text, as Terms and Conditions (user, 2026-12-14).
+    expect(html).toMatch(
+      /data-section="notes">\s*(?:<!--[\s\S]*?-->\s*)?<h2 class="dk-card-title" data-role="title">Design Note<\/h2>/
+    );
     expect(view().notesPlain).toBe("-");
   });
 
@@ -195,8 +198,10 @@ describe("devkripa-tex-program-order", () => {
     );
   });
 
-  it("prints totals only when the items carry a money column", () => {
-    expect(render()).not.toContain('data-section="totals"');
+  // Reversed 2026-12-14 (user: nothing hidden unless asked): totals print with or without a
+  // money column; before, the mock's price-less order printed none.
+  it("prints totals whether or not the items carry a money column", () => {
+    expect(render()).toContain('data-section="totals"');
     expect(
       render((invoice) => {
         invoice.columns.find((c: Json) => c.key === "amount").isHidden = false;
@@ -224,7 +229,108 @@ describe("devkripa-tex-program-order", () => {
     expect(sections[sections.length - 1]).toBe("fixed-note");
   });
 
-  it("orders the closing blocks: T&C, notes, attachments, additional info, signature, note", () => {
+  it("prints Shipped From / Shipped To / Transport just below Billed By, above the title", () => {
+    const html = render((invoice) => {
+      invoice.shippedFrom = {
+        name: "Dispatch Godown",
+        city: "Surat",
+        country: "IN",
+      };
+      invoice.shippedTo = { name: "Mill Two", city: "Pune", country: "IN" };
+      invoice.showShippingDetails = true;
+    });
+    const parties = html.indexOf('data-section="parties"');
+    expect(parties).toBeGreaterThan(html.indexOf('data-section="billed-by"'));
+    expect(parties).toBeLessThan(html.indexOf('data-role="title"'));
+    expect(html).toContain("Mill Two");
+  });
+
+  it("titles the bank card Bank Details", () => {
+    const html = render((invoice) => {
+      invoice.bankAccount = {
+        bank: "HDFC Bank",
+        accountNo: "50200012345678",
+        ifsc: "HDFC0001234",
+      };
+      invoice.paymentOptions = { accountTransfer: true };
+    });
+    expect(html).not.toContain("Account Details");
+    expect(html).toContain("Bank Details");
+  });
+
+  it("always prints the totals, even when no price column shows (user, 2026-12-14)", () => {
+    const html = render((invoice) => {
+      invoice.columns = (invoice.columns || []).map((column: Json) =>
+        [
+          "rate",
+          "amount",
+          "total",
+          "igst",
+          "cgst",
+          "sgst",
+          "discount",
+        ].includes(column.key)
+          ? { ...column, isHidden: true }
+          : column
+      );
+    });
+    expect(html).toContain('data-section="money"');
+    expect(html).toContain("data-ceres-subtotal");
+    expect(html).toContain("data-ceres-total-in-words");
+  });
+
+  it("keeps Refrens' Hide Totals setting", () => {
+    const html = render((invoice) => {
+      invoice.hideTotals = true;
+    });
+    expect(html).toContain("is-hidden-by-totals");
+  });
+
+  it("prints the enquiry line (contact email and phone) before the fixed note", () => {
+    const html = render((invoice) => {
+      invoice.contact = { email: "orders@example.com", phone: "+919800000000" };
+    });
+    const at = html.indexOf('data-section="enquiry"');
+    expect(at).toBeGreaterThan(0);
+    expect(html).toContain("orders@example.com");
+    expect(at).toBeLessThan(html.indexOf('data-section="fixed-note"'));
+  });
+
+  it("prints item group names and group sub totals (user, 2026-12-14)", () => {
+    const html = render((invoice) => {
+      const first = invoice.items[0];
+      invoice.items = [
+        { name: "A. OUTDOOR UNITS", group: true, _id: "g1" },
+        { ...first, _id: "i1" },
+        { name: "B. INDOOR UNITS", group: true, _id: "g2" },
+        { ...first, _id: "i2", name: "Second" },
+      ];
+      invoice.advanceOptions = {
+        ...(invoice.advanceOptions || {}),
+        hideGroupSubTotal: false,
+      };
+    });
+    expect(html).toContain("A. OUTDOOR UNITS");
+    expect(html).toContain("B. INDOOR UNITS");
+    expect(html.indexOf("A. OUTDOOR UNITS")).toBeLessThan(
+      html.indexOf("B. INDOOR UNITS")
+    );
+  });
+
+  it("always prints a Sub Total row, also without tax or discount (user, 2026-12-14)", () => {
+    const html = render((invoice) => {
+      invoice.totals = {
+        ...(invoice.totals || {}),
+        subTotal: 500,
+        amount: 500,
+        total: 500,
+        discount: 0,
+      };
+    });
+    expect(html).toMatch(/data-ceres-subtotal-row="(subTotal|amount)"/);
+  });
+
+  it("orders the closing blocks: notes, T&C, attachments, additional info, summaries, signature, note", () => {
     const html = render((invoice) => {
       invoice.terms = [{ label: "Terms", terms: ["Shown term"] }];
       invoice.notes = "Use digital print.";
@@ -235,10 +341,12 @@ describe("devkripa-tex-program-order", () => {
       invoice.signature = "https://example.com/sign.png";
     });
     const order = [
-      'data-section="terms"',
       'data-section="notes"',
+      'data-section="terms"',
       'data-section="attachments"',
       'data-section="additional"',
+      'data-section="hsn"',
+      'data-section="tax-summary"',
       'data-testid="signature"',
       'data-section="fixed-note"',
     ].map((hook) => html.indexOf(hook));

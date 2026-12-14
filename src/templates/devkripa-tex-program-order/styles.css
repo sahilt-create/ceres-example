@@ -3919,21 +3919,15 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   object-fit: contain;
 }
 
-/* Description: label beside the value, the value's own lines wrap in its column. */
+/* Notes: the label above, the text below it across the card's width, as Terms and Conditions
+   (user, 2026-12-14). */
 .dk-doc .dk-design-note {
-  display: flex;
-  flex-direction: row;
-  gap: 0 6px;
-  align-items: baseline;
-}
-
-.dk-doc .dk-design-note .dk-card-label {
-  flex: none;
+  display: block;
 }
 
 .dk-doc .dk-note-value {
-  flex: 1;
   min-width: 0;
+  color: #1a1d23;
 }
 
 /* A wide notes table scrolls inside its card on a narrow screen. */
@@ -4115,9 +4109,9 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 6px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid #eceef1;
+
+  /* Just below Billed By, above the title (user, 2026-12-11). */
+  margin: 0 0 10px;
 }
 
 .dk-doc .dk-party {
@@ -4170,13 +4164,16 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   /* The totals column grows to its widest amount: numbers never wrap or stick out. */
   grid-template-columns: minmax(0, 1fr) minmax(min-content, 39%);
   gap: 6px;
-  align-items: start;
+
+  /* Both columns end on one line, no empty space under the shorter one (user, 2026-12-14). */
+  align-items: stretch;
   margin-top: 6px;
   break-inside: avoid;
 }
 
-.dk-doc .dk-money.is-bank-only {
-  grid-template-columns: minmax(0, 1fr);
+/* The left column's last card (bank details, or the amount in words) takes its spare height. */
+.dk-doc .dk-money-side > :last-child {
+  flex: 1 0 auto;
 }
 
 .dk-doc .dk-money-side {
@@ -4572,4 +4569,137 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   .dk-doc .dk-sheet > .dk-signature {
     break-before: avoid;
   }
+}
+
+/* Summary tables (HSN, Tax, Stock, Payments) in the cards' look (user, 2026-12-11): the card's
+   light rules instead of black, grey 13px headings on a light grey band, 14px figures, a soft
+   Total row, the words line grey; the table's outer corners follow the card's 6px radius. */
+.dk-doc.dk-doc .dk-widget-table {
+  --dk-line: var(--dk-card-line);
+  --dk-head-tint: #f3f4f6;
+  --dk-fill: #f6f7f9;
+}
+
+.dk-doc.dk-doc .dk-widget-table .ceres-table-section {
+  margin: 4px 0 2px;
+  border: 1px solid var(--dk-card-line);
+  border-radius: 6px;
+  overflow-x: auto; /* clips the table's corners to the radius; a wide table still scrolls on screen */
+}
+
+.dk-doc.dk-doc .dk-widget-table .ceres-table {
+  border-style: hidden; /* the section's border is the outer edge */
+  color: #1a1d23;
+  font-family: var(--dk-font);
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  line-height: 1.4;
+}
+
+.dk-doc.dk-doc .dk-widget-table .ceres-table :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--dk-card-line);
+}
+
+.dk-doc.dk-doc .dk-widget-table .ceres-table thead th {
+  background: #f3f4f6;
+  color: var(--dk-card-label);
+  font-size: calc(13px * var(--dk-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.dk-doc.dk-doc .dk-widget-table .ceres-table tbody tr {
+  background: var(--dk-paper, #fff);
+}
+
+.dk-doc.dk-doc .dk-widget-table .ceres-table tfoot td {
+  border-top: 1px solid var(--dk-card-line);
+  background: #f6f7f9;
+  font-weight: 700;
+}
+
+.dk-doc.dk-doc .dk-widget-table .ceres-table .ceres-table-words {
+  background: var(--dk-paper, #fff);
+  color: var(--dk-card-label);
+  font-size: calc(13px * var(--dk-text-scale, 1));
+  font-weight: 400;
+}
+
+/* Terms and notes text read alike: 14px values, the same ink and line height (user, 2026-12-14:
+   notes laid out as Terms and Conditions; values are 14px, 2026-12-11). */
+.dk-doc.dk-doc :is(.dk-terms-list li, .dk-note-value, .dk-note-value p, .dk-note-value li) {
+  color: #1a1d23;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  line-height: 1.45;
+}
+
+/* The enquiry line, centred above the fixed note, as Refrens prints it (user, 2026-12-14). */
+.dk-doc .dk-enquiry {
+  margin: 10px 0 0;
+  color: var(--dk-card-label);
+  font-size: calc(13px * var(--dk-text-scale, 1));
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.dk-doc .dk-enquiry :is(a, .dk-num) {
+  color: #1a1d23;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dk-doc .dk-enquiry .dk-num {
+  white-space: nowrap;
+}
+
+/* Item groups (user, 2026-12-14): the group's name over its first item, its Sub total card
+   after its last one, in the cards' look. */
+.dk-doc .dk-group-title {
+  margin: 0 0 6px;
+  color: #1a1d23;
+  font-size: calc(14px * var(--dk-text-scale, 1));
+  font-weight: 700;
+  line-height: 1.4;
+  break-after: avoid;
+}
+
+.dk-doc.dk-doc .dk-group-total {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 2px 18px;
+  align-items: baseline;
+  margin-top: 6px;
+  background: #f3f4f6;
+}
+
+.dk-doc .dk-group-total > .dk-card-label {
+  color: #1a1d23;
+  font-weight: 700;
+}
+
+.dk-doc .dk-group-total-item {
+  white-space: nowrap;
+}
+
+/* Tables in an item's description or in the notes, in the summary tables' look (user,
+   2026-12-14): grey 13px headings on a light grey band, the cards' light rules, square. */
+.dk-doc.dk-doc :is(.dk-item-desc, .dk-note-value) table {
+  border-collapse: collapse;
+  border: 1px solid var(--dk-card-line);
+}
+
+.dk-doc.dk-doc :is(.dk-item-desc, .dk-note-value) table :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--dk-card-line);
+  color: #1a1d23;
+  background: var(--dk-paper, #fff);
+}
+
+.dk-doc.dk-doc :is(.dk-item-desc, .dk-note-value) table th,
+.dk-doc.dk-doc :is(.dk-item-desc, .dk-note-value) table thead :is(th, td) {
+  background: #f3f4f6;
+  color: var(--dk-card-label);
+  font-size: calc(13px * var(--dk-text-scale, 1));
+  font-weight: 600;
 }
