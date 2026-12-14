@@ -3587,7 +3587,18 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
   object-fit: contain;
 }
 
+/* Fixed tracks: the name stays centred with or without a logo (an empty or failed logo left
+   the name in the first column). */
+.df-doc .df-logo {
+  grid-column: 1;
+}
+
+.df-doc .df-head-side {
+  grid-column: 3;
+}
+
 .df-doc .df-brand {
+  grid-column: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
