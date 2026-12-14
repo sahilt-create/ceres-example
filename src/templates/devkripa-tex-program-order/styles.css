@@ -2187,11 +2187,11 @@
   container: dk-doc / inline-size;
 }
 
-/* No margin of the template's own outside its border on screen: the Refrens card (Lydia)
-   gives that (user, 2026-12-14). The gutter is the room inside the border (rules at the end). */
+/* No padding of the template's own on screen, inside or outside its border: the border is the
+   document's outer edge and the Refrens card (Lydia) gives the only margin (user, 2026-12-14). */
 @media screen {
   .dk-doc {
-    --dk-gutter: var(--dk-border-room);
+    --dk-gutter: 0px;
   }
 }
 
@@ -4749,8 +4749,8 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
 }
 
 /*
- * The design's black border (user, 2026-12-14): round the whole document on screen, with the
- * content 24 px inside it and no margin outside it (the Refrens card gives that). In print it
+ * The design's black border (user, 2026-12-14): the whole document's outer edge on screen, no
+ * padding inside or outside it (the Refrens card gives the margin). In print it
  * is drawn round every page, inside the page margins, and the content keeps 24 px from it:
  * a repeating row above and below each page's content, the frame's cell padding at the sides.
  */
