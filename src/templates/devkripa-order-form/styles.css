@@ -4277,3 +4277,8 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
 .df-doc .df-items .df-item-desc :first-child {
   margin-top: 0;
 }
+
+/* Billed By's address: the street, then the city, state, PIN and country, a line each. */
+.df-doc .df-brand-address-line {
+  display: block;
+}
