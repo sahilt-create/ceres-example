@@ -3853,7 +3853,7 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
 
 .df-doc .df-items > tbody > tr > td {
   padding: 6px;
-  vertical-align: middle;
+  vertical-align: top; /* every cell reads from the top of its row (user, 14 Dec) */
 }
 
 .df-doc .df-items > tbody > tr > td.df-col-name {
@@ -4266,4 +4266,14 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
 /* Each code (HSN/SAC: 84529091) stays on one line; the name column grows to hold it. */
 .df-doc .df-items .df-item-code {
   white-space: nowrap;
+}
+
+/* Top-aligned rows: the description's first line on the same line as the other cells. */
+.df-doc .df-items .df-item-desc {
+  padding-top: 0;
+  line-height: var(--df-lh);
+}
+
+.df-doc .df-items .df-item-desc :first-child {
+  margin-top: 0;
 }
