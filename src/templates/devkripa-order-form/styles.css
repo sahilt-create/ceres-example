@@ -3868,10 +3868,16 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
   font-weight: 700;
 }
 
-.df-doc .df-items .df-item-desc,
-.df-doc .df-items .df-item-codes {
+.df-doc .df-items .df-item-desc {
   font-weight: 400;
   text-align: start;
+}
+
+/* The codes line (HSN/SAC, SKU…) sits centred under the centred name (user, 14 Dec). */
+.df-doc .df-items .df-item-codes {
+  justify-content: center;
+  font-weight: 400;
+  text-align: center;
 }
 
 /* Sub Total and the taxes: the label in the second-last column, the figure in the last; the
