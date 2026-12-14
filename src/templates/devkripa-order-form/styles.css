@@ -2324,12 +2324,6 @@
     width: auto !important;
   }
 
-  /* With the description in its own column, the name (Design No) column keeps room for its
-     HSN/SAC line instead of shrinking to its longest word. */
-  .df-doc .df-items > thead > tr > th.df-col-name {
-    min-width: 7.5em;
-  }
-
   /* The screen's Description floor (.df-items .df-desc-min) gives way to the page width. */
   .df-items .df-desc-min {
     display: none;
@@ -4263,4 +4257,9 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
 
 .df-doc .df-items > tbody > tr.df-image-row > td {
   padding-top: 6px;
+}
+
+/* Each code (HSN/SAC: 84529091) stays on one line; the name column grows to hold it. */
+.df-doc .df-items .df-item-code {
+  white-space: nowrap;
 }

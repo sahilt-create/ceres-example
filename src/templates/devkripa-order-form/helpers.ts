@@ -2578,8 +2578,6 @@ const isDescriptionColumn = (column: ItemColumn) =>
   column.kind !== "name" &&
   (column.key === DESCRIPTION_KEY ||
     /^\s*(item\s+)?description\s*$/i.test(column.label));
-/* The name column's least width once the description has its own column. */
-const NAME_COLUMN_MIN = 130;
 
 const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
   const invoice = asRecord(state.invoice);
@@ -3021,13 +3019,6 @@ export const mapItemTable = (
   );
   const colspan = columns.length; // no serial column (the Order Form mock)
 
-  const columnWidth = (column: ItemColumn): number => {
-    if (column.key === descKey) return 0;
-    if (column.kind === "name") {
-      return Math.max(layout.widths[column.key] || 0, NAME_COLUMN_MIN);
-    }
-    return layout.widths[column.key];
-  };
   const header = columns.map((column) => ({
     key: column.key,
     col: (COLUMN_SPEC[column.key] || { col: column.key }).col,
@@ -3035,7 +3026,9 @@ export const mapItemTable = (
     isName: column.kind === "name",
     isFlex: column.key === descKey,
     labelParts: headerParts(column.label),
-    width: columnWidth(column),
+    // No fixed widths: every column sizes to its content and shares the free space (user,
+    // 14 Dec: "no column a fixed width, all spread according to the content").
+    width: 0,
   }));
 
   /*

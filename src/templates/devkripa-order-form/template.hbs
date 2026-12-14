@@ -151,7 +151,7 @@
                   <tr data-testid="items-header">
                     {{#each view.table.header}}
                       <th class="{{className}}" data-col="{{col}}"{{#if width}} style="width: {{width}}px"{{/if}}>
-                        {{#if isFlex}}<span class="df-desc-min" aria-hidden="true" style="width: {{view.table.descriptionMin}}px"></span>{{/if}}
+                        
                         {{#each labelParts}}{{this}}{{#unless @last}}<wbr />{{/unless}}{{/each}}
                       </th>
                     {{/each}}
