@@ -162,10 +162,8 @@ describe("devkripa-tex-program-order", () => {
     expect(cards[5].unit).toBe("PIECES");
   });
 
-  it("draws the design's black border round every printed page (user, 2026-12-14)", () => {
-    expect(render()).toContain(
-      '<div class="dk-page-border" aria-hidden="true"></div>'
-    );
+  it("draws no page border (user dropped it, 2026-12-14)", () => {
+    expect(render()).not.toContain("dk-page-border");
   });
 
   it("shows only original images in the photo panel", () => {

@@ -172,9 +172,7 @@
    in Refrens' PDF only. */
 .dk-page-frame > * > tr.dk-signature-note,
 .dk-page-frame > * > tr.dk-page-margin,
-.dk-page-frame > * > tr.dk-border-room,
-.dk-page-frame > * > tr.dk-stamp-room,
-.dk-page-border {
+.dk-page-frame > * > tr.dk-stamp-room {
   display: none;
 }
 
@@ -2187,8 +2185,8 @@
   container: dk-doc / inline-size;
 }
 
-/* No padding of the template's own on screen, inside or outside its border: the border is the
-   document's outer edge and the Refrens card (Lydia) gives the only margin (user, 2026-12-14). */
+/* No padding of the template's own on screen: the Refrens card (Lydia) gives the only margin
+   (user, 2026-12-14). The black border was tried and dropped the same day (user). */
 @media screen {
   .dk-doc {
     --dk-gutter: 0px;
@@ -4748,49 +4746,3 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   display: none;
 }
 
-/*
- * The design's black border (user, 2026-12-14): the whole document's outer edge on screen, no
- * padding inside or outside it (the Refrens card gives the margin). In print it
- * is drawn round every page, inside the page margins, and the content keeps 24 px from it:
- * a repeating row above and below each page's content, the frame's cell padding at the sides.
- */
-.dk-doc {
-  --dk-border: 2px solid #1a1d23;
-  --dk-border-radius: 8px;
-  --dk-border-room: 24px;
-}
-
-@media screen {
-  .dk-doc.dk-doc {
-    border: var(--dk-border);
-    border-radius: var(--dk-border-radius);
-  }
-}
-
-@media print {
-  .dk-doc .dk-page-border {
-    display: block;
-    position: fixed;
-    inset: 0;
-    border: var(--dk-border);
-    border-radius: var(--dk-border-radius);
-    pointer-events: none;
-  }
-
-  /* A browser's own print: the page's top and bottom margins are the 1 cm frame rows. */
-  body:not([class~="isDibella"]) .dk-doc:not(.is-pageless) .dk-page-border {
-    inset: calc(1cm / var(--dk-page-zoom, 1)) 0;
-  }
-
-  .dk-doc .dk-page-frame > * > tr.dk-border-room {
-    display: table-row;
-  }
-
-  .dk-doc .dk-page-frame > * > tr.dk-border-room > td {
-    height: var(--dk-border-room);
-  }
-
-  .dk-doc .dk-page-frame > tbody > tr > td.dk-page-frame-cell {
-    padding-inline: var(--dk-border-room);
-  }
-}
