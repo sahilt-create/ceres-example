@@ -4282,3 +4282,14 @@ body[class~="isDibella"] .df-doc.is-pageless:has(.df-letterhead-footer.no-dibell
 .df-doc .df-brand-address-line {
   display: block;
 }
+
+/* Sub Total's labels on one line: their cell takes in more item columns instead of widening
+   the one above it (helpers.ts fitSumLabels; user, 14 Dec). While measured they leave the flow,
+   so the item columns show their own widths. */
+.df-doc .df-items:not(.is-cards, .is-grid) .df-sum-text {
+  white-space: nowrap;
+}
+
+.df-doc .df-items.is-sum-measuring .df-sum-text {
+  position: absolute;
+}

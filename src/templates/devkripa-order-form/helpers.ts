@@ -7374,6 +7374,83 @@ export const fitDetails = (root: ParentNode = document): void => {
   });
 };
 
+/*
+ * Sub Total and the taxes sit under the item table's last two columns, the label under the
+ * second-last and the figure under the last, their rules on the item columns' (the mock). A
+ * label wider than that column must not widen it (user, 14 Dec: "Sin Cess 3 (85%):" widened
+ * "Sin Cess 3 Amount"): the label's cell takes in the next column to its left, and the next,
+ * until the label fits on one line; the empty cell before it gives those columns up. Every
+ * row takes the same span, so the labels' rule stays one straight line. Measured afresh at
+ * every width (preview, phone, PDF service, a browser's print).
+ */
+export const fitSumLabels = (root: ParentNode = document): void => {
+  root.querySelectorAll<HTMLTableElement>("table.df-items").forEach((table) => {
+    const head = table.querySelector<HTMLTableRowElement>(
+      ':scope > thead > tr[data-testid="items-header"]'
+    );
+    const rows = Array.from(
+      table.querySelectorAll<HTMLTableRowElement>(":scope > tbody.df-sum > tr")
+    );
+    if (!head || !rows.length) return;
+    const widths: number[] = [];
+    Array.from(head.cells).forEach((cell) => {
+      const width = cell.getBoundingClientRect().width / cell.colSpan;
+      for (let i = 0; i < cell.colSpan; i += 1) widths.push(width);
+    });
+    const columns = widths.length;
+    if (columns < 2) return;
+    const place = (span: number) => {
+      rows.forEach((row) => {
+        const label = row.querySelector<HTMLTableCellElement>(".df-sum-label");
+        if (!label) return;
+        let gap = row.querySelector<HTMLTableCellElement>(".df-sum-gap");
+        const gapSpan = columns - 1 - span;
+        if (gapSpan > 0) {
+          if (!gap) {
+            gap = document.createElement("td");
+            gap.className = "df-sum-gap";
+            row.insertBefore(gap, label);
+          }
+          gap.colSpan = gapSpan;
+        } else if (gap) {
+          gap.remove();
+        }
+        label.colSpan = span;
+      });
+    };
+    // The item columns' own widths: the labels laid out of the flow while they are measured.
+    place(1);
+    if (table.matches(".is-cards, .is-grid")) return;
+    table.classList.add("is-sum-measuring");
+    Array.from(head.cells).forEach((cell, index) => {
+      const width = cell.getBoundingClientRect().width / cell.colSpan;
+      for (let i = 0; i < cell.colSpan; i += 1) widths[index + i] = width;
+    });
+    const needed = Math.max(
+      ...rows.map((row) => {
+        const label = row.querySelector<HTMLElement>(".df-sum-label");
+        const words = label?.querySelector<HTMLElement>(".df-sum-text");
+        if (!label || !words || label.offsetParent === null) return 0;
+        const style = getComputedStyle(label);
+        return (
+          words.getBoundingClientRect().width +
+          (parseFloat(style.paddingLeft) || 0) +
+          (parseFloat(style.paddingRight) || 0) +
+          1
+        );
+      })
+    );
+    table.classList.remove("is-sum-measuring");
+    let span = 1;
+    let room = widths[columns - 2];
+    while (room + 0.5 < needed && span < columns - 1) {
+      span += 1;
+      room += widths[columns - 1 - span];
+    }
+    place(span);
+  });
+};
+
 export const fitItemsToScreen = (root: ParentNode = document): void => {
   removeHiddenSymbol(root);
   fitDetails(root);
@@ -7395,6 +7472,7 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
       table.classList.toggle(name, name === layout)
     );
   });
+  fitSumLabels(root);
   // The preview's A4 sheet, on the layout just chosen (print sets its own stretch). Measured
   // without the filler and set to the same height again, so the table's resize does not loop.
   if (!printing) stretchItemTable(root);
@@ -7703,6 +7781,7 @@ export const registerDevKripaPrint = (): void => {
     // than counted, and the printout ended in blank pages (user, 2026-11-03, landscape).
     if (!(keepPreparedStretch() && pageTurned())) {
       joinTotals();
+      fitSumLabels();
       splitTotals();
     }
     stretchItemTable();
