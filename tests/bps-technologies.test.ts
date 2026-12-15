@@ -606,8 +606,11 @@ describe("BPS Technologies — boolean settings", () => {
       /\.bp-items-scroll,\s*\.bp-widget-table \{\s*overflow: clip;/
     );
     // The one zoom is the 75 % print base, the whole document at once (2026-11-02).
+    // …besides the fixed pages' own, which keeps them at "Larger" (user, 2026-12-15).
     expect(css.match(/zoom:[^;]+;/g)).toEqual([
       "zoom: var(--bp-print-scale, 1);",
+      "zoom: var(--bp-fixed-zoom, 1.2);",
+      "zoom: 1.2;",
     ]);
     expect(css).not.toMatch(/--bp-doc-fit|is-print-compact|--bp-table-fit/);
     expect(render()).not.toMatch(
@@ -2494,28 +2497,14 @@ describe("BPS Technologies — subsidy and Net Payable (user, 2026-11-16)", () =
     expect(html).not.toContain("bp-net-payable");
   });
 
-  it("marks Net Payable under the one item's amount, else the Total row, else the grand total", () => {
-    const one = render((invoice) => {
-      subsidy(invoice);
-      invoice.items = invoice.items
-        .filter((item: Json) => !item.group)
-        .slice(0, 1);
+  it('never prints "(Net Payable)" (user, 2026-12-15)', () => {
+    [true, false].forEach((totalsRow) => {
+      const html = render((invoice) => {
+        subsidy(invoice);
+        invoice.showTotalsRow = totalsRow;
+      });
+      expect(html).not.toContain("Net Payable");
     });
-    expect(one).toMatch(
-      /data-testid="item-row"[\s\S]*?bp-net-payable[\s\S]*?data-section="totals"/
-    );
-    expect(one.match(/bp-net-payable/g)).toHaveLength(1);
-    const many = render((invoice) => {
-      subsidy(invoice);
-      invoice.showTotalsRow = true;
-    });
-    expect(many).toMatch(/data-testid="items-total"[\s\S]*?bp-net-payable/);
-    expect(many.match(/bp-net-payable/g)).toHaveLength(1);
-    const grand = render((invoice) => {
-      subsidy(invoice);
-      invoice.showTotalsRow = false;
-    });
-    expect(grand).toMatch(/data-role="grand-total-row"[\s\S]*?bp-net-payable/);
   });
 });
 
@@ -2540,7 +2529,7 @@ describe("BPS Technologies — subsidy, every way it is entered (user, 2026-11-1
     );
   });
 
-  it("marks Net Payable for a subsidy entered as a deduction, adding no rows of its own", () => {
+  it("adds no rows and no Net Payable mark for a subsidy entered as a deduction", () => {
     const html = render((invoice) => {
       oneItem(invoice);
       invoice.additionalCharges = [
@@ -2553,7 +2542,7 @@ describe("BPS Technologies — subsidy, every way it is entered (user, 2026-11-1
         },
       ];
     });
-    expect(html).toMatch(/data-testid="item-row"[\s\S]*?bp-net-payable/);
+    expect(html).not.toContain("Net Payable");
     expect(html).not.toContain("bp-subsidy-row");
     expect(html).not.toContain("bp-effective-row");
   });
@@ -2852,5 +2841,34 @@ describe("BPS Technologies — space between summary tables (user, 2026-11-16)",
     expect(css).toMatch(
       /\.bp-summaries \{\s*display: flex;\s*flex-direction: column;\s*gap: 16px;/
     );
+  });
+});
+
+describe("BPS Technologies — fixed pages always at Text Scale Larger (user, 2026-12-15)", () => {
+  it.each([
+    ["0.8", "1.5"],
+    ["0.9", "1.3333"],
+    ["1", "1.2"],
+    ["1.1", "1.0909"],
+    ["1.2", "1"],
+  ])(
+    "Text Scale %s zooms the fixed pages by %s, so they print at 1.2",
+    (zoomSize, zoom) => {
+      const html = render((invoice) => {
+        invoice.template = {
+          ...(invoice.template || {}),
+          pdfOptions: { ...(invoice.template?.pdfOptions || {}), zoomSize },
+        };
+      });
+      expect(html).toContain(`--bp-fixed-zoom: ${zoom};`);
+    }
+  );
+
+  it("leaves the text scale out of the fixed pages' sizes", () => {
+    const css = fs.readFileSync(
+      path.join(__dirname, "../src/templates/bps-technologies/styles.css"),
+      "utf8"
+    );
+    expect(css).toMatch(/\.bp-fixed \{[^}]*--bp-text-scale: 1;/);
   });
 });
