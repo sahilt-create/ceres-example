@@ -6,7 +6,6 @@ import {
   registerBpsThemeContrast,
   registerBpsPrint,
   registerBpsWords,
-  markHostCard,
   setBpsStylesheetText,
   withGstColumnLabels,
   withMoneyDefaults,
@@ -38,7 +37,6 @@ registerBpsPrint();
 registerBpsImages();
 registerBpsThemeContrast();
 registerBpsWords();
-markHostCard();
 
 // Export template to global for main renderer to consume
 // Host template settings onto the document, the shared normalizer, then the document's

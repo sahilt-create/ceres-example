@@ -26,7 +26,6 @@ import {
   minusSubsidy,
   isInvisibleSymbol,
   withMoneyDefaults,
-  isCardSharePage,
 } from "../src/templates/bps-technologies/helpers";
 import taxSummaryPartial from "../src/widgets/tax-summary/TaxSummaryTable.hbs";
 import hsnSummaryPartial from "../src/widgets/hsn-summary/HsnSummaryTable.hbs";
@@ -2874,46 +2873,14 @@ describe("BPS Technologies — fixed pages always at Text Scale Larger (user, 20
   });
 });
 
-describe("BPS Technologies — screen margin, never doubled (user, 15 Dec)", () => {
-  it.each([
-    [
-      "https://www.refrens.com/app/quotations/6afab4e9db8a4300137cf87e?_at=x",
-      true,
-    ],
-    [
-      "https://www.refrens.com/app/proforma-invoices/6a8702b130ca32002df4844c?_at=x",
-      true,
-    ],
-    [
-      "https://www.refrens.com/app/purchase-orders/6a144167df95e00021669f3b?_at=x",
-      true,
-    ],
-    ["https://www.refrens.com/app/invoices/6b1259041a1e440026f7224e", true],
-    [
-      "https://www.refrens.com/app/delivery-challans/6a6748d15ca06e00310c153c?_at=x",
-      false,
-    ],
-    [
-      "https://www.refrens.com/app/credit-notes/6a4bb4cef6c00a00202b781b?_at=x",
-      false,
-    ],
-    [
-      "https://www.refrens.com/app/inventoryinc/quotations/6afab4e9db8a4300137cf87e/edit",
-      false,
-    ],
-    ["", false],
-  ])("%s sets the page in a card: %s", (referrer, card) => {
-    expect(isCardSharePage(referrer)).toBe(card);
-  });
-
-  it("keeps a 20px margin on screen, 0 inside a share page's card and in print", () => {
+describe("BPS Technologies — screen margin on every page (user, 15 Dec)", () => {
+  it("keeps a 20px margin on screen everywhere, 0 in print", () => {
     const css = fs.readFileSync(
       path.join(__dirname, "../src/templates/bps-technologies/styles.css"),
       "utf8"
     );
     expect(css).toMatch(/\.bp-doc \{[^}]*--bp-gutter: 20px;/);
-    expect(css).toMatch(
-      /:root\[data-bp-host="card"\] \.bp-doc \{\s*--bp-gutter: 0px;/
-    );
+    expect(css).toMatch(/@media print \{\s*\.bp-doc \{[^}]*--bp-gutter: 0px;/);
+    expect(css).not.toContain("data-bp-host");
   });
 });
