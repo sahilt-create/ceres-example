@@ -7159,6 +7159,27 @@ export const registerBpsWords = (): void => {
  * Lydia too (isLydiaMode is the editor's preview, not the Pageless PDF); only a Pageless
  * document (.is-pageless: one page as tall as the content) needs no placing.
  */
+/*
+ * Refrens' share pages for quotations, proforma invoices, purchase orders and invoices set the
+ * page inside a white card with 32px padding (measured 15 Dec: iframe 936px in a 32px wrapper);
+ * delivery challans and credit notes show it full-bleed, and Lydia's editor has no card. Every
+ * one of them loads the page with isLydiaMode, so the host page's address (document.referrer, a
+ * share link /app/<type>/<id>?_at=…) tells them apart. Inside a card the page drops its own margin
+ * (styles.css :root[data-bp-host="card"]); everywhere else it keeps it (user, 15 Dec).
+ */
+const CARD_SHARE_PAGE =
+  /^https?:\/\/(?:www\.)?refrens\.com\/app\/(?:quotations|proforma-invoices|purchase-orders|invoices)\/[^/?#]+\/?(?:[?#]|$)/i;
+
+export const isCardSharePage = (referrer: string): boolean =>
+  CARD_SHARE_PAGE.test(referrer || "");
+
+export const markHostCard = (): void => {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (isCardSharePage(document.referrer)) root.dataset.bpHost = "card";
+  else delete root.dataset.bpHost;
+};
+
 export const registerBpsPrint = (): void => {
   const state = window as typeof window & { bpPrintRegistered?: boolean };
   if (state.bpPrintRegistered || typeof window.matchMedia !== "function") {
