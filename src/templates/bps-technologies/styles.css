@@ -79,10 +79,9 @@
   --bp-font-size-xl: 22px;
   --bp-font-size-status: 13px; /* 0.6 of the title, as Refrens' tag */
 
-  /* The page's own margin on screen: Lydia's editor and the share pages with no card of their
-     own (delivery challan, credit note) show the page flush otherwise (user, 15 Dec). On a share
-     page that sets the page in its own 32px card (quotation, proforma, PO, invoice) it is 0, so
-     the margin is never doubled (user, 11 Dec): helpers.ts markHostCard. Print: 0. */
+  /* The page's own margin on screen, on every page: Lydia's editor, every share page (on the
+     quotation / proforma / PO / invoice share page it sits inside Refrens' 32px card too) and the
+     app's own view (user, 15 Dec: the page touched the card's edges with 0). Print: 0. */
   --bp-gutter: 20px;
   --bp-section-gap: 0px; /* the frame's parts meet on one rule */
   --bp-pad: 8px; /* inside every ruled cell */
@@ -1392,13 +1391,6 @@
 @media screen and (width <= 720px) {
   .bp-doc {
     --bp-gutter: 12px;
-  }
-}
-
-/* Inside a share page's own card: no margin of the page's own (helpers.ts markHostCard). */
-@media screen {
-  :root[data-bp-host="card"] .bp-doc {
-    --bp-gutter: 0px;
   }
 }
 
