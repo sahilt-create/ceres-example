@@ -547,6 +547,13 @@ export function installSagaEngineeringFootStrip(win: Window): void {
       (Number.parseFloat(win.getComputedStyle(doc.documentElement).zoom) || 1) *
       (Number.parseFloat(win.getComputedStyle(shell).zoom) || 1);
     const scale = zoom / cssZoom;
+    // Newer Chrome (standard CSS zoom) prints a text-scaled page at a scale these
+    // measurements cannot predict yet, and a strip in the wrong place would add blank
+    // pages. Leave the page alone there; Chrome 122 and an unscaled page are exact.
+    if (Math.abs(cssZoom - 1) > 0.01 && Math.abs(zoom - 1) > 0.01) {
+      source.classList.remove(placed);
+      return;
+    }
     // How wide the document must be, in paper pixels. Chrome lays the page out again at the
     // printable width, so only a table that cannot get narrower than that (its min-content
     // width) makes it shrink the page; a block that merely fills the window does not.
