@@ -49,6 +49,12 @@ p {
   display: none;
 }
 
+/* Running page strip: a print-only line, never part of the document on screen or in the
+   Lydia preview. */
+.sg-foot-strip {
+  display: none;
+}
+
 .sg-page {
   display: flex;
   flex-direction: column;
@@ -587,5 +593,52 @@ th.sg-col-desc {
   .sg-col-rate,
   .sg-col-amount {
     min-width: 48pt;
+  }
+
+  /* Running page strip. It stands in for the line the PDF service stamps into the bottom
+     margin (Invoice No / Invoice Date / Billed To / Page n of m), which the account's
+     footer image hides. Printed only where that happens: the service is drawing the page
+     (body.isDibella) and the account has a footer image, so the document never shows two.
+     Each copy is placed by helpers.ts, 4 px above the foot of the template's own area. */
+  body[class~="isDibella"]
+    .sg-shell:has(.sg-letterhead-footer:not(.is-empty))
+    .sg-foot-strip.is-placed {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    gap: 12pt;
+    align-items: baseline;
+    justify-content: space-between;
+    border-top: 1px dashed #9aa0a6;
+    padding-top: 4pt;
+    background: #fff;
+    font-size: 7pt;
+    line-height: 1.3;
+    color: #444;
+  }
+
+  .sg-foot-strip .sg-foot-cell {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sg-foot-strip .sg-foot-label {
+    color: #6b7280;
+  }
+
+  .sg-foot-strip .sg-foot-value {
+    color: #111;
+    font-weight: 700;
+  }
+
+  .sg-foot-strip .sg-foot-number {
+    color: #c0392b;
+  }
+
+  .sg-foot-strip .sg-foot-page {
+    color: #111;
+    white-space: nowrap;
   }
 }

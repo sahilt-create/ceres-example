@@ -1,6 +1,10 @@
 import sample from "../src/types/sample.json";
 import { normalizeInvoiceTemplateState } from "../src/main/invoiceTemplateNormalization";
 import { registerSagaEngineeringHelpers } from "./support/sagaEngineeringHelpers";
+import {
+  sagaFootStripFit,
+  sagaFootStripPlacement,
+} from "../src/templates/saga-engineering/helpers";
 import template from "../src/templates/saga-engineering/template.hbs";
 
 const render = (payload: Record<string, unknown>) =>
@@ -232,5 +236,141 @@ describe("saga-engineering total in words", () => {
       "three lakh seven thousand eight hundred thirty one rupees only"
     );
     expect(html).not.toContain("sg-total-words");
+  });
+});
+
+describe("saga-engineering running page strip", () => {
+  it("renders the strip's fields once, for the print step to clone", () => {
+    const html = render({
+      invoiceTitle: "Quotation",
+      invoiceNumber: "B2-20",
+      billedTo: { name: "janvi test 12345" },
+      items: [],
+    });
+
+    const strips = html.split('class="sg-foot-strip"').length - 1;
+    expect(strips).toBe(1);
+    expect(html).toContain("data-sg-foot-strip");
+    expect(html).toContain('<span class="sg-foot-page"></span>');
+    // The counter is the only part the print step fills in; the fields come from the data.
+    expect(html).toContain("janvi test 12345");
+  });
+
+  it("pads the column so a row never prints under the strip", () => {
+    const { pages, spacers, tops } = sagaFootStripPlacement({
+      // Rows of 100 px: the one spanning 600-700 would end inside a 712 px page's band.
+      units: Array.from({ length: 12 }, (_unused, index) => ({
+        top: index * 100,
+        bottom: (index + 1) * 100,
+      })),
+      pageHeight: 712,
+      contentHeight: 1200,
+      fit: 1,
+      stripHeight: 20,
+      zoom: 1,
+    });
+
+    // 712 - (20 + 8) = 684 usable, so that row is pushed over the page end at 712.
+    expect(spacers).toEqual([{ index: 6, height: 112 }]);
+    expect(pages).toBe(2);
+    // The pages stay on their grid, so both strips sit at the same height on the sheet.
+    expect(tops).toEqual([688, 1400]);
+  });
+
+  it("leaves a unit taller than a page where it is", () => {
+    const { spacers } = sagaFootStripPlacement({
+      units: [{ top: 0, bottom: 900 }],
+      pageHeight: 712,
+      contentHeight: 900,
+      fit: 1,
+      stripHeight: 20,
+      zoom: 1,
+    });
+
+    expect(spacers).toEqual([]);
+  });
+
+  it("spaces one strip per page, each above the foot of its page", () => {
+    // A 712 px page, a column just over two pages, nothing scaled.
+    const { pages, tops } = sagaFootStripPlacement({
+      pageHeight: 712,
+      contentHeight: 1500,
+      fit: 1,
+      stripHeight: 20,
+      zoom: 1,
+    });
+
+    expect(pages).toBe(3);
+    expect(tops).toEqual([688, 1400, 2112]);
+  });
+
+  it("counts a document that fits beside the strip as one page, not two", () => {
+    expect(
+      sagaFootStripPlacement({
+        pageHeight: 712,
+        // 712 less the strip's own 20 px and the gaps around it.
+        contentHeight: 684,
+        fit: 1,
+        stripHeight: 20,
+        zoom: 1,
+      }).pages
+    ).toBe(1);
+  });
+
+  it("reaches further down the column when Chrome shrinks the page to fit", () => {
+    const { tops } = sagaFootStripPlacement({
+      pageHeight: 712,
+      contentHeight: 1500,
+      fit: 0.5,
+      stripHeight: 20,
+      zoom: 1,
+    });
+
+    // Half scale: a page carries twice the column, and the 4 px gap is twice as wide too.
+    expect(tops[0]).toBe(1396);
+  });
+
+  it("divides the placement by the document's own text-scale zoom", () => {
+    const plain = sagaFootStripPlacement({
+      pageHeight: 712,
+      contentHeight: 1500,
+      fit: 1,
+      stripHeight: 20,
+      zoom: 1,
+    });
+    const zoomed = sagaFootStripPlacement({
+      pageHeight: 712,
+      contentHeight: 1500,
+      fit: 1,
+      stripHeight: 20,
+      zoom: 0.8,
+    });
+
+    expect(zoomed.tops[0]).toBeCloseTo(plain.tops[0] / 0.8, 5);
+  });
+
+  it("measures the page in unzoomed pixels where the browser does (Chrome 122)", () => {
+    // Text scale 1.2: Chrome 122 measures the zoomed page in its own pixels, so a 712 px
+    // page holds 712 / 1.2 of them, and the strip's top is set in those same pixels.
+    const { tops } = sagaFootStripPlacement({
+      pageHeight: 712,
+      contentHeight: 1500,
+      fit: 1,
+      stripHeight: 20,
+      scale: 1 / 1.2,
+      zoom: 1,
+    });
+
+    expect(tops[0]).toBeCloseTo(712 / 1.2 - 20 - 4 / 1.2, 5);
+  });
+
+  it("works out Chrome's shrink from the page's own side margins", () => {
+    // Narrow (0.5) is the default: 15 px of paper at either side.
+    expect(sagaFootStripFit(794, 764, Number.NaN)).toBe(1);
+    expect(sagaFootStripFit(794, 814, Number.NaN)).toBeCloseTo(764 / 814, 5);
+    // A wider margin setting leaves less room, so the same table is scaled down further.
+    expect(sagaFootStripFit(794, 814, 1)).toBeCloseTo(734 / 814, 5);
+    // Edge to edge is a real setting.
+    expect(sagaFootStripFit(794, 814, 0)).toBeCloseTo(794 / 814, 5);
   });
 });

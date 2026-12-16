@@ -1,4 +1,4 @@
-<div class="sg-shell" {{#if pdfOptions.textScale}}style="zoom: {{pdfOptions.textScale}};" {{else}}{{#if
+<div class="sg-shell" data-sg-x-margins="{{pdfOptions.xMargins}}" {{#if pdfOptions.textScale}}style="zoom: {{pdfOptions.textScale}};" {{else}}{{#if
   advanceOptions.textScale}}style="zoom: {{advanceOptions.textScale}};" {{else}}{{#if
   invoice.textScale}}style="zoom: {{invoice.textScale}};" {{/if}}{{/if}}{{/if}}>
 
@@ -491,6 +491,26 @@
     </p>
     {{/if}}
 
+  </div>
+
+  {{!-- Running page strip. The PDF service stamps its own Invoice No / Invoice Date /
+  Billed To / page counter line into the bottom margin, where the account's footer image
+  hides it (user, 2026-12-16). When the account has a footer image, the template prints the
+  same line at the foot of its own area instead, 4 px above the stamped band. Print only,
+  and one copy per page: the print step clones this one and numbers each copy. --}}
+  <div class="sg-foot-strip" data-sg-foot-strip aria-hidden="true">
+    <span class="sg-foot-cell"><span class="sg-foot-label">{{#if
+        invoice.customLabels.invoiceNumber}}{{invoice.customLabels.invoiceNumber}}{{else}}Invoice
+      No{{/if}}</span> <b class="sg-foot-value sg-foot-number">{{invoice.invoiceNumber}}</b></span>
+    <span class="sg-foot-cell"><span class="sg-foot-label">{{#if
+        invoice.customLabels.invoiceDate}}{{invoice.customLabels.invoiceDate}}{{else}}Invoice
+      Date{{/if}}</span> <b class="sg-foot-value">{{formateShortDateWithOffset invoice.invoiceDate
+      invoice.ownerOffset}}</b></span>
+    {{#if invoice.billedTo.name}}
+    <span class="sg-foot-cell"><span class="sg-foot-label">Billed To</span> <b
+        class="sg-foot-value">{{invoice.billedTo.name}}</b></span>
+    {{/if}}
+    <span class="sg-foot-page"></span>
   </div>
 
   {{!-- Letterhead Footer (dealer / stockist banner) --}}
