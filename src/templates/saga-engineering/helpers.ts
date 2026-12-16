@@ -349,4 +349,349 @@ export function registerSagaEngineeringTemplateHelpers(HB: any): void {
   });
 }
 
+/* ---------------------------------------------------------------------------
+ * Running page strip
+ *
+ * The PDF service stamps Invoice No / Invoice Date / Billed To / Page n of m into the
+ * page's bottom margin. An account's footer image is stamped into that same band and
+ * hides the line (user, 2026-12-16), and nothing in a template can reach into the
+ * margin. So the template prints the same line at the foot of its own area instead, 4 px
+ * above the band, once per page.
+ *
+ * Page numbers cannot come from a repeated table footer, which prints the same text on
+ * every page, so each page gets its own absolutely positioned copy. Working out where the
+ * pages end needs two corrections:
+ *
+ *  - Refrens' margin step: the side margins are xMargins steps of 30 px of the paper
+ *    (Narrow 0.5 when unset), the same step the other templates here use.
+ *  - Chrome's shrink to fit: a document wider than the printable width is scaled down for
+ *    the PDF, so one page holds more of the column than its printable height suggests.
+ * ------------------------------------------------------------------------- */
+
+/** Refrens' margin step: 30 px of the paper at either side per xMargins step. */
+const FOOT_MARGIN_STEP_PX = 30;
+/** Side margins when the document does not set xMargins (Refrens' Narrow default). */
+const FOOT_DEFAULT_MARGIN_STEPS = 0.5;
+/** The gap the strip keeps above the stamped band, in paper pixels (user, 2026-12-16). */
+const FOOT_STRIP_GAP_PX = 4;
+const FOOT_SCALED_SLACK = 0.015;
+const FOOT_SCALED_DRIFT = 1.03;
+
+/**
+ * Where the strip goes on each printed page, and the space to leave so nothing is drawn
+ * under it.
+ *
+ * The pages fall on a fixed grid, one printable height apart, so each strip is simply a
+ * grid step above the next page's start. A unit (an item row, a block after the table)
+ * whose foot would reach into the strip's band is pushed to the next page by padding the
+ * column with exactly the room left on its page — padding rather than a forced break, so
+ * the column keeps step with the grid and every strip stays at the same height.
+ * Pure, so the arithmetic is testable: jsdom has no print layout.
+ * @param input.units Each breakable unit's top and bottom in the column, in paper pixels.
+ * @param input.repeatHeader The item table's span and header height: Chrome repeats the
+ *   header at the top of every page the table continues onto, which pushes everything
+ *   after it down by that much.
+ * @param input.pageHeight Printable height of a page, in paper pixels.
+ * @param input.contentHeight The document's full height, in paper pixels.
+ * @param input.fit Chrome's shrink-to-fit scale (1 when the document fits).
+ * @param input.stripHeight The strip's own height, in paper pixels.
+ * @param input.zoom The shell's text-scale zoom, which its own pixels are measured in.
+ * @param input
+ * @param input.repeatHeader.top
+ * @param input.repeatHeader.bottom
+ * @param input.repeatHeader.height
+ * @param input.scale
+ */
+export function sagaFootStripPlacement(input: {
+  units?: Array<{ top: number; bottom: number }>;
+  repeatHeader?: { top: number; bottom: number; height: number };
+  pageHeight: number;
+  contentHeight: number;
+  fit: number;
+  stripHeight: number;
+  scale?: number;
+  zoom: number;
+}): {
+  pages: number;
+  tops: number[];
+  spacers: Array<{ index: number; height: number }>;
+} {
+  const fit = input.fit > 0 && input.fit <= 1 ? input.fit : 1;
+  const zoom = input.zoom > 0 ? input.zoom : 1;
+  const scale = input.scale && input.scale > 0 ? input.scale : 1;
+  // A page holds this much of the column once Chrome's scaling is undone.
+  const capacity = (input.pageHeight * scale) / fit;
+  if (!(capacity > 0)) return { pages: 1, tops: [0], spacers: [] };
+  const gap = (FOOT_STRIP_GAP_PX * scale) / fit;
+  // Under a text scale Chrome 122 snaps every row to whole paper pixels when it prints,
+  // so the column comes out about 2.5% longer than it measures, more the further down it
+  // goes. Stretch the measured positions by that much, and keep a little more clear.
+  const scaled = Math.abs(scale - 1) > 0.01 || Math.abs(zoom - 1) > 0.01;
+  const drift = scaled ? FOOT_SCALED_DRIFT : 1;
+  // The strip, its gap below, and as much again above it for rounding.
+  const band =
+    input.stripHeight + 3 * gap + (scaled ? FOOT_SCALED_SLACK * capacity : 0);
+  const usable = Math.max(capacity / 2, capacity - band);
+
+  const spacers: Array<{ index: number; height: number }> = [];
+  const header = input.repeatHeader;
+  let shift = 0;
+  let pageIndex = 0;
+  // Moves on to the next page; a page that starts inside the item table opens with the
+  // repeated header, so everything from there on sits that much lower.
+  const nextPage = () => {
+    pageIndex += 1;
+    const start = pageIndex * capacity;
+    if (
+      header &&
+      header.height > 0 &&
+      start > header.top * drift + shift &&
+      start < header.bottom * drift + shift
+    ) {
+      shift += header.height * drift;
+    }
+  };
+  (input.units ?? []).forEach((unit, index) => {
+    while (unit.top * drift + shift >= (pageIndex + 1) * capacity) nextPage();
+    const top = unit.top * drift + shift;
+    const bottom = unit.bottom * drift + shift;
+    if (bottom <= pageIndex * capacity + usable) return;
+    const height = (pageIndex + 1) * capacity - top;
+    // A unit taller than a page cannot be moved out of the band; leave it where it is.
+    if (height <= 0 || unit.bottom - unit.top > usable) return;
+    spacers.push({ index, height });
+    shift += height;
+    nextPage();
+  });
+
+  const height = input.contentHeight * drift + shift;
+  const pages = Math.max(1, Math.ceil(height / capacity - 0.001));
+  const offset = input.stripHeight + gap;
+  const tops = Array.from(
+    { length: pages },
+    (_unused, index) => ((index + 1) * capacity - offset) / zoom
+  );
+  return { pages, tops, spacers };
+}
+
+/**
+ * Chrome scales a document wider than the printable width down to fit the paper, which
+ * moves the page ends further down the column.
+ * @param paperWidth The paper's width in CSS pixels.
+ * @param contentWidth The document's widest extent in CSS pixels.
+ * @param marginSteps The document's xMargins setting, or NaN when it sets none.
+ */
+export function sagaFootStripFit(
+  paperWidth: number,
+  contentWidth: number,
+  marginSteps: number
+): number {
+  const steps =
+    Number.isFinite(marginSteps) && marginSteps >= 0
+      ? marginSteps
+      : FOOT_DEFAULT_MARGIN_STEPS;
+  const printable = paperWidth - 2 * steps * FOOT_MARGIN_STEP_PX;
+  if (!(printable > 0) || !(contentWidth > printable)) return 1;
+  return printable / contentWidth;
+}
+
+/**
+ * Prints one page strip per page while the document is being printed, and takes them away
+ * again afterwards. Does nothing on screen, in Lydia, or where the service is not stamping
+ * a footer image over its own line.
+ * @param win The window the document is rendered in.
+ */
+export function installSagaEngineeringFootStrip(win: Window): void {
+  const doc = win.document;
+  const placed = "is-placed";
+
+  const clear = (shell: Element | null) => {
+    (shell ?? doc)
+      .querySelectorAll(".sg-foot-strip.is-copy, .sg-foot-spacer")
+      .forEach((node) => {
+        node.remove();
+      });
+    const source = doc.querySelector<HTMLElement>("[data-sg-foot-strip]");
+    if (source) source.classList.remove(placed);
+  };
+
+  const run = () => {
+    const shell = doc.querySelector<HTMLElement>(".sg-shell");
+    const source = doc.querySelector<HTMLElement>("[data-sg-foot-strip]");
+    if (!shell || !source) return;
+    clear(shell);
+    // Only where the service stamps the page and its own line is hidden by a footer image.
+    if (!doc.body.classList.contains("isDibella")) return;
+    const footer = shell.querySelector(".sg-letterhead-footer");
+    if (!footer || footer.classList.contains("is-empty")) return;
+
+    if (win.getComputedStyle(shell).position === "static") {
+      shell.style.position = "relative";
+    }
+    source.classList.add(placed);
+
+    // The printable height of a page, in paper pixels (the print window is one page).
+    const pageHeight = win.innerHeight;
+    // How the measured pixels relate to the paper's and to the strip's own `top`: put a
+    // marker 1000 CSS px down the shell and see where it lands. A text-scale zoom (on the
+    // page or the shell) changes both, and Chrome 122 and newer Chrome differ in how.
+    const marker = doc.createElement("div");
+    marker.style.cssText =
+      "position:absolute;left:0;top:1000px;width:1px;height:1px;visibility:hidden";
+    shell.appendChild(marker);
+    const zoom =
+      (marker.getBoundingClientRect().top - shell.getBoundingClientRect().top) /
+        1000 || 1;
+    marker.remove();
+    const cssZoom =
+      (Number.parseFloat(win.getComputedStyle(doc.documentElement).zoom) || 1) *
+      (Number.parseFloat(win.getComputedStyle(shell).zoom) || 1);
+    const scale = zoom / cssZoom;
+    // How wide the document must be, in paper pixels. Chrome lays the page out again at the
+    // printable width, so only a table that cannot get narrower than that (its min-content
+    // width) makes it shrink the page; a block that merely fills the window does not.
+    const contentRight = Math.max(
+      0,
+      ...Array.from(shell.querySelectorAll<HTMLElement>("table")).map(
+        (node) => {
+          const previous = node.style.width;
+          node.style.width = "min-content";
+          const rect = node.getBoundingClientRect();
+          node.style.width = previous;
+          return rect.left + rect.width;
+        }
+      )
+    );
+    const fit = sagaFootStripFit(
+      win.innerWidth,
+      contentRight / scale,
+      Number.parseFloat(shell.dataset.sgXMargins ?? "")
+    );
+    // Measure the page as it will print. Chrome lays it out again at the printable width,
+    // and text that wraps differently there changes every height below, so the shell is
+    // held at that width while it is measured and let go afterwards.
+    const marginSteps = Number.parseFloat(shell.dataset.sgXMargins ?? "");
+    const printableWidth =
+      win.innerWidth -
+      2 *
+        (Number.isFinite(marginSteps) && marginSteps >= 0
+          ? marginSteps
+          : FOOT_DEFAULT_MARGIN_STEPS) *
+        FOOT_MARGIN_STEP_PX;
+    const heldWidth = shell.style.width;
+    const heldMaxWidth = shell.style.maxWidth;
+    shell.style.width = `${printableWidth / fit / cssZoom}px`;
+    shell.style.maxWidth = "none";
+
+    // What the page may be broken between: the item rows, and the blocks around them.
+    // A block that holds the table (the totals block holds both) is walked into rather
+    // than taken whole, or everything inside it would be left out.
+    const page = shell.querySelector<HTMLElement>(".sg-page");
+    const table = page?.querySelector<HTMLElement>(".sg-item-table") ?? null;
+    const nodes: HTMLElement[] = [];
+    const collect = (node: HTMLElement) => {
+      if (node === table) {
+        node
+          .querySelectorAll<HTMLElement>(
+            ":scope > tbody > tr, :scope > tfoot > tr"
+          )
+          .forEach((row) => nodes.push(row));
+        return;
+      }
+      if (table && node.contains(table)) {
+        Array.from(node.children).forEach((child) =>
+          collect(child as HTMLElement)
+        );
+        return;
+      }
+      nodes.push(node);
+    };
+    if (page) {
+      Array.from(page.children).forEach((child) =>
+        collect(child as HTMLElement)
+      );
+    }
+
+    const measure = () => {
+      const shellTop = shell.getBoundingClientRect().top;
+      const ordered = nodes
+        .filter((node) => node.isConnected)
+        .map((node) => ({ node, rect: node.getBoundingClientRect() }))
+        .sort((a, b) => a.rect.top - b.rect.top);
+      return {
+        ordered,
+        result: sagaFootStripPlacement({
+          units: ordered.map(({ rect }) => ({
+            top: rect.top - shellTop,
+            bottom: rect.bottom - shellTop,
+          })),
+          repeatHeader: (() => {
+            const head = table?.querySelector(":scope > thead");
+            if (!table || !head) return undefined;
+            const span = table.getBoundingClientRect();
+            return {
+              top: span.top - shellTop,
+              bottom: span.bottom - shellTop,
+              height: head.getBoundingClientRect().height,
+            };
+          })(),
+          pageHeight,
+          contentHeight: shell.getBoundingClientRect().height,
+          fit,
+          stripHeight: source.getBoundingClientRect().height,
+          scale,
+          zoom,
+        }),
+      };
+    };
+
+    // Leave the band clear: pad the column so the unit starts the next page instead. The
+    // model carries each pad forward to the units after it, so one pass places them all.
+    const pass = measure();
+    shell.style.width = heldWidth;
+    shell.style.maxWidth = heldMaxWidth;
+    pass.result.spacers.forEach(({ index, height }) => {
+      const unit = pass.ordered[index]?.node;
+      if (!unit?.parentNode) return;
+      const isRow = unit.tagName === "TR";
+      const spacer = doc.createElement(isRow ? "tr" : "div");
+      spacer.className = "sg-foot-spacer";
+      spacer.setAttribute("aria-hidden", "true");
+      if (isRow) {
+        const cell = doc.createElement("td");
+        cell.colSpan = unit.children.length || 1;
+        cell.style.cssText = "border:0;padding:0;background:none";
+        cell.style.height = `${height}px`;
+        spacer.appendChild(cell);
+      } else {
+        spacer.style.height = `${height}px`;
+      }
+      unit.parentNode.insertBefore(spacer, unit);
+    });
+    const { pages, tops } = pass.result;
+
+    source.classList.remove(placed);
+    tops.forEach((top, index) => {
+      const copy = source.cloneNode(true) as HTMLElement;
+      copy.removeAttribute("data-sg-foot-strip");
+      copy.classList.add("is-copy", placed);
+      copy.style.top = `${top}px`;
+      const counter = copy.querySelector(".sg-foot-page");
+      if (counter) counter.textContent = `Page ${index + 1} of ${pages}`;
+      shell.appendChild(copy);
+    });
+  };
+
+  const reset = () => clear(doc.querySelector(".sg-shell"));
+
+  win.addEventListener("beforeprint", run);
+  win.addEventListener("afterprint", reset);
+  const media = win.matchMedia("print");
+  // Printing straight to PDF never fires beforeprint; the media change is the only hook.
+  media.addEventListener("change", (event) =>
+    event.matches ? run() : reset()
+  );
+  if (media.matches) run();
+}
+
 /* eslint-enable @typescript-eslint/no-explicit-any */
