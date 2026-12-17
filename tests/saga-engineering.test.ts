@@ -2,8 +2,8 @@ import sample from "../src/types/sample.json";
 import { normalizeInvoiceTemplateState } from "../src/main/invoiceTemplateNormalization";
 import { registerSagaEngineeringHelpers } from "./support/sagaEngineeringHelpers";
 import {
-  sagaFootStripFit,
   sagaFootStripPlacement,
+  sagaFootStripRules,
 } from "../src/templates/saga-engineering/helpers";
 import template from "../src/templates/saga-engineering/template.hbs";
 
@@ -240,137 +240,111 @@ describe("saga-engineering total in words", () => {
 });
 
 describe("saga-engineering running page strip", () => {
-  it("renders the strip's fields once, for the print step to clone", () => {
+  it("renders the strip once, in the service's format, for the print step to clone", () => {
     const html = render({
       invoiceTitle: "Quotation",
       invoiceNumber: "B2-20",
       billedTo: { name: "janvi test 12345" },
+      customLabels: { invoiceNumber: "Offer No", billedTo: "To," },
       items: [],
     });
 
-    const strips = html.split('class="sg-foot-strip"').length - 1;
-    expect(strips).toBe(1);
+    expect(html.split('class="sg-foot-strip"').length - 1).toBe(1);
     expect(html).toContain("data-sg-foot-strip");
-    expect(html).toContain('<span class="sg-foot-page"></span>');
-    // The counter is the only part the print step fills in; the fields come from the data.
+    // Caption over value, the document's own captions, nothing coloured.
+    expect(html).toMatch(
+      /<span class="sg-foot-label">Offer No<\/span><span class="sg-foot-value">B2-20<\/span>/
+    );
+    expect(html).toContain('<span class="sg-foot-label">To,</span>');
     expect(html).toContain("janvi test 12345");
+    expect(html).toContain('<span class="sg-foot-of">of</span>');
+    expect(html).not.toContain("sg-foot-number");
   });
 
-  it("pads the column so a row never prints under the strip", () => {
-    const { pages, spacers, tops } = sagaFootStripPlacement({
-      // Rows of 100 px: the one spanning 600-700 would end inside a 712 px page's band.
-      units: Array.from({ length: 12 }, (_unused, index) => ({
-        top: index * 100,
-        bottom: (index + 1) * 100,
-      })),
-      pageHeight: 712,
-      contentHeight: 1200,
-      fit: 1,
-      stripHeight: 20,
-      zoom: 1,
-    });
+  const rows = (count: number, start = 100, height = 25) =>
+    Array.from({ length: count }, (_unused, index) => ({
+      top: start + index * height,
+      bottom: start + (index + 1) * height,
+    }));
 
-    // 712 - (20 + 8) = 684 usable, so that row is pushed over the page end at 712.
-    expect(spacers).toEqual([{ index: 6, height: 112 }]);
+  it("pushes the row that would reach into the strip's band to the next page", () => {
+    // Page 700, band 30: a row may end at 670 at most. Row 23 spans 675-700.
+    const { pages, spacers } = sagaFootStripPlacement({
+      units: rows(30),
+      page: 700,
+      contentHeight: 850,
+      band: 30,
+    });
+    expect(spacers).toHaveLength(1);
+    expect(spacers[0].index).toBe(22);
+    // The spacer fills the rest of page 1: 700 - 650 (the row's top).
+    expect(spacers[0].height).toEqual({ c: -650, k: 1 });
     expect(pages).toBe(2);
-    // The pages stay on their grid, so both strips sit at the same height on the sheet.
-    expect(tops).toEqual([688, 1400]);
+  });
+
+  it("writes spacers as formulas of the page so one rule serves a range of heights", () => {
+    const result = sagaFootStripPlacement({
+      units: rows(60),
+      page: 700,
+      contentHeight: 1600,
+      band: 30,
+    });
+    // The second spacer carries the first one's page term forward.
+    expect(result.spacers.map(({ height }) => height.k)).toEqual([1, 1]);
+    const [first, second] = result.spacers;
+    expect(first.height.c + first.height.k * 700).toBeGreaterThan(0);
+    expect(second.height.c + second.height.k * 700).toBeGreaterThan(0);
+  });
+
+  it("models the repeated item-table header on continuation pages", () => {
+    const plain = sagaFootStripPlacement({
+      units: rows(60),
+      page: 700,
+      contentHeight: 1600,
+      band: 30,
+    });
+    const headed = sagaFootStripPlacement({
+      units: rows(60),
+      repeatHeader: { top: 75, bottom: 1600, height: 25 },
+      page: 700,
+      contentHeight: 1600,
+      band: 30,
+    });
+    // Page 2 opens with the header (one row's height), so it holds one row fewer.
+    expect(headed.spacers[1].index).toBe(plain.spacers[1].index - 1);
   });
 
   it("leaves a unit taller than a page where it is", () => {
     const { spacers } = sagaFootStripPlacement({
-      units: [{ top: 0, bottom: 900 }],
-      pageHeight: 712,
-      contentHeight: 900,
-      fit: 1,
-      stripHeight: 20,
-      zoom: 1,
+      units: [{ top: 600, bottom: 1500 }],
+      page: 700,
+      contentHeight: 1500,
+      band: 30,
     });
-
     expect(spacers).toEqual([]);
   });
 
-  it("spaces one strip per page, each above the foot of its page", () => {
-    // A 712 px page, a column just over two pages, nothing scaled.
-    const { pages, tops } = sagaFootStripPlacement({
-      pageHeight: 712,
-      contentHeight: 1500,
-      fit: 1,
-      stripHeight: 20,
-      zoom: 1,
-    });
-
-    expect(pages).toBe(3);
-    expect(tops).toEqual([688, 1400, 2112]);
+  it("covers every page height with print rules, each naming its page total", () => {
+    const { css, maxPages, spacerUnits } = sagaFootStripRules(
+      { units: rows(30), contentHeight: 850, band: 30 },
+      1,
+      Array(30).fill(true)
+    );
+    expect(css).toContain("@media print and (min-height: 280px)");
+    expect(css).toContain("(max-height: 1800.999px)");
+    expect(css).toMatch(/--sg-foot-total: "2"/);
+    expect(maxPages).toBeGreaterThanOrEqual(3);
+    expect(spacerUnits.length).toBeGreaterThan(0);
+    // Row spacers are table rows, their height a formula of the page (100vh).
+    expect(css).toMatch(/\.sg-foot-s\d+ \{ display: table-row; \}/);
+    expect(css).toContain("100vh / 1");
   });
 
-  it("counts a document that fits beside the strip as one page, not two", () => {
-    expect(
-      sagaFootStripPlacement({
-        pageHeight: 712,
-        // 712 less the strip's own 20 px and the gaps around it.
-        contentHeight: 684,
-        fit: 1,
-        stripHeight: 20,
-        zoom: 1,
-      }).pages
-    ).toBe(1);
-  });
-
-  it("reaches further down the column when Chrome shrinks the page to fit", () => {
-    const { tops } = sagaFootStripPlacement({
-      pageHeight: 712,
-      contentHeight: 1500,
-      fit: 0.5,
-      stripHeight: 20,
-      zoom: 1,
-    });
-
-    // Half scale: a page carries twice the column, and the 4 px gap is twice as wide too.
-    expect(tops[0]).toBe(1396);
-  });
-
-  it("divides the placement by the document's own text-scale zoom", () => {
-    const plain = sagaFootStripPlacement({
-      pageHeight: 712,
-      contentHeight: 1500,
-      fit: 1,
-      stripHeight: 20,
-      zoom: 1,
-    });
-    const zoomed = sagaFootStripPlacement({
-      pageHeight: 712,
-      contentHeight: 1500,
-      fit: 1,
-      stripHeight: 20,
-      zoom: 0.8,
-    });
-
-    expect(zoomed.tops[0]).toBeCloseTo(plain.tops[0] / 0.8, 5);
-  });
-
-  it("measures the page in unzoomed pixels where the browser does (Chrome 122)", () => {
-    // Text scale 1.2: Chrome 122 measures the zoomed page in its own pixels, so a 712 px
-    // page holds 712 / 1.2 of them, and the strip's top is set in those same pixels.
-    const { tops } = sagaFootStripPlacement({
-      pageHeight: 712,
-      contentHeight: 1500,
-      fit: 1,
-      stripHeight: 20,
-      scale: 1 / 1.2,
-      zoom: 1,
-    });
-
-    expect(tops[0]).toBeCloseTo(712 / 1.2 - 20 - 4 / 1.2, 5);
-  });
-
-  it("works out Chrome's shrink from the page's own side margins", () => {
-    // Narrow (0.5) is the default: 15 px of paper at either side.
-    expect(sagaFootStripFit(794, 764, Number.NaN)).toBe(1);
-    expect(sagaFootStripFit(794, 814, Number.NaN)).toBeCloseTo(764 / 814, 5);
-    // A wider margin setting leaves less room, so the same table is scaled down further.
-    expect(sagaFootStripFit(794, 814, 1)).toBeCloseTo(734 / 814, 5);
-    // Edge to edge is a real setting.
-    expect(sagaFootStripFit(794, 814, 0)).toBeCloseTo(794 / 814, 5);
+  it("divides the page by the print zoom", () => {
+    const { css } = sagaFootStripRules(
+      { units: rows(30), contentHeight: 850, band: 30 },
+      1.1
+    );
+    expect(css).toContain("100vh / 1.1");
   });
 });

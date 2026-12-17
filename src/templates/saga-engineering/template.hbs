@@ -1,4 +1,5 @@
-<div class="sg-shell" data-sg-x-margins="{{pdfOptions.xMargins}}" {{#if pdfOptions.textScale}}style="zoom: {{pdfOptions.textScale}};" {{else}}{{#if
+<div class="sg-shell" data-sg-x-margins="{{pdfOptions.xMargins}}" data-sg-paper="{{pdfOptions.format}}"
+  data-sg-landscape="{{pdfOptions.landscape}}" {{#if pdfOptions.textScale}}style="zoom: {{pdfOptions.textScale}};" {{else}}{{#if
   advanceOptions.textScale}}style="zoom: {{advanceOptions.textScale}};" {{else}}{{#if
   invoice.textScale}}style="zoom: {{invoice.textScale}};" {{/if}}{{/if}}{{/if}}>
 
@@ -499,18 +500,20 @@
   same line at the foot of its own area instead, 4 px above the stamped band. Print only,
   and one copy per page: the print step clones this one and numbers each copy. --}}
   <div class="sg-foot-strip" data-sg-foot-strip aria-hidden="true">
-    <span class="sg-foot-cell"><span class="sg-foot-label">{{#if
+    <div class="sg-foot-cell"><span class="sg-foot-label">{{#if
         invoice.customLabels.invoiceNumber}}{{invoice.customLabels.invoiceNumber}}{{else}}Invoice
-      No{{/if}}</span> <b class="sg-foot-value sg-foot-number">{{invoice.invoiceNumber}}</b></span>
-    <span class="sg-foot-cell"><span class="sg-foot-label">{{#if
+        No{{/if}}</span><span class="sg-foot-value">{{invoice.invoiceNumber}}</span></div>
+    <div class="sg-foot-cell"><span class="sg-foot-label">{{#if
         invoice.customLabels.invoiceDate}}{{invoice.customLabels.invoiceDate}}{{else}}Invoice
-      Date{{/if}}</span> <b class="sg-foot-value">{{formateShortDateWithOffset invoice.invoiceDate
-      invoice.ownerOffset}}</b></span>
+        Date{{/if}}</span><span class="sg-foot-value">{{formateShortDateWithOffset invoice.invoiceDate
+        invoice.ownerOffset}}</span></div>
     {{#if invoice.billedTo.name}}
-    <span class="sg-foot-cell"><span class="sg-foot-label">Billed To</span> <b
-        class="sg-foot-value">{{invoice.billedTo.name}}</b></span>
+    <div class="sg-foot-cell"><span class="sg-foot-label">{{#if
+        invoice.customLabels.billedTo}}{{invoice.customLabels.billedTo}}{{else}}Billed To{{/if}}</span><span
+        class="sg-foot-value">{{invoice.billedTo.name}}</span></div>
     {{/if}}
-    <span class="sg-foot-page"></span>
+    <div class="sg-foot-page">Page <span class="sg-foot-page-number"></span> <span class="sg-foot-of">of</span>
+      <span class="sg-foot-total"></span></div>
   </div>
 
   {{!-- Letterhead Footer (dealer / stockist banner) --}}
