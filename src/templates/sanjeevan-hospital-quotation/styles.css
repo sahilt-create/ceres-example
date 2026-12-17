@@ -1,0 +1,225 @@
+:root {
+  --sanjeevan-border: #181818;
+  --sanjeevan-blue: var(--ceres-primary-color, #2696b5);
+  --sanjeevan-yellow: var(--ceres-secondary-background, #fff200);
+  --sanjeevan-heading: #c9c4a8;
+  --sanjeevan-alert: #ff1717;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: #f2f2f2;
+}
+
+.sanjeevan-quotation {
+  padding: 28px 0;
+  color: #101010;
+  font-family: var(--ceres-font-family, Arial, Helvetica, sans-serif);
+}
+
+.quotation-page {
+  width: 190mm;
+  min-height: 277mm;
+  margin: 0 auto;
+  background: #fff;
+  border: 2px solid var(--sanjeevan-border);
+}
+
+.company-header {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  align-items: center;
+  min-height: 17mm;
+  padding: 2mm 8mm;
+}
+
+.company-header h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  min-width: 36mm;
+  font-size: 29px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -2px;
+}
+
+.brand-logo img {
+  display: block;
+  max-width: 39mm;
+  max-height: 13mm;
+  object-fit: contain;
+}
+
+.brand-k {
+  color: #ee3f27;
+}
+
+.brand-m {
+  color: #00a1c9;
+}
+
+.brand-p {
+  color: #2457a7;
+}
+
+.address-strip {
+  padding: 1.1mm 2mm;
+  background: var(--sanjeevan-blue);
+  color: #fff;
+  font-size: 7px;
+  line-height: 1.1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.quotation-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 13mm;
+  padding: 1mm 4mm;
+  background: var(--sanjeevan-yellow);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.cost-table,
+.terms-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.cost-table th,
+.cost-table td,
+.terms-table td {
+  border: 1px solid var(--sanjeevan-border);
+}
+
+.cost-table th:first-child,
+.cost-table td:first-child {
+  width: 28%;
+}
+
+.cost-table th {
+  padding: 0.8mm 1.2mm;
+  background: var(--sanjeevan-heading);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 9px;
+  line-height: 1;
+  text-align: center;
+}
+
+.cost-table td {
+  height: 4mm;
+  padding: 0.45mm 1mm;
+  font-size: 7.5px;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.cost-table td:first-child {
+  text-align: left;
+}
+
+.is-strong {
+  font-weight: 700;
+}
+
+.is-red,
+.is-red td:not(:first-child) {
+  color: var(--sanjeevan-alert);
+}
+
+.cost-table tr.is-red td:first-child,
+.terms-table tr.is-red td:first-child {
+  color: #101010;
+}
+
+.monthly-row td {
+  height: 5mm;
+  font-size: 9px;
+}
+
+.monthly-row td:last-child {
+  font-size: 12px;
+  text-align: center;
+}
+
+.terms-section h2 {
+  margin: 0;
+  padding: 1mm 2mm;
+  border-bottom: 1px solid var(--sanjeevan-border);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+}
+
+.terms-table td {
+  min-height: 5.2mm;
+  padding: 0.8mm 1.2mm;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 8px;
+  line-height: 1.05;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.terms-table td:first-child {
+  width: 28%;
+}
+
+.terms-table td:last-child {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+@page {
+  size: a4 portrait;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .sanjeevan-quotation {
+    padding: 0;
+  }
+
+  .quotation-page {
+    width: 190mm;
+    min-height: 277mm;
+    margin: 0;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .address-strip,
+  .quotation-title,
+  .cost-table th {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
