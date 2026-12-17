@@ -1,0 +1,61 @@
+<main class="sanjeevan-quotation">
+  <section class="quotation-page">
+    <header class="company-header">
+      <div class="brand-logo">
+        {{#if logoUrl}}
+          <img src="{{logoUrl}}" alt="{{companyName}} logo" />
+        {{else}}
+          <span class="brand-k">K</span><span class="brand-m">M</span><span class="brand-p">PP</span>
+        {{/if}}
+      </div>
+      <h1>{{companyName}}</h1>
+      <div class="header-spacer" aria-hidden="true"></div>
+    </header>
+
+    <div class="address-strip">{{address}}</div>
+
+    <section class="quotation-title">
+      <strong>{{title}},</strong>
+      <strong>{{clientName}}</strong>
+    </section>
+
+    <table class="cost-table">
+      <thead>
+        <tr>
+          <th>Sr No</th>
+          {{#each roles}}
+            <th>{{heading}}</th>
+          {{/each}}
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+          <tr class="{{className}}">
+            <td>{{label}}</td>
+            {{#each values}}
+              <td>{{value}}</td>
+            {{/each}}
+          </tr>
+        {{/each}}
+        <tr class="monthly-row is-strong">
+          <td>MONTHLY BILLING</td>
+          <td class="is-red" colspan="{{roleColumnSpan}}">{{monthlyBilling}}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <section class="terms-section">
+      <h2>TERMS &amp; CONDITIONS:</h2>
+      <table class="terms-table">
+        <tbody>
+          {{#each terms}}
+            <tr class="{{className}}">
+              <td>{{number}}</td>
+              <td>{{text}}</td>
+            </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </section>
+  </section>
+</main>
