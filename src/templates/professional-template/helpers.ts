@@ -5451,9 +5451,9 @@ export const cutCards = (
     : { rest: Math.max(...rests) };
 };
 
-// styles.css .pt-large-image in print: 70 % of the page's height, 1400 px at most (user,
-// 2026-12-22; 55 % and 600 px before).
-const LARGE_IMAGE_SHARE = 0.7;
+// styles.css .pt-large-image in print: 80 % of the page's height, 1400 px at most (user,
+// 2026-12-22; 70 %, and 55 % and 600 px before).
+const LARGE_IMAGE_SHARE = 0.8;
 const LARGE_IMAGE_CAP = 1400;
 
 /*
