@@ -70,9 +70,6 @@
         </tr>
         <tr class="pt-stamp-room is-bottom" aria-hidden="true"><td></td></tr>
       {{/if}}
-      {{#if view.ownSignatureNote}}
-        <tr class="pt-signature-note"><td><p>This is an electronically generated document, no signature is required.</p></td></tr>
-      {{/if}}
       <tr class="pt-page-margin" aria-hidden="true"><td></td></tr>
     </tfoot>
     <tbody>
@@ -465,8 +462,37 @@
               {{/if}}
             </div>
           </div>
-          {{!-- Terms, notes, additional information and attachments across the page, straight
-                after the bank and totals row. --}}
+          {{!-- Summaries straight after the bank and totals row, before terms and notes (user request,
+                2026-12-22; were last since 2026-10-27); rendered with their data, hidden while
+                switched off (live toggles). --}}
+          <section class="pt-card pt-widget-table" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#if view.hsn.hidden}} style="display: none;"{{/if}}>
+            {{#if view.hsn.title}}<h3 class="pt-card-title" data-role="title">{{view.hsn.title}}</h3>{{/if}}
+            {{> HsnSummaryTable (computeHsnSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
+          </section>
+
+          <section class="pt-card pt-widget-table" data-testid="section" data-section="tax-summary" data-ceres-tax-summary{{#if view.taxSummary.hidden}} style="display: none;"{{/if}}>
+            {{#if view.taxSummary.title}}<h3 class="pt-card-title" data-role="title">{{view.taxSummary.title}}</h3>{{/if}}
+            {{> TaxSummaryTable (computeTaxSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
+          </section>
+
+          {{#if view.stock}}
+            <section class="pt-card pt-widget-table" data-testid="section" data-section="stock-summary" data-ceres-batch-summary{{#if view.stock.hidden}} style="display: none;"{{/if}}>
+              {{#if view.stock.title}}<h3 class="pt-card-title" data-role="title">{{view.stock.title}}</h3>{{/if}}
+              <div class="ceres-table-section">
+                <table class="ceres-table pt-stock-table">
+                  <thead><tr>{{#each view.stock.columns}}<th>{{label}}</th>{{/each}}</tr></thead>
+                  <tbody>
+                    {{#each view.stock.rows}}
+                      <tr>{{#each this}}<td{{#if isNum}} class="pt-num" data-testid="num"{{/if}}>{{value}}</td>{{/each}}</tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          {{/if}}
+
+          {{!-- Terms, notes, additional information and attachments across the page, after the
+                summary tables. --}}
           <div class="pt-after">
             {{#each view.terms}}
               <section class="pt-card pt-terms" data-testid="section" data-section="terms">
@@ -505,34 +531,6 @@
               </section>
             {{/if}}
           </div>
-
-          {{!-- Summaries last, after terms, notes and attachments (user request, 2026-10-27); rendered
-                with their data, hidden while switched off (live toggles). --}}
-          <section class="pt-card pt-widget-table" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#if view.hsn.hidden}} style="display: none;"{{/if}}>
-            {{#if view.hsn.title}}<h3 class="pt-card-title" data-role="title">{{view.hsn.title}}</h3>{{/if}}
-            {{> HsnSummaryTable (computeHsnSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
-          </section>
-
-          <section class="pt-card pt-widget-table" data-testid="section" data-section="tax-summary" data-ceres-tax-summary{{#if view.taxSummary.hidden}} style="display: none;"{{/if}}>
-            {{#if view.taxSummary.title}}<h3 class="pt-card-title" data-role="title">{{view.taxSummary.title}}</h3>{{/if}}
-            {{> TaxSummaryTable (computeTaxSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
-          </section>
-
-          {{#if view.stock}}
-            <section class="pt-card pt-widget-table" data-testid="section" data-section="stock-summary" data-ceres-batch-summary{{#if view.stock.hidden}} style="display: none;"{{/if}}>
-              {{#if view.stock.title}}<h3 class="pt-card-title" data-role="title">{{view.stock.title}}</h3>{{/if}}
-              <div class="ceres-table-section">
-                <table class="ceres-table pt-stock-table">
-                  <thead><tr>{{#each view.stock.columns}}<th>{{label}}</th>{{/each}}</tr></thead>
-                  <tbody>
-                    {{#each view.stock.rows}}
-                      <tr>{{#each this}}<td{{#if isNum}} class="pt-num" data-testid="num"{{/if}}>{{value}}</td>{{/each}}</tr>
-                    {{/each}}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          {{/if}}
 
           {{#if view.payments.show}}
             <section class="pt-card pt-widget-table" data-testid="section" data-section="payments" data-ceres-payment-table{{#if view.payments.hidden}} style="display: none;"{{/if}}>

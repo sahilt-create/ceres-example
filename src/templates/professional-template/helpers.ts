@@ -4263,13 +4263,6 @@ const complianceTitle = (
     : "";
 };
 
-const qrInDetails = (invoice: UnknownRecord): boolean => {
-  const placement = text(
-    asRecord(ownerConfiguration(invoice).experimental).qrCodePlacement
-  ).toUpperCase();
-  return placement === "" || placement === "IN_DOCUMENT_DETAILS";
-};
-
 const statusInPrint = (invoice: UnknownRecord, tag: string): boolean =>
   !SENT_TYPE_NAMES[text(invoice.billType).toUpperCase()] ||
   ["Draft", "Canceled", "Cancelled"].includes(tag);
@@ -4386,10 +4379,10 @@ export const buildProfessionalView = (root: unknown) => {
     theme: settings.theme,
     meta,
     documentQr: compliance.qr.document,
-    // refrens.com puts the document QR under the document details unless the business places
-    // it elsewhere (owner.configuration.experimental.qrCodePlacement).
-    qrInDetails: qrInDetails(invoice),
-    hasBrandRow: Boolean(logo) || !qrInDetails(invoice),
+    // The document QR always prints under the document details, whatever the business's
+    // qrCodePlacement (user, 2026-12-22).
+    qrInDetails: true,
+    hasBrandRow: Boolean(logo),
     compliance: { ...compliance, title: complianceTitle(labels, compliance) },
     hasCompliance,
 
@@ -4459,25 +4452,9 @@ export const buildProfessionalView = (root: unknown) => {
         asRecord(state.template).hideFooter,
         invoice.hideFooter,
       ].some((value) => optionalFlag(value) === true),
-    /*
-     * "This is an electronically generated document, no signature is required." Refrens' PDF
-     * service prints it at the foot of every page of an unsigned document, in its own page
-     * footer; with the footer on the last page only it leaves that footer out for a custom
-     * template, the line with it (user, 2026-11-03), while its own templates keep the line on
-     * every page. The template prints it then, in the PDF's pages (not a Long PDF, where the
-     * service still prints it); "Hide footer" drops it, as it does Refrens' own.
-     */
-    ownSignatureNote:
-      visibility.footerOnLastPage &&
-      Boolean(visibility.letterHeadOnFirstPage) &&
-      !options.pageless &&
-      ["", "NONE"].includes(text(invoice.signatureMethod).toUpperCase()) &&
-      !text(invoice.signature) &&
-      ![
-        asRecord(state.pdfOptions).hideFooter,
-        asRecord(state.template).hideFooter,
-        invoice.hideFooter,
-      ].some((value) => optionalFlag(value) === true),
+    // "This is an electronically generated document, no signature is required." is the PDF
+    // service's line alone: the template never prints its own, which doubled it (user,
+    // 2026-12-22).
     // The letterhead repeats at the top of every printed page unless the document asks for
     // it on the first page only (pdfOptions.letterHeadOnFirstPage).
     letterheadEveryPage: !visibility.letterHeadOnFirstPage && !options.pageless,
@@ -5436,7 +5413,7 @@ export interface FlowUnit {
   first?: boolean;
   // After the frame (a last-page footer): runs to the page's foot.
   tail?: boolean;
-  // Images sized by the page's height (55vh, styles.css), as measured and uncapped.
+  // Images sized by the page's height (70vh, styles.css), as measured and uncapped.
   images?: FlowImage[];
   // Cards side by side (or one) that break between their lines (styles.css pt-split-frame).
   cards?: FlowCard[];
@@ -5467,9 +5444,10 @@ export const cutCards = (
     : { rest: Math.max(...rests) };
 };
 
-// styles.css .pt-large-image in print: 55 % of the page's height, 600 px at most.
-const LARGE_IMAGE_SHARE = 0.55;
-const LARGE_IMAGE_CAP = 600;
+// styles.css .pt-large-image in print: 70 % of the page's height, 1400 px at most (user,
+// 2026-12-22; 55 % and 600 px before).
+const LARGE_IMAGE_SHARE = 0.7;
+const LARGE_IMAGE_CAP = 1400;
 
 /*
  * An item's original images are capped by the page's height, so their height is the page's,
