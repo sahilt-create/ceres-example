@@ -1,4 +1,4 @@
-@import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
+@import "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap";
 
 /*
  * Professional Template — Figma Document-Templates, node 1801:8109 ("Professional Template").
@@ -22,6 +22,12 @@
   -webkit-font-smoothing: antialiased;
   /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
   -moz-osx-font-smoothing: grayscale;
+
+  /* Sharper, cleaner text (user, 2026-12-22: "too thick in every weight"): Inter's variable
+     face with its optical sizes, every weight a step lighter than refrens.com's 400 / 500 / 600
+     (370 / 460 / 540; bold in descriptions and notes 600), the same look otherwise. */
+  font-optical-sizing: auto;
+  text-rendering: optimizelegibility;
 
   /* The host's live colour (Lydia's theme picker sets --primary-color on <html>) wins over the
      document's colour as rendered, so a change shows without a re-render. */
@@ -107,7 +113,7 @@
   color: var(--pt-ink);
   font-family: var(--pt-font);
   font-size: calc(var(--pt-font-size-base) * var(--pt-text-scale, 1));
-  font-weight: 400;
+  font-weight: 370;
   line-height: var(--pt-lh);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -142,9 +148,7 @@
   display: none;
 }
 
-/* The page margin rows of a browser's own print only (print rules below); the signature note
-   in Refrens' PDF only. */
-.pt-page-frame > * > tr.pt-signature-note,
+/* The page margin rows of a browser's own print only (print rules below). */
 .pt-page-frame > * > tr.pt-page-margin,
 .pt-page-frame > * > tr.pt-stamp-room {
   display: none;
@@ -245,7 +249,7 @@
   color: var(--pt-accent);
   font-family: var(--pt-title-font);
   font-size: calc(var(--pt-font-size-xl) * var(--pt-text-scale, 1));
-  font-weight: 400;
+  font-weight: 370;
   line-height: 1.25;
   letter-spacing: -0.5px;
   overflow-wrap: anywhere;
@@ -261,7 +265,7 @@
   padding: 4px 8px;
   border-radius: 8px;
   font-size: calc(var(--pt-font-size-m) * var(--pt-text-scale, 1));
-  font-weight: 500;
+  font-weight: 460;
   line-height: var(--pt-lh);
 }
 
@@ -271,14 +275,14 @@
   margin-top: -12px;
   color: var(--pt-muted);
   font-size: calc(var(--pt-font-size-m) * var(--pt-text-scale, 1));
-  font-weight: 500;
+  font-weight: 460;
   overflow-wrap: anywhere;
 }
 
 /* The subtitle 12 px, regular (user request, 2026-11-02). */
 .pt-doc .pt-subtitle {
   font-size: calc(12px * var(--pt-text-scale, 1));
-  font-weight: 400;
+  font-weight: 370;
 }
 
 /* Document details: a 100 px label column (grows for a longer label), 16 px, the value. */
@@ -301,13 +305,13 @@
  */
 .pt-meta-label {
   color: var(--pt-muted);
-  font-weight: 600;
+  font-weight: 540;
   letter-spacing: -0.25px;
 }
 
 .pt-meta-value {
   color: var(--pt-ink);
-  font-weight: 600;
+  font-weight: 540;
   overflow-wrap: anywhere;
 }
 
@@ -427,7 +431,7 @@
   color: var(--pt-accent);
   font-family: var(--pt-label-font);
   font-size: calc(var(--pt-font-size-heading) * var(--pt-text-scale, 1));
-  font-weight: 500;
+  font-weight: 460;
   line-height: 1.3;
 }
 
@@ -450,7 +454,7 @@
 .pt-card.pt-widget-table > .pt-card-title {
   color: var(--pt-caption);
   font-size: calc(var(--pt-font-size-caption) * var(--pt-text-scale, 1));
-  font-weight: 500;
+  font-weight: 460;
   letter-spacing: 0.6px;
   line-height: 1.3;
   text-transform: uppercase;
@@ -468,7 +472,7 @@
 }
 
 .pt-card[data-section="additional"] .pt-kv-value {
-  font-weight: 600;
+  font-weight: 540;
 }
 
 /* Name, address and fields 6 px apart (user request, 2026-10-24). */
@@ -484,7 +488,7 @@
   color: var(--pt-ink);
   font-family: var(--pt-label-font);
   font-size: calc(var(--pt-font-size-name) * var(--pt-text-scale, 1));
-  font-weight: 600;
+  font-weight: 540;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -492,7 +496,7 @@
 .pt-party-address {
   color: var(--pt-ink);
   font-size: calc(var(--pt-font-size-s) * var(--pt-text-scale, 1));
-  font-weight: 400;
+  font-weight: 370;
   overflow-wrap: break-word;
 }
 
@@ -513,14 +517,14 @@
 .pt-field-label {
   color: var(--pt-ink);
   font-family: var(--pt-label-font);
-  font-weight: 600;
+  font-weight: 540;
   overflow-wrap: break-word;
 }
 
 .pt-field-value {
   min-width: 0;
   color: var(--pt-ink);
-  font-weight: 400;
+  font-weight: 370;
   overflow-wrap: break-word;
 }
 
@@ -548,11 +552,11 @@
 /* "Place of Supply" bold, its value regular, as refrens.com (user request, 2026-10-24). */
 .pt-supply-label {
   color: var(--pt-ink);
-  font-weight: 600;
+  font-weight: 540;
 }
 
 .pt-supply-value {
-  font-weight: 400;
+  font-weight: 370;
 }
 
 /* ------------------------------------------------------------ key / value grids */
@@ -571,14 +575,14 @@
 .pt-kv-label {
   color: var(--pt-ink);
   font-family: var(--pt-label-font);
-  font-weight: 600;
+  font-weight: 540;
   letter-spacing: -0.25px;
   overflow-wrap: break-word;
 }
 
 .pt-kv-value {
   color: var(--pt-ink);
-  font-weight: 400;
+  font-weight: 370;
   overflow-wrap: anywhere;
 }
 
@@ -737,7 +741,7 @@
   background: none;
   color: var(--pt-on-accent);
   font-family: var(--pt-label-font);
-  font-weight: 500; /* user request, 2026-10-24 */
+  font-weight: 460; /* user request, 2026-10-24 */
   word-break: normal;
   overflow-wrap: normal;
 }
@@ -787,18 +791,18 @@
 
 /* Group rows take their turn in the zebra, no grey of their own (user request, 2026-10-24). */
 .pt-group-row > td {
-  font-weight: 600;
+  font-weight: 540;
   text-align: start;
 }
 
 .pt-group-total-row > td {
-  font-weight: 600;
+  font-weight: 540;
 }
 
 /* The item's name medium (user request, 2026-10-24). */
 .pt-item-name {
   display: block;
-  font-weight: 500;
+  font-weight: 460;
 }
 
 /* SKU, HSN/SAC, unit, serial numbers under the item's name: 11 px (user request, 2026-10-23). */
@@ -874,7 +878,27 @@
 /* The column-sum row ("Total"): the zebra colour, closing the table's rounded bottom. */
 .pt-total-row > td {
   background: var(--pt-zebra);
-  font-weight: 600;
+  font-weight: 540;
+}
+
+/* Cell by cell, fractional column widths left faint vertical lines across the Total row in
+   the preview and a browser's print (user, 2026-11-04): each cell's colour runs 1px under its
+   neighbour, as the zebra rows'. */
+.pt-total-row > td:not(:last-child) {
+  box-shadow: 1px 0 0 var(--pt-zebra);
+}
+
+.pt-doc[dir="rtl"] .pt-total-row > td:not(:last-child) {
+  box-shadow: -1px 0 0 var(--pt-zebra);
+}
+
+/* The same across a summary table's total row (payments, tax summary). */
+.pt-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: 1px 0 0 var(--pt-fill);
+}
+
+.pt-doc[dir="rtl"] .pt-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: -1px 0 0 var(--pt-fill);
 }
 
 /* The stretch row (shown by .pt-doc.is-filled, below): empty, the side rules running through it. */
@@ -920,8 +944,8 @@
 }
 
 /* Terms, notes, additional information and attachments: after the bank and totals row, across
-   the page, 16 px apart (user request, 2026-10-24); the summary tables follow them, last
-   (2026-10-27). Nothing to show, no gap. */
+   the page, 16 px apart (user request, 2026-10-24), after the summary tables (2026-12-22).
+   Nothing to show, no gap. */
 .pt-after {
   display: flex;
   flex-direction: column;
@@ -979,7 +1003,7 @@
   color: var(--pt-accent);
   font-family: var(--pt-label-font);
   font-size: calc(var(--pt-font-size-heading) * var(--pt-text-scale, 1));
-  font-weight: 500;
+  font-weight: 460;
   line-height: 1.3;
 }
 
@@ -994,7 +1018,7 @@
   color: #000; /* refrens.com: black, regular (user request, 2026-10-24) */
   overflow-wrap: break-word; /* only an ID wider than the whole card breaks */
   font-size: calc(var(--pt-font-size-sm) * var(--pt-text-scale, 1));
-  font-weight: 400;
+  font-weight: 370;
   line-height: var(--pt-lh);
 }
 
@@ -1099,7 +1123,7 @@
 .pt-totals-table .pt-totals th,
 .pt-totals-table .pt-totals td {
   padding: 0;
-  font-weight: 400;
+  font-weight: 370;
   text-align: start;
 }
 
@@ -1109,7 +1133,7 @@
 
 /* Totals regular, the grand total semibold, as refrens.com (user request, 2026-10-24). */
 .pt-totals-table .pt-totals .ceres-subtotal-value {
-  font-weight: 400;
+  font-weight: 370;
   white-space: nowrap;
   text-align: end;
 }
@@ -1133,17 +1157,17 @@
    on into the column gap, to 3 px from the figure's. */
 .pt-totals-table .pt-totals .pt-grand-row > .ceres-subtotal-label {
   margin-inline-end: -17px;
-  font-weight: 400;
+  font-weight: 370;
 }
 
 .pt-totals-table .pt-totals .pt-grand-row > .ceres-subtotal-value {
   color: var(--pt-strong);
-  font-weight: 600;
+  font-weight: 540;
   letter-spacing: 0;
 }
 
 .pt-totals-table .pt-totals .ceres-subtotal-row-due > * {
-  font-weight: 600;
+  font-weight: 540;
 }
 
 .pt-totals-table .pt-totals .ceres-subtotal-note,
@@ -1151,7 +1175,7 @@
 .pt-totals-table .pt-totals .ceres-subtotal-extra {
   color: var(--pt-muted);
   font-size: calc(var(--pt-font-size-xs) * var(--pt-text-scale, 1));
-  font-weight: 400;
+  font-weight: 370;
   line-height: var(--pt-lh);
   letter-spacing: 0;
 }
@@ -1173,7 +1197,7 @@
 
 /* A custom field under the totals: its name bold, its value regular (refrens.com). */
 .pt-totals-table .pt-totals .pt-extra-row > .ceres-subtotal-label {
-  font-weight: 600;
+  font-weight: 540;
 }
 
 /* The amount in words: one line, "Total (in words) : …", at the head of the left column
@@ -1181,7 +1205,7 @@
 .pt-doc .pt-words {
   margin: 0;
   color: var(--pt-ink);
-  font-weight: 600; /* refrens.com bold, at 600 (user requests, 2026-10-24) */
+  font-weight: 540; /* refrens.com bold, at 600 (user requests, 2026-10-24) */
   letter-spacing: -0.25px;
   overflow-wrap: break-word;
 }
@@ -1309,7 +1333,7 @@
   background: none;
   color: var(--pt-on-accent);
   font-size: inherit;
-  font-weight: 500; /* as the item table's headings (user request, 2026-10-24) */
+  font-weight: 460; /* as the item table's headings (user request, 2026-10-24) */
   letter-spacing: inherit;
 }
 
@@ -1327,14 +1351,14 @@
 
 .pt-widget-table .ceres-table tfoot td {
   background: var(--pt-fill);
-  font-weight: 600;
+  font-weight: 540;
 }
 
 .pt-widget-table .ceres-table .ceres-table-words {
   background: var(--pt-paper);
   color: var(--pt-ink);
   font-size: inherit;
-  font-weight: 400;
+  font-weight: 370;
   white-space: normal;
 }
 
@@ -1446,7 +1470,7 @@
 .pt-doc .pt-note-body .toastui-editor-contents th {
   background: var(--pt-accent);
   color: var(--pt-on-accent);
-  font-weight: 500;
+  font-weight: 460;
 }
 
 /* Each heading overlaps the next by a pixel, as the items table's: painted cell by cell, the
@@ -1614,8 +1638,10 @@
     display: table-row-group;
   }
 
-  /* Summary-table rows stay whole. Each line item prints whole: its name, description and
-     image rows move to the next page together (user rule, 2026-10-19). */
+  /* Summary-table rows stay whole. Each line item prints whole: its name and description rows
+     move to the next page together (user rule, 2026-10-19). Its original images may go on to
+     the next page under the repeated heading (user, 2026-12-22: a tall picture moved the item,
+     the table's heading and the supply row with it and left the page above half empty). */
   .pt-widget-table .ceres-table tr,
   .pt-items > tbody > tr {
     break-inside: avoid;
@@ -1625,20 +1651,19 @@
      rule: a heading stays with its content, 2026-10-24). */
   .pt-items .pt-item-row.has-name-row,
   .pt-items .pt-detail-row,
-  .pt-items .pt-image-row,
   .pt-items .pt-group-row + tr {
     break-before: avoid;
   }
 
-  /* An item's original images never taller than 55 % of a page, in proportion, so an item
-     and its images print together on one page (user, 2026-10-19; as the Viraj template). */
+  /* An item's original images at the item table's width, in proportion, up to 70 % of a page's
+     height (user, 2026-12-22: at 55 % and 600 px at most a tall photo printed small in the
+     middle of its row); never taller than a page, so never an empty piece of table. */
   .pt-large-image {
-    /* px cap: on a Pageless PDF's one tall page vh is the whole document. --pt-vh is the
-       page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
-    max-height: min(calc(55 * var(--pt-vh, 1vh)), 600px);
+    /* px cap only for a Pageless PDF's one tall page, where vh is the whole document. --pt-vh
+       is the page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
+    max-height: min(calc(70 * var(--pt-vh, 1vh)), 1400px);
 
-    /* Never wider than its row: at the 600 px cap a wide photo ran 730 px on a 736 px Legal
-       page, past the table's room, and the whole table printed at 98 % to make way for it. */
+    /* Never wider than its row: a wide photo ran past the table's room on a Legal page. */
     max-width: 100%;
     object-fit: contain;
   }
@@ -1846,22 +1871,6 @@
 
   .pt-page-frame > * > tr.pt-stamp-room.is-bottom > td {
     height: var(--pt-stamp-bottom, 0);
-  }
-
-  /* The PDF service's own "electronically generated" line, as it prints it on Refrens'
-     templates: centred at the foot of every page, at the template's smallest size, 10 px
-     (helpers.ts ownSignatureNote). */
-  body[class~="isDibella"] .pt-doc:not(.is-pageless) .pt-page-frame > * > tr.pt-signature-note {
-    display: table-row;
-  }
-
-  .pt-page-frame > * > tr.pt-signature-note > td > p {
-    margin: 0;
-    padding-top: 12px;
-    color: var(--pt-ink);
-    font-size: calc(10px * var(--pt-text-scale, 1));
-    line-height: 1.4;
-    text-align: center;
   }
 
   /* The stamped letterhead and footer reach into the page area there: the document's white
@@ -2195,12 +2204,21 @@ body[class~="isDibella"]
     position: relative;
   }
 
+  /* Drawn as shapes, not a radial-gradient: a PDF stores a gradient as a small picture, and a
+     viewer zoomed in showed its square edges as a faint outline in the corner (user,
+     2026-11-04). The piece's own border is the curve, in the rule's colour; its shadow, spread
+     outward and kept to the outside by its clip, is the paper over the row's square corner. */
   .pt-items > .pt-items-corners td:first-child::before,
   .pt-items > .pt-items-corners td:last-child::after {
     position: absolute;
-    bottom: -1px;
-    width: 9px; /* a pixel past the table's edge, so no trace of the square corner shows */
-    height: 9px;
+    bottom: 0;
+    box-sizing: border-box;
+    width: 8px;
+    height: 10px; /* its side line starts above the curve, over the table's own */
+    border: 0 solid var(--pt-line);
+    border-bottom-width: 1px;
+    background: none;
+    box-shadow: 0 0 0 8px var(--pt-paper);
     content: "";
     pointer-events: none;
   }
@@ -2208,15 +2226,21 @@ body[class~="isDibella"]
   .pt-items > .pt-items-corners td:first-child::before,
   .pt-doc[dir="rtl"] .pt-items > .pt-items-corners td:last-child::after {
     right: auto;
-    left: -1px;
-    background: radial-gradient(circle at 100% 0, transparent 7px, var(--pt-line) 7px 8px, var(--pt-paper) 8px);
+    left: 0;
+    border-right-width: 0;
+    border-left-width: 1px;
+    border-radius: 0 0 0 8px;
+    clip-path: inset(2px 0 -8px -8px);
   }
 
   .pt-items > .pt-items-corners td:last-child::after,
   .pt-doc[dir="rtl"] .pt-items > .pt-items-corners td:first-child::before {
-    right: -1px;
+    right: 0;
     left: auto;
-    background: radial-gradient(circle at 0 0, transparent 7px, var(--pt-line) 7px 8px, var(--pt-paper) 8px);
+    border-right-width: 1px;
+    border-left-width: 0;
+    border-radius: 0 0 8px;
+    clip-path: inset(2px -8px -8px 0);
   }
 
   /* The totals follow: the items' table ends square, a piece hung from the totals' top corners
@@ -2373,7 +2397,7 @@ body[class~="isDibella"]
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) :is(.pt-item-row, .pt-name-row) > .pt-col-serial {
     grid-column: 1;
-    font-weight: 600;
+    font-weight: 540;
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) :is(.pt-item-row, .pt-name-row) > :is(.pt-col-name, .pt-col-serial + td) {
@@ -2398,7 +2422,7 @@ body[class~="isDibella"]
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) :is(.pt-item-row, .pt-total-row) > td[data-label]:last-child {
-    font-weight: 600;
+    font-weight: 540;
   }
 
   /* The name on a line of its own above the figures (Item Name Full Width), the
@@ -2415,7 +2439,7 @@ body[class~="isDibella"]
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) .pt-group-row {
-    font-weight: 600;
+    font-weight: 540;
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) .pt-total-row {
@@ -2423,7 +2447,7 @@ body[class~="isDibella"]
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) .pt-total-row > .pt-col-name {
-    font-weight: 600;
+    font-weight: 540;
   }
 
   /* is-grid: one grid for the whole table, every row on its columns (subgrid): the serial,
@@ -2595,7 +2619,7 @@ body[class~="isDibella"]
     border-top: 1px solid color-mix(in srgb, var(--pt-on-accent) 35%, var(--pt-accent));
     background: var(--pt-accent);
     color: var(--pt-on-accent);
-    font-weight: 500;
+    font-weight: 460;
     white-space: normal;
   }
 
@@ -2605,7 +2629,7 @@ body[class~="isDibella"]
 
   /* The footer's Total across the box, in the totals' fill. */
   .pt-doc .pt-widget-table.is-stacked .ceres-table > tfoot > tr > td:not([data-label], .ceres-table-words) {
-    font-weight: 600;
+    font-weight: 540;
   }
 
   /* A payment's amount in the business's currency, under the amount. */

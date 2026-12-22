@@ -262,37 +262,22 @@ describe("Professional Template — render", () => {
     expect(html).not.toMatch(/ceres-subtotal-label" colspan/);
   });
 
-  // User (2026-11-03): with the footer on the last page only, the PDF service leaves out its
-  // "electronically generated" line for a custom template; the template prints it then.
-  it("prints the electronically generated line for an unsigned document with the footer on the last page", () => {
-    const note = (edit: (invoice: Json) => void) =>
-      render((invoice) => {
-        // eslint-disable-next-line no-param-reassign
-        invoice.signatureMethod = "NONE";
-        // eslint-disable-next-line no-param-reassign
-        invoice.signature = null;
-        // eslint-disable-next-line no-param-reassign
-        invoice.template = {
-          ...((invoice.template as Json) || {}),
-          pdfOptions: { footerOnLastPage: true, letterHeadOnFirstPage: true },
-        };
-        edit(invoice);
-      }).includes("pt-signature-note");
-    expect(note(() => undefined)).toBe(true);
-    expect(
-      note((invoice) => {
-        // eslint-disable-next-line no-param-reassign
-        invoice.signatureMethod = "SIMPLE";
-        // eslint-disable-next-line no-param-reassign
-        invoice.signature = "https://x.test/s.png";
-      })
-    ).toBe(false);
-    expect(
-      note((invoice) => {
-        // eslint-disable-next-line no-param-reassign
-        (invoice.template as Json).pdfOptions = { footerOnLastPage: false };
-      })
-    ).toBe(false);
+  // User (2026-12-22): the "electronically generated" line is the PDF service's alone; the
+  // template's own copy printed it twice.
+  it("never prints its own electronically generated line", () => {
+    const html = render((invoice) => {
+      // eslint-disable-next-line no-param-reassign
+      invoice.signatureMethod = "NONE";
+      // eslint-disable-next-line no-param-reassign
+      invoice.signature = null;
+      // eslint-disable-next-line no-param-reassign
+      invoice.template = {
+        ...((invoice.template as Json) || {}),
+        pdfOptions: { footerOnLastPage: true, letterHeadOnFirstPage: true },
+      };
+    });
+    expect(html).not.toContain("pt-signature-note");
+    expect(html).not.toContain("electronically generated");
   });
 
   // User (2026-11-03): a group's images print as an item's do, thumbnails under its name.
@@ -778,21 +763,22 @@ describe("Professional Template — boolean settings", () => {
       html.indexOf('class="pt-bottom-side"')
     );
     expect(main).toContain('data-section="bank"');
-    // User request (2026-10-27): every summary table at the end, after terms, notes,
-    // additional info and attachments; only the enquiry line follows them.
+    // User request (2026-12-22): the summary tables straight after the bank and totals row,
+    // before terms, notes, additional info and attachments.
     const order = [
       "bank",
+      "totals",
+      "hsn",
+      "tax-summary",
       "terms",
       "notes",
       "additional",
       "attachments",
-      "hsn",
-      "tax-summary",
       "enquiry",
     ].map((section) => html.indexOf(`data-section="${section}"`));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html.indexOf('data-section="hsn"')).toBeGreaterThan(
+    expect(html.indexOf('data-section="tax-summary"')).toBeLessThan(
       html.indexOf('class="pt-after"')
     );
     expect(html.indexOf('data-section="totals"')).toBeGreaterThan(
@@ -1032,15 +1018,17 @@ describe("Professional Template — view model", () => {
     expect(withQr).toMatch(
       /data-section="details"[\s\S]*?pt-doc-qr pt-details-qr"[^>]*><img[^>]*src="data:image\//
     );
-    // Another placement puts it beside the logo.
+    // Any other placement still prints it under the details, never beside the logo.
     const beside = render((invoice) => {
       invoice.documentQr = "doc-qr-payload";
       invoice.owner.configuration.experimental = {
         qrCodePlacement: "BESIDE_LOGO",
       };
     });
-    expect(beside).toMatch(/pt-brand[\s\S]*?pt-logo[\s\S]*?pt-doc-qr"/);
-    expect(beside).not.toContain("pt-details-qr");
+    expect(beside).toMatch(
+      /data-section="details"[\s\S]*?pt-doc-qr pt-details-qr"[^>]*><img[^>]*src="data:image\//
+    );
+    expect(beside).not.toMatch(/pt-brand[\s\S]*?pt-doc-qr"/);
     const active = render((invoice) => {
       invoice.documentQr = "doc-qr-payload";
       invoice.qrCode = "irn-qr-payload";
@@ -2156,20 +2144,20 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
   // Weights and colours as refrens.com prints this layout (user request, 2026-10-24).
   it("prints the details bold with 50 % black labels, and the fields with bold labels", () => {
     expect(css()).toMatch(
-      /\.pt-meta-label \{[^}]*color: var\(--pt-muted\);[^}]*font-weight: 600;/
+      /\.pt-meta-label \{[^}]*color: var\(--pt-muted\);[^}]*font-weight: 540;/
     );
     expect(css()).toMatch(
-      /\.pt-meta-value \{[^}]*color: var\(--pt-ink\);[^}]*font-weight: 600;/
+      /\.pt-meta-value \{[^}]*color: var\(--pt-ink\);[^}]*font-weight: 540;/
     );
     ["field", "kv"].forEach((kind) => {
       expect(css()).toMatch(
         new RegExp(
-          `\\.pt-${kind}-label \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 600;`
+          `\\.pt-${kind}-label \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 540;`
         )
       );
       expect(css()).toMatch(
         new RegExp(
-          `\\.pt-${kind}-value \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 400;`
+          `\\.pt-${kind}-value \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 370;`
         )
       );
     });
@@ -2178,25 +2166,25 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
   it("weighs the title, names, totals, words and headings as refrens.com", () => {
     const rule = (selector: string) =>
       css().match(new RegExp(`${selector} \\{([^}]*)\\}`))?.[1] ?? "";
-    expect(rule("\\.pt-title")).toMatch(/font-weight: 400;/);
-    expect(rule("\\.pt-party-name")).toMatch(/font-weight: 600;/);
-    expect(rule("\\.pt-party-address")).toMatch(/font-weight: 400;/);
-    expect(rule("\\.pt-item-name")).toMatch(/font-weight: 500;/);
+    expect(rule("\\.pt-title")).toMatch(/font-weight: 370;/);
+    expect(rule("\\.pt-party-name")).toMatch(/font-weight: 540;/);
+    expect(rule("\\.pt-party-address")).toMatch(/font-weight: 370;/);
+    expect(rule("\\.pt-item-name")).toMatch(/font-weight: 460;/);
     expect(rule("\\.pt-item-codes")).toMatch(/color: var\(--pt-code\);/);
-    expect(rule("\\.pt-items > thead > tr > th")).toMatch(/font-weight: 500;/);
+    expect(rule("\\.pt-items > thead > tr > th")).toMatch(/font-weight: 460;/);
     expect(rule("\\.pt-widget-table \\.ceres-table thead th")).toMatch(
-      /font-weight: 500;/
+      /font-weight: 460;/
     );
-    expect(rule("\\.pt-doc \\.pt-words")).toMatch(/font-weight: 600;/);
-    expect(rule("\\.pt-upi-id")).toMatch(/font-weight: 400;/);
+    expect(rule("\\.pt-doc \\.pt-words")).toMatch(/font-weight: 540;/);
+    expect(rule("\\.pt-upi-id")).toMatch(/font-weight: 370;/);
     expect(
       rule("\\.pt-totals-table \\.pt-totals \\.ceres-subtotal-value")
-    ).toMatch(/font-weight: 400;/);
+    ).toMatch(/font-weight: 370;/);
     expect(
       rule(
         "\\.pt-totals-table \\.pt-totals \\.pt-grand-row > \\.ceres-subtotal-label"
       )
-    ).toMatch(/font-weight: 400;/);
+    ).toMatch(/font-weight: 370;/);
     // Every card heading 16 px medium: Terms, Notes, Additional Information and Attachments
     // take the shared heading rule (user request, 2026-10-24).
     expect(css()).not.toMatch(
@@ -2205,12 +2193,12 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
     expect(css()).not.toMatch(
       /\[data-section="additional"\] > \.pt-card-title \{/
     );
-    expect(css()).toMatch(/\.pt-card-title \{[^}]*font-weight: 500;/);
+    expect(css()).toMatch(/\.pt-card-title \{[^}]*font-weight: 460;/);
     expect(css()).toMatch(
-      /\.pt-upi-caption \{[^}]*font-size: calc\(var\(--pt-font-size-heading\)[^}]*font-weight: 500;/
+      /\.pt-upi-caption \{[^}]*font-size: calc\(var\(--pt-font-size-heading\)[^}]*font-weight: 460;/
     );
     expect(css()).toMatch(
-      /\.pt-card\.pt-widget-table > \.pt-card-title \{\s*color: var\(--pt-caption\);[^}]*font-weight: 500;[^}]*text-transform: uppercase;/
+      /\.pt-card\.pt-widget-table > \.pt-card-title \{\s*color: var\(--pt-caption\);[^}]*font-weight: 460;[^}]*text-transform: uppercase;/
     );
     // No weight above 600 (user request, 2026-10-24).
     expect(css()).not.toMatch(/font-weight: (?:700|800|900|bold)/);
