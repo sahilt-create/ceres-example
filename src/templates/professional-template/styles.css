@@ -1,4 +1,262 @@
-@import "https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300..700&display=swap";
+/* Inter as static faces, one file per weight ("Ceres Inter"): Google Fonts' current API
+   serves Inter only as a variable font, and Chrome's PDF writes a variable font as Type 3
+   glyphs, which PDF viewers draw heavier and blurred (user, 2026-12-22: "ajeeb or thick"
+   against refrens.com's own templates, whose PDFs embed real fonts). These are the static
+   files Google serves to older browsers, from fonts.gstatic.com (the only font host the
+   renderer's Content-Security-Policy allows); a static face is embedded as a real font. Its
+   own family name, so a business's chosen "Inter", loaded by the renderer from Google as the
+   variable font, never replaces it (helpers.ts staticInter). */
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /*
  * Professional Template — Figma Document-Templates, node 1801:8109 ("Professional Template").
@@ -23,10 +281,9 @@
   /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
   -moz-osx-font-smoothing: grayscale;
 
-  /* Sharper, cleaner text (user, 2026-12-22: "too thick in every weight"): Inter's variable
-     face with its optical sizes, every weight a step lighter than refrens.com's 400 / 500 / 600
-     (370 / 460 / 540; bold in descriptions and notes 600), the same look otherwise. */
-  font-optical-sizing: auto;
+  /* Sharper, cleaner text (user, 2026-12-22: "too thick in every weight"): static Inter at
+     refrens.com's 400 / 500 / 600 (bold 600). In-between weights (370 …) exist only in the
+     variable font, which prints as Type 3 glyphs, the heavy, blurred look itself. */
   text-rendering: optimizelegibility;
 
   /* The host's live colour (Lydia's theme picker sets --primary-color on <html>) wins over the
@@ -73,8 +330,8 @@
    * --pt-script-font is the Noto face for the document's Language/Script setting (set inline
    * by the template, loaded from Google Fonts); it fills in the glyphs the main face lacks.
    */
-  --pt-font: var(--subtitle-font, "Inter"), var(--pt-script-font, "Inter"), sans-serif;
-  --pt-title-font: var(--title-font, "Inter"), var(--pt-script-font, "Inter"), sans-serif;
+  --pt-font: var(--subtitle-font, "Ceres Inter"), var(--pt-script-font, "Ceres Inter"), sans-serif;
+  --pt-title-font: var(--title-font, "Ceres Inter"), var(--pt-script-font, "Ceres Inter"), sans-serif;
   --pt-table-font: var(--pt-font);
   --pt-label-font: var(--pt-title-font);
 
@@ -113,7 +370,7 @@
   color: var(--pt-ink);
   font-family: var(--pt-font);
   font-size: calc(var(--pt-font-size-base) * var(--pt-text-scale, 1));
-  font-weight: 370;
+  font-weight: 400;
   line-height: var(--pt-lh);
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -249,7 +506,7 @@
   color: var(--pt-accent);
   font-family: var(--pt-title-font);
   font-size: calc(var(--pt-font-size-xl) * var(--pt-text-scale, 1));
-  font-weight: 370;
+  font-weight: 400;
   line-height: 1.25;
   letter-spacing: -0.5px;
   overflow-wrap: anywhere;
@@ -265,7 +522,7 @@
   padding: 4px 8px;
   border-radius: 8px;
   font-size: calc(var(--pt-font-size-m) * var(--pt-text-scale, 1));
-  font-weight: 460;
+  font-weight: 500;
   line-height: var(--pt-lh);
 }
 
@@ -275,14 +532,14 @@
   margin-top: -12px;
   color: var(--pt-muted);
   font-size: calc(var(--pt-font-size-m) * var(--pt-text-scale, 1));
-  font-weight: 460;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 /* The subtitle 12 px, regular (user request, 2026-11-02). */
 .pt-doc .pt-subtitle {
   font-size: calc(12px * var(--pt-text-scale, 1));
-  font-weight: 370;
+  font-weight: 400;
 }
 
 /* Document details: a 100 px label column (grows for a longer label), 16 px, the value. */
@@ -305,13 +562,13 @@
  */
 .pt-meta-label {
   color: var(--pt-muted);
-  font-weight: 540;
+  font-weight: 600;
   letter-spacing: -0.25px;
 }
 
 .pt-meta-value {
   color: var(--pt-ink);
-  font-weight: 540;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -431,7 +688,7 @@
   color: var(--pt-accent);
   font-family: var(--pt-label-font);
   font-size: calc(var(--pt-font-size-heading) * var(--pt-text-scale, 1));
-  font-weight: 460;
+  font-weight: 500;
   line-height: 1.3;
 }
 
@@ -454,7 +711,7 @@
 .pt-card.pt-widget-table > .pt-card-title {
   color: var(--pt-caption);
   font-size: calc(var(--pt-font-size-caption) * var(--pt-text-scale, 1));
-  font-weight: 460;
+  font-weight: 500;
   letter-spacing: 0.6px;
   line-height: 1.3;
   text-transform: uppercase;
@@ -472,7 +729,7 @@
 }
 
 .pt-card[data-section="additional"] .pt-kv-value {
-  font-weight: 540;
+  font-weight: 600;
 }
 
 /* Name, address and fields 6 px apart (user request, 2026-10-24). */
@@ -488,7 +745,7 @@
   color: var(--pt-ink);
   font-family: var(--pt-label-font);
   font-size: calc(var(--pt-font-size-name) * var(--pt-text-scale, 1));
-  font-weight: 540;
+  font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -496,7 +753,7 @@
 .pt-party-address {
   color: var(--pt-ink);
   font-size: calc(var(--pt-font-size-s) * var(--pt-text-scale, 1));
-  font-weight: 370;
+  font-weight: 400;
   overflow-wrap: break-word;
 }
 
@@ -517,14 +774,14 @@
 .pt-field-label {
   color: var(--pt-ink);
   font-family: var(--pt-label-font);
-  font-weight: 540;
+  font-weight: 600;
   overflow-wrap: break-word;
 }
 
 .pt-field-value {
   min-width: 0;
   color: var(--pt-ink);
-  font-weight: 370;
+  font-weight: 400;
   overflow-wrap: break-word;
 }
 
@@ -552,11 +809,11 @@
 /* "Place of Supply" bold, its value regular, as refrens.com (user request, 2026-10-24). */
 .pt-supply-label {
   color: var(--pt-ink);
-  font-weight: 540;
+  font-weight: 600;
 }
 
 .pt-supply-value {
-  font-weight: 370;
+  font-weight: 400;
 }
 
 /* ------------------------------------------------------------ key / value grids */
@@ -575,14 +832,14 @@
 .pt-kv-label {
   color: var(--pt-ink);
   font-family: var(--pt-label-font);
-  font-weight: 540;
+  font-weight: 600;
   letter-spacing: -0.25px;
   overflow-wrap: break-word;
 }
 
 .pt-kv-value {
   color: var(--pt-ink);
-  font-weight: 370;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 
@@ -741,7 +998,7 @@
   background: none;
   color: var(--pt-on-accent);
   font-family: var(--pt-label-font);
-  font-weight: 460; /* user request, 2026-10-24 */
+  font-weight: 500; /* user request, 2026-10-24 */
   word-break: normal;
   overflow-wrap: normal;
 }
@@ -791,18 +1048,18 @@
 
 /* Group rows take their turn in the zebra, no grey of their own (user request, 2026-10-24). */
 .pt-group-row > td {
-  font-weight: 540;
+  font-weight: 600;
   text-align: start;
 }
 
 .pt-group-total-row > td {
-  font-weight: 540;
+  font-weight: 600;
 }
 
 /* The item's name medium (user request, 2026-10-24). */
 .pt-item-name {
   display: block;
-  font-weight: 460;
+  font-weight: 500;
 }
 
 /* SKU, HSN/SAC, unit, serial numbers under the item's name: 11 px (user request, 2026-10-23). */
@@ -878,7 +1135,7 @@
 /* The column-sum row ("Total"): the zebra colour, closing the table's rounded bottom. */
 .pt-total-row > td {
   background: var(--pt-zebra);
-  font-weight: 540;
+  font-weight: 600;
 }
 
 /* Cell by cell, fractional column widths left faint vertical lines across the Total row in
@@ -904,6 +1161,16 @@
 /* The stretch row (shown by .pt-doc.is-filled, below): empty, the side rules running through it. */
 .pt-items .pt-filler {
   display: none;
+}
+
+/* The space under a page's last item row in print (helpers.ts placeGapRows): hidden until a
+   page height's rule shows it; empty, the item's colour and the table's sides running on. */
+.pt-items .pt-gap {
+  display: none;
+}
+
+.pt-items .pt-gap > td {
+  padding-block: 0;
 }
 
 /* ------------------------------------------------------------ bottom: cards | totals */
@@ -1003,7 +1270,7 @@
   color: var(--pt-accent);
   font-family: var(--pt-label-font);
   font-size: calc(var(--pt-font-size-heading) * var(--pt-text-scale, 1));
-  font-weight: 460;
+  font-weight: 500;
   line-height: 1.3;
 }
 
@@ -1018,7 +1285,7 @@
   color: #000; /* refrens.com: black, regular (user request, 2026-10-24) */
   overflow-wrap: break-word; /* only an ID wider than the whole card breaks */
   font-size: calc(var(--pt-font-size-sm) * var(--pt-text-scale, 1));
-  font-weight: 370;
+  font-weight: 400;
   line-height: var(--pt-lh);
 }
 
@@ -1123,7 +1390,7 @@
 .pt-totals-table .pt-totals th,
 .pt-totals-table .pt-totals td {
   padding: 0;
-  font-weight: 370;
+  font-weight: 400;
   text-align: start;
 }
 
@@ -1133,7 +1400,7 @@
 
 /* Totals regular, the grand total semibold, as refrens.com (user request, 2026-10-24). */
 .pt-totals-table .pt-totals .ceres-subtotal-value {
-  font-weight: 370;
+  font-weight: 400;
   white-space: nowrap;
   text-align: end;
 }
@@ -1157,17 +1424,17 @@
    on into the column gap, to 3 px from the figure's. */
 .pt-totals-table .pt-totals .pt-grand-row > .ceres-subtotal-label {
   margin-inline-end: -17px;
-  font-weight: 370;
+  font-weight: 400;
 }
 
 .pt-totals-table .pt-totals .pt-grand-row > .ceres-subtotal-value {
   color: var(--pt-strong);
-  font-weight: 540;
+  font-weight: 600;
   letter-spacing: 0;
 }
 
 .pt-totals-table .pt-totals .ceres-subtotal-row-due > * {
-  font-weight: 540;
+  font-weight: 600;
 }
 
 .pt-totals-table .pt-totals .ceres-subtotal-note,
@@ -1175,7 +1442,7 @@
 .pt-totals-table .pt-totals .ceres-subtotal-extra {
   color: var(--pt-muted);
   font-size: calc(var(--pt-font-size-xs) * var(--pt-text-scale, 1));
-  font-weight: 370;
+  font-weight: 400;
   line-height: var(--pt-lh);
   letter-spacing: 0;
 }
@@ -1197,7 +1464,7 @@
 
 /* A custom field under the totals: its name bold, its value regular (refrens.com). */
 .pt-totals-table .pt-totals .pt-extra-row > .ceres-subtotal-label {
-  font-weight: 540;
+  font-weight: 600;
 }
 
 /* The amount in words: one line, "Total (in words) : …", at the head of the left column
@@ -1205,7 +1472,7 @@
 .pt-doc .pt-words {
   margin: 0;
   color: var(--pt-ink);
-  font-weight: 540; /* refrens.com bold, at 600 (user requests, 2026-10-24) */
+  font-weight: 600; /* refrens.com bold, at 600 (user requests, 2026-10-24) */
   letter-spacing: -0.25px;
   overflow-wrap: break-word;
 }
@@ -1333,7 +1600,7 @@
   background: none;
   color: var(--pt-on-accent);
   font-size: inherit;
-  font-weight: 460; /* as the item table's headings (user request, 2026-10-24) */
+  font-weight: 500; /* as the item table's headings (user request, 2026-10-24) */
   letter-spacing: inherit;
 }
 
@@ -1351,14 +1618,14 @@
 
 .pt-widget-table .ceres-table tfoot td {
   background: var(--pt-fill);
-  font-weight: 540;
+  font-weight: 600;
 }
 
 .pt-widget-table .ceres-table .ceres-table-words {
   background: var(--pt-paper);
   color: var(--pt-ink);
   font-size: inherit;
-  font-weight: 370;
+  font-weight: 400;
   white-space: normal;
 }
 
@@ -1470,7 +1737,7 @@
 .pt-doc .pt-note-body .toastui-editor-contents th {
   background: var(--pt-accent);
   color: var(--pt-on-accent);
-  font-weight: 460;
+  font-weight: 500;
 }
 
 /* Each heading overlaps the next by a pixel, as the items table's: painted cell by cell, the
@@ -2397,7 +2664,7 @@ body[class~="isDibella"]
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) :is(.pt-item-row, .pt-name-row) > .pt-col-serial {
     grid-column: 1;
-    font-weight: 540;
+    font-weight: 600;
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) :is(.pt-item-row, .pt-name-row) > :is(.pt-col-name, .pt-col-serial + td) {
@@ -2422,7 +2689,7 @@ body[class~="isDibella"]
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) :is(.pt-item-row, .pt-total-row) > td[data-label]:last-child {
-    font-weight: 540;
+    font-weight: 600;
   }
 
   /* The name on a line of its own above the figures (Item Name Full Width), the
@@ -2439,7 +2706,7 @@ body[class~="isDibella"]
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) .pt-group-row {
-    font-weight: 540;
+    font-weight: 600;
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) .pt-total-row {
@@ -2447,7 +2714,7 @@ body[class~="isDibella"]
   }
 
   .pt-doc .pt-items:is(.is-cards, .is-grid) .pt-total-row > .pt-col-name {
-    font-weight: 540;
+    font-weight: 600;
   }
 
   /* is-grid: one grid for the whole table, every row on its columns (subgrid): the serial,
@@ -2619,7 +2886,7 @@ body[class~="isDibella"]
     border-top: 1px solid color-mix(in srgb, var(--pt-on-accent) 35%, var(--pt-accent));
     background: var(--pt-accent);
     color: var(--pt-on-accent);
-    font-weight: 460;
+    font-weight: 500;
     white-space: normal;
   }
 
@@ -2629,7 +2896,7 @@ body[class~="isDibella"]
 
   /* The footer's Total across the box, in the totals' fill. */
   .pt-doc .pt-widget-table.is-stacked .ceres-table > tfoot > tr > td:not([data-label], .ceres-table-words) {
-    font-weight: 540;
+    font-weight: 600;
   }
 
   /* A payment's amount in the business's currency, under the amount. */

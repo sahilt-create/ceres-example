@@ -97,6 +97,44 @@ describe("Professional Template — the stretch's pages", () => {
     expect(room(units, 0, 1000)).toBe(76);
   });
 
+  it("sends the totals on when they fit under the table by a hair, the table running down", () => {
+    // The totals fit by 10 px: Chrome lays them out a few px off and moved them on, the table
+    // ending half way down with nothing under it (user, 2026-12-22). Taken as moving on.
+    const units = [
+      { top: 0, bottom: 700 },
+      { top: 700, bottom: 990 },
+    ];
+    expect(room(units, 0, 1000)).toBe(276);
+    // With room to spare they stay, and the space goes under them.
+    expect(
+      room(
+        [
+          { top: 0, bottom: 600 },
+          { top: 600, bottom: 900 },
+        ],
+        0,
+        1000
+      )
+    ).toBe(100);
+  });
+
+  it("fills the space under each page's last item row where the next item moves on whole", () => {
+    const table = document.createElement("table");
+    const body = table.createTBody();
+    const rows = [0, 1, 2, 3].map(() => body.insertRow());
+    // Four 300 px items: the fourth moves to page 2, leaving 100 px under the third.
+    const units: FlowUnit[] = rows.map((row, i) => ({
+      top: i * 300,
+      bottom: (i + 1) * 300,
+      last: row,
+    }));
+    const gaps: { unit: number; room: { c: number; k: number } }[] = [];
+    flowFiller(units, 3, { ...LAYOUT, page: 1000 }, false, gaps);
+    expect(
+      gaps.map((gap) => [gap.unit, gap.room.c + gap.room.k * 1000])
+    ).toEqual([[2, 100]]);
+  });
+
   // The party, shipping and transport cards break between their lines in print.
   it("places a row of cards cut between its lines", () => {
     const card = (bottom: number) => ({
