@@ -250,11 +250,13 @@
                         </td>
                       </tr>
                       {{#if originalImages.length}}
-                        <tr class="pt-image-row pt-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="pt-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{!-- One row per original image: a row taller than a page was cut through a picture
+                              at the page break (user, 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="pt-image-row pt-group-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{../colspan}}"><img class="pt-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{else}}
                       {{#if nameRow}}
@@ -312,11 +314,11 @@
                       {{/if}}
                       {{#if imageRow}}
                         {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="pt-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="pt-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{#each originalImages}}
+                        <tr class="pt-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}"><img class="pt-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
