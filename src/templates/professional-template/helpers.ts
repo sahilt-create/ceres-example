@@ -4019,6 +4019,11 @@ export const mapPrint = (state: UnknownRecord) => {
     browserPrintBase: compactDecimal(printableBase(sideMarginCm)),
     // The side margins in cm, for a browser's own print (applyBrowserPrintPage).
     sideMargin: compactDecimal(sideMarginCm),
+    // The setting as stored ("" when unset), for the service's own margins (placeStampRoom).
+    marginSetting:
+      Number.isFinite(marginSetting) && marginSetting >= 0
+        ? compactDecimal(marginSetting)
+        : "",
     // The paper's width in px, as printed (placeStampRoom).
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
     /*
@@ -6271,13 +6276,20 @@ const runPrintLayoutIfPrinting = (): void => {
 
 /*
  * The PDF service stamps an every-page letterhead and footer image across the paper's whole
- * width, but keeps the page's margins for them as on an A4 portrait page: on a wider page
- * (landscape, A3) the stamp came out taller than its margin and covered the content (real PDF
- * 2026-11-02, A4 landscape, a 1000 × 200 letterhead: 169 pt stamped in a 135 pt margin). The
- * difference is kept free at the top and foot of every page (a row in the page frame's header
- * and footer, styles.css .pt-stamp-room); none on A4 portrait or narrower.
+ * width, but keeps a page margin for it only as tall as the image is at the A4 portrait width
+ * less both side margins, and Chrome draws that margin under the html zoom (the text scale). So
+ * the stamp always came out taller than its margin and covered the top of every page: on a
+ * wider page (real PDF 2026-11-02, A4 landscape: 169 pt stamped in a 135 pt margin), a tall
+ * letterhead on A4 portrait (user, 2026-12-22, a letterhead over the item table's heading), and
+ * more at text scale 0.8. The difference, and 4 px, is kept free at the top and foot of every
+ * page (a row in the page frame's header and footer, styles.css .pt-stamp-room), as the
+ * Letterhead template does (real PDF of quotation LTG3443: margin 110 pt, stamp 119 pt).
  */
 const A4_PORTRAIT_WIDTH = (210 / 25.4) * 96;
+// The service's side margin: xMargins steps of 30 px of the paper at either side, Narrow (0.5)
+// when unset.
+const SERVICE_MARGIN_STEP_PX = 30;
+const STAMP_SLACK = 4;
 
 export const placeStampRoom = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".pt-doc");
@@ -6287,8 +6299,13 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     printZoom() *
     (parseFloat(getComputedStyle(doc).getPropertyValue("--pt-print-scale")) ||
       1);
+  const marginZoom = printZoom();
+  const setting = parseFloat(doc.dataset.ptMarginSetting ?? "");
+  const side =
+    (Number.isFinite(setting) && setting >= 0 ? setting : 0.5) *
+    SERVICE_MARGIN_STEP_PX;
   const room = (img: HTMLImageElement | null): number => {
-    if (!img || !(paper > A4_PORTRAIT_WIDTH)) return 0;
+    if (!img || !(paper > 0)) return 0;
     if (!img.complete || !img.naturalWidth) {
       img.addEventListener(
         "load",
@@ -6300,11 +6317,11 @@ export const placeStampRoom = (root: ParentNode = document): void => {
       );
       return 0;
     }
-    return (
-      ((paper - A4_PORTRAIT_WIDTH) * img.naturalHeight) /
-      img.naturalWidth /
-      zoom
-    );
+    const aspect = img.naturalHeight / img.naturalWidth;
+    const stamp = paper * aspect;
+    const margin =
+      Math.max(0, A4_PORTRAIT_WIDTH - 2 * side) * aspect * marginZoom;
+    return stamp > margin ? (stamp - margin + STAMP_SLACK) / zoom : 0;
   };
   const top = room(
     doc.querySelector<HTMLImageElement>(
