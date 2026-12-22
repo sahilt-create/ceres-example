@@ -264,6 +264,26 @@ describe("Professional Template — render", () => {
 
   // User (2026-12-22): the "electronically generated" line is the PDF service's alone; the
   // template's own copy printed it twice.
+  it("prints in static fonts only, never Google's variable Inter (Type 3 glyphs in a PDF)", () => {
+    const styles = fs.readFileSync(
+      path.join(__dirname, "../src/templates/professional-template/styles.css"),
+      "utf8"
+    );
+    expect(styles).not.toMatch(/fonts\.googleapis\.com/);
+    expect(styles).not.toMatch(/font-optical-sizing/);
+    const faces = styles.match(/@font-face \{[^}]*\}/g) || [];
+    expect(faces.length).toBeGreaterThan(0);
+    faces.forEach((face) => {
+      expect(face).toMatch(/font-family: "Ceres Inter";/);
+      expect(face).toMatch(
+        /src: url\("https:\/\/fonts\.gstatic\.com\/[^"]+\.woff"\)/
+      );
+    });
+    (styles.match(/font-weight: *\d+/g) || []).forEach((weight) => {
+      expect(Number(weight.replace(/\D/g, "")) % 100).toBe(0);
+    });
+  });
+
   it("never prints its own electronically generated line", () => {
     const html = render((invoice) => {
       // eslint-disable-next-line no-param-reassign
@@ -1214,7 +1234,7 @@ describe("Professional Template — files and CSS", () => {
       ""
     );
     expect(withoutRtl).not.toMatch(/text-align: (?:left|right)/);
-    expect(source).toMatch(/var\(--pt-script-font, "Inter"\)/);
+    expect(source).toMatch(/var\(--pt-script-font, "Ceres Inter"\)/);
   });
 
   it("uses the design's colour tokens (text colours as refrens.com, 2026-10-24)", () => {
@@ -2144,20 +2164,20 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
   // Weights and colours as refrens.com prints this layout (user request, 2026-10-24).
   it("prints the details bold with 50 % black labels, and the fields with bold labels", () => {
     expect(css()).toMatch(
-      /\.pt-meta-label \{[^}]*color: var\(--pt-muted\);[^}]*font-weight: 540;/
+      /\.pt-meta-label \{[^}]*color: var\(--pt-muted\);[^}]*font-weight: 600;/
     );
     expect(css()).toMatch(
-      /\.pt-meta-value \{[^}]*color: var\(--pt-ink\);[^}]*font-weight: 540;/
+      /\.pt-meta-value \{[^}]*color: var\(--pt-ink\);[^}]*font-weight: 600;/
     );
     ["field", "kv"].forEach((kind) => {
       expect(css()).toMatch(
         new RegExp(
-          `\\.pt-${kind}-label \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 540;`
+          `\\.pt-${kind}-label \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 600;`
         )
       );
       expect(css()).toMatch(
         new RegExp(
-          `\\.pt-${kind}-value \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 370;`
+          `\\.pt-${kind}-value \\{[^}]*color: var\\(--pt-ink\\);[^}]*font-weight: 400;`
         )
       );
     });
@@ -2166,25 +2186,25 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
   it("weighs the title, names, totals, words and headings as refrens.com", () => {
     const rule = (selector: string) =>
       css().match(new RegExp(`${selector} \\{([^}]*)\\}`))?.[1] ?? "";
-    expect(rule("\\.pt-title")).toMatch(/font-weight: 370;/);
-    expect(rule("\\.pt-party-name")).toMatch(/font-weight: 540;/);
-    expect(rule("\\.pt-party-address")).toMatch(/font-weight: 370;/);
-    expect(rule("\\.pt-item-name")).toMatch(/font-weight: 460;/);
+    expect(rule("\\.pt-title")).toMatch(/font-weight: 400;/);
+    expect(rule("\\.pt-party-name")).toMatch(/font-weight: 600;/);
+    expect(rule("\\.pt-party-address")).toMatch(/font-weight: 400;/);
+    expect(rule("\\.pt-item-name")).toMatch(/font-weight: 500;/);
     expect(rule("\\.pt-item-codes")).toMatch(/color: var\(--pt-code\);/);
-    expect(rule("\\.pt-items > thead > tr > th")).toMatch(/font-weight: 460;/);
+    expect(rule("\\.pt-items > thead > tr > th")).toMatch(/font-weight: 500;/);
     expect(rule("\\.pt-widget-table \\.ceres-table thead th")).toMatch(
-      /font-weight: 460;/
+      /font-weight: 500;/
     );
-    expect(rule("\\.pt-doc \\.pt-words")).toMatch(/font-weight: 540;/);
-    expect(rule("\\.pt-upi-id")).toMatch(/font-weight: 370;/);
+    expect(rule("\\.pt-doc \\.pt-words")).toMatch(/font-weight: 600;/);
+    expect(rule("\\.pt-upi-id")).toMatch(/font-weight: 400;/);
     expect(
       rule("\\.pt-totals-table \\.pt-totals \\.ceres-subtotal-value")
-    ).toMatch(/font-weight: 370;/);
+    ).toMatch(/font-weight: 400;/);
     expect(
       rule(
         "\\.pt-totals-table \\.pt-totals \\.pt-grand-row > \\.ceres-subtotal-label"
       )
-    ).toMatch(/font-weight: 370;/);
+    ).toMatch(/font-weight: 400;/);
     // Every card heading 16 px medium: Terms, Notes, Additional Information and Attachments
     // take the shared heading rule (user request, 2026-10-24).
     expect(css()).not.toMatch(
@@ -2193,15 +2213,17 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
     expect(css()).not.toMatch(
       /\[data-section="additional"\] > \.pt-card-title \{/
     );
-    expect(css()).toMatch(/\.pt-card-title \{[^}]*font-weight: 460;/);
+    expect(css()).toMatch(/\.pt-card-title \{[^}]*font-weight: 500;/);
     expect(css()).toMatch(
-      /\.pt-upi-caption \{[^}]*font-size: calc\(var\(--pt-font-size-heading\)[^}]*font-weight: 460;/
+      /\.pt-upi-caption \{[^}]*font-size: calc\(var\(--pt-font-size-heading\)[^}]*font-weight: 500;/
     );
     expect(css()).toMatch(
-      /\.pt-card\.pt-widget-table > \.pt-card-title \{\s*color: var\(--pt-caption\);[^}]*font-weight: 460;[^}]*text-transform: uppercase;/
+      /\.pt-card\.pt-widget-table > \.pt-card-title \{\s*color: var\(--pt-caption\);[^}]*font-weight: 500;[^}]*text-transform: uppercase;/
     );
     // No weight above 600 (user request, 2026-10-24).
-    expect(css()).not.toMatch(/font-weight: (?:700|800|900|bold)/);
+    expect(css().replace(/@font-face \{[^}]*\}/g, "")).not.toMatch(
+      /font-weight: (?:700|800|900|bold)/
+    );
     expect(css()).toMatch(
       /\.pt-doc :is\(strong, b\),\n\.pt-doc \.toastui-editor-contents :is\(strong, b\) \{\s*font-weight: 600;/
     );

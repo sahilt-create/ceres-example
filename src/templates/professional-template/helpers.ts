@@ -5418,6 +5418,8 @@ export interface FlowUnit {
   first?: boolean;
   // After the frame (a last-page footer): runs to the page's foot.
   tail?: boolean;
+  // A row of the item table: its last row, where a page's space under it is filled (flowGaps).
+  last?: Element;
   // Images sized by the page's height (70vh, styles.css), as measured and uncapped.
   images?: FlowImage[];
   // Cards side by side (or one) that break between their lines (styles.css pt-split-frame).
@@ -5506,19 +5508,26 @@ const flowAt = (length: FlowLength, page: number): number =>
 // Kept back from the page's foot where the table ends a page the content after it does not
 // share (flowFiller), on top of the stretch's own slack.
 const NEXT_PAGE_KEEP = 24;
+// Room under what follows the table on its page below which it is taken to move on (flowFiller).
+const NEAR_FIT = 24;
 
 export const flowFiller = (
   units: FlowUnit[],
   anchor: number,
   layout: FlowLayout,
   // Only where the whole document is one page (the preview).
-  lastPageOnly = false
+  lastPageOnly = false,
+  // Filled with the space each page of the item table leaves under its last row, where the
+  // next line item moves on whole: that row's unit and the room (flowGaps).
+  gaps: { unit: number; room: FlowLength }[] = []
 ): FlowLength | undefined => {
   const { page, head, foot, start } = layout;
   let index = 0;
   let shift: FlowLength = { c: start, k: 0 };
   const placed: { page: number; bottom: FlowLength; end: FlowLength }[] = [];
   let unsure = false;
+  // A unit cut where the page ends (not moved whole): the cut's place is a guess from here on.
+  let cutUnsure = false;
   const pageStart = (at: number, unit: FlowUnit): FlowLength =>
     at === 0
       ? { c: start, k: 0 }
@@ -5555,6 +5564,22 @@ export const flowFiller = (
         shift = { c: head + rest - unit.bottom, k: index };
       } else if (!unit.fluid && !firstOnPage) {
         // Moves whole to the next page, its spacing above it dropped.
+        const before = units[at - 1];
+        const prev = placed[at - 1];
+        if (
+          !cutUnsure &&
+          unit.last &&
+          before?.last &&
+          prev?.page === index &&
+          unit.last.parentElement?.closest("table") ===
+            before.last.parentElement?.closest("table")
+        ) {
+          const end = regionEnd(index, before);
+          gaps.push({
+            unit: at - 1,
+            room: { c: end.c - prev.bottom.c, k: end.k - prev.bottom.k },
+          });
+        }
         index += 1;
         const next = pageStart(index, unit);
         const was = top();
@@ -5564,6 +5589,7 @@ export const flowFiller = (
         // repeated), a line or two later for text (the line across the break, orphans).
         const cut = regionEnd(index, unit);
         if (at <= anchor) unsure = true;
+        cutUnsure = true;
         index += 1;
         const next = {
           c: head + (unit.head || 0) + (unit.fluid ? 2 * (unit.line || 0) : 0),
@@ -5600,6 +5626,25 @@ export const flowFiller = (
     .reduce((least, next) =>
       flowAt(next, page) < flowAt(least, page) ? next : least
     );
+  /*
+   * The block right under the table fits on its page by a hair: Chrome lays out a few px apart from the
+   * measure, and where it moved the totals on after all the table ended half way down the page,
+   * nothing under it (user, 2026-12-22, QQ002). Sent on to the next page deliberately, the
+   * table running down this one.
+   */
+  const next = units[anchor + 1];
+  if (
+    !lastPageOnly &&
+    next &&
+    !next.fluid &&
+    !next.tail &&
+    placed[anchor + 1]?.page === at.page &&
+    flowAt(room(placed[anchor + 1]), page) < NEAR_FIT
+  ) {
+    const kept = room(at);
+    const rest = { c: kept.c - NEXT_PAGE_KEEP, k: kept.k };
+    return flowAt(rest, page) > 0 ? rest : undefined;
+  }
   return flowAt(best, page) > 0 ? best : undefined;
 };
 
@@ -5639,6 +5684,7 @@ const flowUnits = (
     /* eslint-disable no-param-reassign */
     into.bottom = Math.max(into.bottom, unit.bottom);
     into.fluid = Boolean(into.fluid && unit.fluid);
+    if (unit.last) into.last = unit.last;
     if (images.length) into.images = [...(into.images || []), ...images];
     /* eslint-enable no-param-reassign */
   };
@@ -5685,6 +5731,7 @@ const flowUnits = (
             head,
             close,
             first,
+            last: el.classList.contains("pt-items") ? row : undefined,
           },
           join || (first && joinPrevious),
           [row]
@@ -5966,12 +6013,61 @@ export const stretchPrintRules = (
     );
     open = undefined;
   };
+  // The space under each page's last item row (flowGaps), one range of heights at a time.
+  const gapOpen = new Map<
+    number,
+    { from: number; to: number; room: FlowLength }
+  >();
+  const closeGap = (unit: number) => {
+    const span = gapOpen.get(unit);
+    if (!span) return;
+    const { from, to, room } = span;
+    const c = Math.floor(room.c - slack);
+    const row = `.pt-doc.is-stretch .pt-items .pt-gap[data-pt-gap="${unit}"]`;
+    rules.push(
+      `@media print and (min-height: ${from}px) and (max-height: ${
+        to + 0.999
+      }px)${widthQuery} { ${row} { display: table-row; } ${row} > td { height: max(0px, calc(${compactDecimal(
+        room.k
+      )} * 100vh / ${compactDecimal(zoom)} ${c < 0 ? "-" : "+"} ${Math.abs(
+        c
+      )}px)); } .pt-doc.is-stretch .pt-items > tbody > tr:has(+ .pt-gap[data-pt-gap="${unit}"]) > td { border-bottom: 0; } .pt-doc.is-stretch .pt-items-scroll { border-bottom-color: transparent; } }`
+    );
+    gapOpen.delete(unit);
+  };
   for (let height = PAGE_HEIGHTS[0]; height <= PAGE_HEIGHTS[1]; height += 1) {
     const page = height / zoom;
-    const room = flowFiller(flowAtHeight(units, height), anchor, {
-      ...layout,
-      page,
+    const gaps: { unit: number; room: FlowLength }[] = [];
+    const room = flowFiller(
+      flowAtHeight(units, height),
+      anchor,
+      {
+        ...layout,
+        page,
+      },
+      false,
+      gaps
+    );
+    const seen = new Set<number>();
+    gaps.forEach((gap) => {
+      if (gap.unit >= anchor) return;
+      seen.add(gap.unit);
+      const span = gapOpen.get(gap.unit);
+      if (
+        span &&
+        span.room.k === gap.room.k &&
+        Math.abs(span.room.c - gap.room.c) < 0.5
+      ) {
+        span.to = height;
+        return;
+      }
+      closeGap(gap.unit);
+      if (flowAt(gap.room, page) > slack)
+        gapOpen.set(gap.unit, { from: height, to: height, room: gap.room });
     });
+    Array.from(gapOpen.keys())
+      .filter((unit) => !seen.has(unit))
+      .forEach(closeGap);
     const same =
       open &&
       room &&
@@ -5986,7 +6082,41 @@ export const stretchPrintRules = (
     }
   }
   close();
+  Array.from(gapOpen.keys()).forEach(closeGap);
   return rules.join("\n");
+};
+
+/*
+ * A page of the item table that a whole line item leaves for the next ends with space under its
+ * last row: an empty row there (shown and sized by stretchPrintRules) carries that row's colour
+ * and the table's sides down to the page's foot, the page's corners under it (user,
+ * 2026-12-22: the space under a tinted item came out white, a stray rule at the page foot).
+ * One hidden row after every item row's unit but the last item's (that one has the filler).
+ */
+const GAP_ROW_CLASS = "pt-gap";
+
+const clearGapRows = (doc: HTMLElement): void => {
+  doc
+    .querySelectorAll(`.pt-items .${GAP_ROW_CLASS}`)
+    .forEach((row) => row.remove());
+};
+
+const placeGapRows = (
+  doc: HTMLElement,
+  filler: HTMLElement,
+  units: FlowUnit[],
+  anchor: number
+): void => {
+  units.forEach((unit, index) => {
+    const last = unit.last as HTMLTableRowElement | undefined;
+    if (index >= anchor || !last || !units[index + 1]?.last) return;
+    const gap = filler.cloneNode(true) as HTMLElement;
+    gap.className = GAP_ROW_CLASS;
+    if (last.classList.contains("is-stripe")) gap.classList.add("is-stripe");
+    gap.dataset.ptGap = String(index);
+    gap.removeAttribute("style");
+    last.after(gap);
+  });
 };
 
 /* The print size (zoomSize): the renderer's `@media print { html { zoom } }`, or the template's. */
@@ -6023,6 +6153,7 @@ export const stretchItemTable = (root: ParentNode = document): void => {
   if (printing && keepPreparedStretch()) return;
   filler.style.removeProperty("--pt-filler-height");
   doc.classList.remove("is-filled");
+  clearGapRows(doc);
   const wrap = doc.querySelector<HTMLElement>(".pt-items-scroll");
   const table = doc.querySelector<HTMLTableElement>(".pt-items");
   wrap?.style.removeProperty("--pt-column-rules");
@@ -6034,6 +6165,7 @@ export const stretchItemTable = (root: ParentNode = document): void => {
   if (!doc.classList.contains("is-stretch")) return;
   // Measured without the filler (is-filled off), then shown with the rules' height.
   const flow = measureFlow(doc, filler, true);
+  if (flow) placeGapRows(doc, filler, flow.units, flow.anchor);
   doc.classList.add("is-filled");
   remarkJointCorners(doc);
   const rules = wrap && table ? columnRules(wrap, table) : undefined;
@@ -6354,6 +6486,32 @@ export const placeStampRoom = (root: ParentNode = document): void => {
   );
 };
 
+/*
+ * A business's chosen "Inter" (template.bodyFont / titleFont): the renderer sets --subtitle-font
+ * / --title-font to it and loads it from Google Fonts, as the variable font, which Chrome's PDF
+ * writes as Type 3 glyphs, heavier and blurred (user, 2026-12-22). The document takes the
+ * template's static faces instead ("Ceres Inter", styles.css); any other font stays as chosen.
+ */
+const STATIC_INTER = "'Ceres Inter', sans-serif";
+
+export const staticInter = (): void => {
+  if (typeof document === "undefined") return;
+  const doc = document.querySelector<HTMLElement>(".pt-doc");
+  if (!doc) return;
+  const host = getComputedStyle(doc.parentElement || document.documentElement);
+  ["--subtitle-font", "--title-font"].forEach((name) => {
+    const first = (host.getPropertyValue(name) || "")
+      .split(",")[0]
+      .trim()
+      .replace(/^['"]|['"]$/g, "");
+    if (first.toLowerCase() === "inter") {
+      doc.style.setProperty(name, STATIC_INTER);
+    } else if (doc.style.getPropertyValue(name) === STATIC_INTER) {
+      doc.style.removeProperty(name);
+    }
+  });
+};
+
 const requestedScriptFonts = new Set<string>();
 export const loadScriptFonts = (): void => {
   if (typeof document === "undefined" || !document.fonts?.load) return;
@@ -6432,6 +6590,7 @@ export const registerProfessionalWords = (): void => {
       prepareReadableStylesheet();
       applyBrowserPrintPage();
       loadScriptFonts();
+      staticInter();
       syncPrintWidths();
       respellTaxWords();
       evenSummaryColumns();
