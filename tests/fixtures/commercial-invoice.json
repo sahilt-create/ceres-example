@@ -1,0 +1,201 @@
+{
+  "copy": "",
+  "invoice": {
+    "_id": "fixture-commercial-invoice",
+    "billType": "INVOICE",
+    "invoiceType": "INVOICE",
+    "ownerOffset": "+05:30",
+    "subUnitLength": 2,
+    "advanceOptions": {
+      "hsnView": "SPLIT",
+      "unitColumn": "SEPARATE",
+      "showHsnSummary": false,
+      "taxSummaryView": "DEFAULT",
+      "hideGroupSubTotal": true
+    },
+    "owner": {
+      "_id": "fixture-owner",
+      "country": "SG",
+      "currency": "SGD",
+      "locale": "en-SG",
+      "configuration": {
+        "experimental": {
+          "hideCurrencyCode": true
+        }
+      }
+    },
+    "paymentOptions": {
+      "accountTransfer": true,
+      "upi": false
+    },
+    "status": "UNPAID",
+    "invoiceTitle": "COMMERCIAL INVOICE",
+    "invoiceNumber": "EXP/26-27/014",
+    "invoiceDate": "2026-10-12T00:00:00.000Z",
+    "currency": "EUR",
+    "locale": "en-SG",
+    "taxType": "NONE",
+    "taxName": "",
+    "billedBy": {
+      "name": "Northwind Exports Pte. Ltd.",
+      "building": "#12-04 Harbour Tower",
+      "street": "8 Marina Road",
+      "city": "Singapore",
+      "country": "SG",
+      "pincode": "018989"
+    },
+    "billedTo": {
+      "name": "Sample Buyer SARL",
+      "building": "14 Rue Exemple",
+      "city": "Dakar",
+      "country": "SN"
+    },
+    "shippedTo": {
+      "name": "TO ORDER"
+    },
+    "transportDetails": {
+      "transportMode": "Ship",
+      "challanNumber": "PART BL/EX-01, BL/EX-02",
+      "challanDate": "2026-09-17T00:00:00.000Z",
+      "vehicleNumber": "MV EXAMPLE STAR"
+    },
+    "customHeaders": [
+      {
+        "label": "Exporter's Ref",
+        "value": "9900112233"
+      },
+      {
+        "label": "Contract No. & Date",
+        "value": "26-27/BUYER/P001 DATED 17.06.2026"
+      },
+      {
+        "label": "Notify Party",
+        "value": "Sample Bank\nDakar Branch"
+      },
+      {
+        "label": "Country of Origin",
+        "value": "INDIA"
+      },
+      {
+        "label": "Country of Final Destination",
+        "value": "SENEGAL"
+      },
+      {
+        "label": "Port of Loading",
+        "value": "KAKINADA, INDIA"
+      },
+      {
+        "label": "PORT OF DISCHARGE:",
+        "value": "DAKAR, SENEGAL"
+      },
+      {
+        "label": "Final Destination",
+        "value": "SENEGAL"
+      },
+      {
+        "label": "Terms of Delivery",
+        "value": "CIF DAKAR, SENEGAL"
+      },
+      {
+        "label": "Terms of Payment",
+        "value": "AVALIZED DRAFT BY ACCEPTABLE BANK"
+      },
+      {
+        "label": "Lot Code",
+        "value": "LOT-7"
+      }
+    ],
+    "columns": [
+      {
+        "key": "marks",
+        "label": "Marks & Nos.",
+        "dataType": "text"
+      },
+      {
+        "key": "name",
+        "label": "Description of Goods",
+        "dataType": "text"
+      },
+      {
+        "key": "packages",
+        "label": "No. & Kind of Pkgs.",
+        "dataType": "text"
+      },
+      {
+        "key": "hsn",
+        "label": "HSN/SAC",
+        "dataType": "text"
+      },
+      {
+        "key": "quantity",
+        "label": "Quantity",
+        "dataType": "number"
+      },
+      {
+        "key": "w8net",
+        "label": "Each Bag Net Weight",
+        "dataType": "text"
+      },
+      {
+        "key": "w9gross",
+        "label": "Each Bag Gross Weight",
+        "dataType": "text"
+      },
+      {
+        "key": "rate",
+        "label": "Rate",
+        "dataType": "number"
+      },
+      {
+        "key": "amount",
+        "label": "Amount",
+        "dataType": "number"
+      }
+    ],
+    "items": [
+      {
+        "_id": "i1",
+        "name": "PARBOILED RICE 5% BROKEN",
+        "description": "In new 50 kg net PP bags.\n\n3% empty spare bags loaded free of charge.",
+        "hsn": "10063019",
+        "quantity": 1000,
+        "unit": "MT",
+        "rate": 380,
+        "amount": 380000,
+        "marks": "BRAND Y",
+        "packages": "20,000",
+        "custom": {
+          "w8net": "50",
+          "w9gross": "50.16"
+        }
+      },
+      {
+        "_id": "i2",
+        "name": "PARBOILED RICE 5% BROKEN",
+        "description": "In new 25 kg net PP bags.",
+        "hsn": "10063019",
+        "quantity": 500,
+        "unit": "MT",
+        "rate": 385,
+        "amount": 192500,
+        "marks": "BRAND X",
+        "packages": "20,000",
+        "custom": {
+          "w8net": "25",
+          "w9gross": "25.1"
+        }
+      }
+    ],
+    "subTotal": 572500,
+    "finalTotal": {
+      "total": 572500,
+      "amount": 572500,
+      "subTotal": 572500
+    },
+    "customLabels": {
+      "totalInWordsValue": "Euro Five Hundred And Seventy-Two Thousand Five Hundred Only"
+    },
+    "notes": "We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.",
+    "signature": "https://example.com/signature.png"
+  }
+}
