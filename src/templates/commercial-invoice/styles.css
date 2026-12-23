@@ -3345,7 +3345,10 @@ body[class~="isDibella"]
     display: block;
     margin-top: -1px;
     border: var(--ci-rule);
-    box-decoration-break: clone;
+
+    /* Chrome 122 (Refrens' PDF service) knows only the prefixed property; unprefixed from 130. */
+    /* stylelint-disable-next-line property-no-vendor-prefix -- no unprefixed support in Chrome 122 */
+    -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
