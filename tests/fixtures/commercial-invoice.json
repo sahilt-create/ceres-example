@@ -132,6 +132,16 @@
         "dataType": "number"
       },
       {
+        "key": "w8net",
+        "label": "Each Bag Net Weight",
+        "dataType": "text"
+      },
+      {
+        "key": "w9gross",
+        "label": "Each Bag Gross Weight",
+        "dataType": "text"
+      },
+      {
         "key": "rate",
         "label": "Rate",
         "dataType": "number"
@@ -154,24 +164,10 @@
         "amount": 380000,
         "marks": "BRAND Y",
         "packages": "20,000",
-        "customFields": [
-          {
-            "label": "Each Bag Net Weight",
-            "value": "50",
-            "dataType": "string",
-            "params": {
-              "showInInvoice": true
-            }
-          },
-          {
-            "label": "Each Bag Gross Weight",
-            "value": "50.16",
-            "dataType": "string",
-            "params": {
-              "showInInvoice": true
-            }
-          }
-        ]
+        "custom": {
+          "w8net": "50",
+          "w9gross": "50.16"
+        }
       },
       {
         "_id": "i2",
@@ -184,24 +180,10 @@
         "amount": 192500,
         "marks": "BRAND X",
         "packages": "20,000",
-        "customFields": [
-          {
-            "label": "Each Bag Net Weight",
-            "value": "25",
-            "dataType": "string",
-            "params": {
-              "showInInvoice": true
-            }
-          },
-          {
-            "label": "Each Bag Gross Weight",
-            "value": "25.1",
-            "dataType": "string",
-            "params": {
-              "showInInvoice": true
-            }
-          }
-        ]
+        "custom": {
+          "w8net": "25",
+          "w9gross": "25.1"
+        }
       }
     ],
     "subTotal": 572500,

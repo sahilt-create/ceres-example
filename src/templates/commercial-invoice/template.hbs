@@ -8,15 +8,17 @@
 
   Order: title, the export grid (Exporter | document boxes; Consignee | Bill of Lading; Notify
   Party | Buyer, countries; Vessel and ports | Terms of Delivery and Payment), Shipped From |
-  other transport lines, E-Invoice | E-Way Bill, items (own columns first, HS code and bag
-  weights in the item), totals ("Payment in <currency>"), amount in words, Terms | Bank and
-  UPI, attachments, summaries, Additional Information, Declaration (notes) | signature, the
+  other transport lines, E-Invoice | E-Way Bill, items (the first two own columns before the
+  description; every heading, value and figure as Refrens sends it; the weight columns'
+  values inside the line item under the description),
+  totals and amount in words with Refrens' labels, Terms | Bank and UPI, attachments,
+  summaries, Additional Information, Additional Notes (the declaration) | signature, the
   enquiry line.
   data-testid / data-section / data-col are test hooks; data-ceres-* are the host's live
   update targets.
 --}}
 {{#with (ciView @root) as |view|}}
-<div class="ci-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-ci-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-ci-side-margin="{{view.print.sideMargin}}" data-ci-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--ci-text-scale: {{view.print.textScale}}; --ci-print-scale: {{view.print.printScale}}; --ci-print-width: {{view.print.printWidth}}px; --ci-browser-print-width: {{view.print.browserPrintWidth}}px; --ci-print-base: {{view.print.printBase}}px; --ci-browser-print-height: {{view.print.browserPrintHeight}}px; --ci-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --ci-theme: {{view.theme.accent}}; --ci-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --ci-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --ci-script-font: {{{view.script.font}}};{{/if}}">
+<div class="ci-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-ci-currency="{{@root.invoice.currency}}" data-ci-digits="{{view.print.moneyDigits}}" data-testid="invoice-root" data-ci-side-margin="{{view.print.sideMargin}}" data-ci-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--ci-text-scale: {{view.print.textScale}}; --ci-print-scale: {{view.print.printScale}}; --ci-print-width: {{view.print.printWidth}}px; --ci-browser-print-width: {{view.print.browserPrintWidth}}px; --ci-print-base: {{view.print.printBase}}px; --ci-browser-print-height: {{view.print.browserPrintHeight}}px; --ci-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --ci-theme: {{view.theme.accent}}; --ci-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --ci-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --ci-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="ci-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -136,17 +138,17 @@
                 </div>
               </div>
               <div class="ci-xcell ci-xstack">
-                <div class="ci-xsplit{{#unless ex.exporterRef}} is-single{{/unless}}">
+                <div class="ci-xsplit{{#unless ex.exporterRef.value}} is-single{{/unless}}">
                   <div class="ci-xbox" data-role="document-number">
                     <h2 class="ci-xlabel">{{ex.document.label}}</h2>
                     <p class="ci-xvalue"><span class="ci-num" data-testid="num">{{ex.document.number}}</span>{{#if ex.document.date}}<span class="ci-xsep" aria-hidden="true"> · </span><span class="ci-num" data-testid="num">{{ciDate ex.document.date @root.invoice.ownerOffset}}</span>{{/if}}</p>
                   </div>
-                  {{#if ex.exporterRef}}
-                    <div class="ci-xbox" data-role="exporter-ref"><h2 class="ci-xlabel">Exporter's Ref</h2><p class="ci-xvalue">{{ex.exporterRef}}</p></div>
+                  {{#if ex.exporterRef.value}}
+                    <div class="ci-xbox" data-role="exporter-ref"><h2 class="ci-xlabel">{{ex.exporterRef.title}}</h2><p class="ci-xvalue">{{ex.exporterRef.value}}</p></div>
                   {{/if}}
                 </div>
-                {{#if ex.customInvoice}}<div class="ci-xbox" data-role="custom-invoice"><h2 class="ci-xlabel">Custom Invoice No. &amp; Date</h2><p class="ci-xvalue">{{ex.customInvoice}}</p></div>{{/if}}
-                {{#if ex.contract}}<div class="ci-xbox" data-role="contract"><h2 class="ci-xlabel">Contract No. &amp; Date</h2><p class="ci-xvalue">{{ex.contract}}</p></div>{{/if}}
+                {{#if ex.customInvoice.value}}<div class="ci-xbox" data-role="custom-invoice"><h2 class="ci-xlabel">{{ex.customInvoice.title}}</h2><p class="ci-xvalue">{{ex.customInvoice.value}}</p></div>{{/if}}
+                {{#if ex.contract.value}}<div class="ci-xbox" data-role="contract"><h2 class="ci-xlabel">{{ex.contract.title}}</h2><p class="ci-xvalue">{{ex.contract.value}}</p></div>{{/if}}
                 {{#if ex.details.length}}
                   <div class="ci-xbox ci-meta" data-testid="section" data-section="details">
                     <div class="ci-fields">
@@ -183,7 +185,7 @@
               </div>
               <div class="ci-xcell" data-role="bill-of-lading">
                 {{#if ex.billOfLading}}
-                  <h2 class="ci-xlabel">Bill of Lading No. &amp; Date</h2>
+                  <h2 class="ci-xlabel">{{ex.billOfLading.title}}</h2>
                   <p class="ci-xvalue">{{ex.billOfLading.number}}{{#if ex.billOfLading.date}}<span class="ci-xsep" aria-hidden="true"> · </span><span class="ci-num" data-testid="num">{{ciDate ex.billOfLading.date @root.invoice.ownerOffset}}</span>{{/if}}</p>
                 {{/if}}
               </div>
@@ -193,7 +195,7 @@
             {{#if ex.hasRowC}}
             <div class="ci-box ci-xgrid ci-xrow" data-testid="section" data-section="export-c">
               <div class="ci-xcell" data-role="notify-party">
-                {{#if ex.notifyParty}}<h2 class="ci-xlabel">Notify Party</h2><p class="ci-xvalue ci-xlines">{{ex.notifyParty}}</p>{{/if}}
+                {{#if ex.notifyParty.value}}<h2 class="ci-xlabel">{{ex.notifyParty.title}}</h2><p class="ci-xvalue ci-xlines">{{ex.notifyParty.value}}</p>{{/if}}
               </div>
               <div class="ci-xcell ci-xstack">
                 <div class="ci-xbox" data-role="billed-to">
@@ -229,10 +231,9 @@
                 {{/each}}
               </div>
               <div class="ci-xcell" data-role="delivery-terms">
-                {{#if ex.terms.length}}
-                  <h2 class="ci-xlabel">{{ex.termsTitle}}</h2>
-                  {{#each ex.terms}}<p class="ci-xvalue ci-xlines">{{this}}</p>{{/each}}
-                {{/if}}
+                {{#each ex.terms}}
+                  <div class="ci-xterm"><h2 class="ci-xlabel">{{title}}</h2><p class="ci-xvalue ci-xlines">{{value}}</p></div>
+                {{/each}}
               </div>
             </div>
             {{/if}}
@@ -297,7 +298,6 @@
                     {{#each view.table.header}}
                       <th class="{{className}}" data-col="{{col}}"{{#if share}} style="width: {{share}}%"{{/if}}>
                         {{#each labelParts}}{{this}}{{#unless @last}}<wbr />{{/unless}}{{/each}}
-                        {{#if sub}}<small class="ci-th-sub">{{sub}}</small>{{/if}}
                       </th>
                     {{/each}}
                   </tr>
@@ -343,7 +343,7 @@
                                   {{#unless ../detailRow}}
                                     <div data-ceres-description-content>
                                       {{#if ../description}}<div class="ci-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData ../description) }}</div>{{/if}}
-                                      {{#if ../hsCode}}<p class="ci-hs-line"><span class="ci-hs-label">HS Code :</span> <span class="ci-num" data-testid="num">{{../hsCode}}</span></p>{{/if}}
+                                      {{#if ../weights.length}}<div class="ci-item-weights" data-testid="item-weights">{{#each ../weights}}<p class="ci-item-weight"><span class="ci-item-weight-label">{{label}}</span><span class="ci-num" data-testid="num">{{value}}</span></p>{{/each}}</div>{{/if}}
                                       {{#if ../images.length}}{{> CeresImageGallery (prepareImageGallery ../images variant="thumbnail" alt=../name) }}{{/if}}
                                     </div>
                                   {{/unless}}
@@ -351,7 +351,7 @@
                               {{/if}}
                             </td>
                           {{else}}
-                            <td class="{{className}}" data-col="{{col}}" data-label="{{label}}">{{#if caption}}<span class="ci-cell-caption">{{caption}}</span>{{/if}}{{#if isNum}}<span class="ci-num" data-testid="num">{{value}}</span>{{else}}{{value}}{{/if}}{{#if extra}}<span class="ci-cell-extra"><span class="ci-cell-extra-label">{{extra.label}}</span><span class="ci-num" data-testid="num">{{extra.value}}</span></span>{{/if}}</td>
+                            <td class="{{className}}" data-col="{{col}}" data-label="{{label}}">{{#if isNum}}<span class="ci-num" data-testid="num">{{value}}</span>{{else if captions}}{{#each captions}}{{#if @index}}<br />{{/if}}{{#if caption}}<span class="ci-col-caption" data-testid="col-caption">{{caption}}</span>{{/if}}{{rest}}{{/each}}{{else}}{{value}}{{/if}}{{#if weights.length}}<span class="ci-line-weights" data-testid="line-weights">{{#each weights}}<span class="ci-line-weight"><span class="ci-line-weight-label">{{label}}</span><span class="ci-num" data-testid="num">{{value}}</span></span>{{/each}}</span>{{/if}}</td>
                           {{/if}}
                         {{/each}}
                       </tr>
@@ -363,7 +363,7 @@
                               {{#if detailRow}}
                                 <div data-ceres-description-content>
                                   {{#if description}}<div class="ci-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData description) }}</div>{{/if}}
-                                  {{#if hsCode}}<p class="ci-hs-line"><span class="ci-hs-label">HS Code :</span> <span class="ci-num" data-testid="num">{{hsCode}}</span></p>{{/if}}
+                                  {{#if weights.length}}<div class="ci-item-weights" data-testid="item-weights">{{#each weights}}<p class="ci-item-weight"><span class="ci-item-weight-label">{{label}}</span><span class="ci-num" data-testid="num">{{value}}</span></p>{{/each}}</div>{{/if}}
                                   {{#if images.length}}{{> CeresImageGallery (prepareImageGallery images variant="thumbnail" alt=name) }}{{/if}}
                                 </div>
                               {{/if}}
@@ -379,18 +379,6 @@
                           </td>
                         </tr>
                       {{/if}}
-                      {{!-- The item's inventory custom fields (each bag's net / gross weight): label under
-                            Marks & Nos., value under No. & Kind of Pkgs. (the export form). --}}
-                      {{#each fieldLines}}
-                        <tr class="ci-field-line{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-field-row" data-item-index="{{../itemIndex}}">
-                          {{#if ../linesInColumns}}
-                            <td class="ci-field-line-label">{{label}}</td><td class="ci-field-line-value"><span class="ci-num" data-testid="num">{{value}}</span></td>
-                          {{else}}
-                            <td class="ci-field-line-label"><span>{{label}}</span> <span class="ci-num" data-testid="num">{{value}}</span></td>
-                          {{/if}}
-                          {{#each ../restCells}}<td class="{{this}}"></td>{{/each}}
-                        </tr>
-                      {{/each}}
                     {{/if}}
                   {{/each}}
                   {{!-- Stretch row: takes the spare height of a one-page printout, or of the preview's A4 sheet. --}}
@@ -626,7 +614,7 @@
                 signatory label). One row: it moves to a page whole. Without a signature the
                 right box stays blank (no "Authorised Signatory" without one, user rule). --}}
           {{#if view.closing.show}}
-          <div class="ci-bottom ci-closing" data-testid="section" data-section="closing">
+          <div class="ci-bottom ci-closing{{#if view.closing.longNotes}} is-long-notes{{/if}}" data-testid="section" data-section="closing">
             <table class="ci-lines" role="presentation">
               <colgroup><col class="ci-lines-main" /><col class="ci-lines-side" /></colgroup>
               <tfoot class="ci-lines-foot" aria-hidden="true"><tr><td colspan="2"></td></tr></tfoot>

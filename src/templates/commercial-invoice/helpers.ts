@@ -2594,6 +2594,28 @@ const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
     );
   const has = (key: string) => columns.some((column) => column.key === key);
 
+  // An export invoice without GST still carries the HS code: Refrens drops the HSN column
+  // off GST documents, but the business's HSN column (under its own label, e.g. "HS Code")
+  // prints when it is shown in Refrens and an item has a code (user, 2026-12-23).
+  const hsnColumn = raw.find((entry) => entry.key === "hsn");
+  if (
+    !has("hsn") &&
+    text(invoice.taxType).toUpperCase() !== "INDIA" &&
+    hsnColumn &&
+    hsnColumn.isHidden !== true &&
+    items.some((item) => text(item.hsn) !== "")
+  ) {
+    // Where Refrens puts it on a GST invoice: before the quantity (else the rate, the amount).
+    const at = ["quantity", "rate", "amount"]
+      .map((key) => columns.findIndex((column) => column.key === key))
+      .find((index) => index >= 0);
+    columns.splice(
+      at ?? columns.length,
+      0,
+      makeColumn({ ...hsnColumn, label: text(hsnColumn.label) || "HSN/SAC" })
+    );
+  }
+
   // Unit is not an account column: it comes from the item itself. Batches print in the
   // business's own batch columns (Batch Name, Batch Code, Expiry Date…), filled from the
   // item's batches; the template adds no Batch column of its own (it showed a batch id).
@@ -3628,6 +3650,18 @@ const CURRENCY_UNITS: Record<string, [string, string]> = {
   MYR: ["Ringgit", "Sen"],
   LKR: ["Rupees", "Cents"],
   NPR: ["Rupees", "Paisa"],
+  KWD: ["Dinars", "Fils"],
+  BHD: ["Dinars", "Fils"],
+  JOD: ["Dinars", "Fils"],
+  CNY: ["Yuan", "Fen"],
+  CHF: ["Francs", "Centimes"],
+  JPY: ["Yen", ""],
+  ZAR: ["Rand", "Cents"],
+  THB: ["Baht", "Satang"],
+  PHP: ["Pesos", "Centavos"],
+  BDT: ["Taka", "Poisha"],
+  KES: ["Shillings", "Cents"],
+  XOF: ["CFA Francs", ""],
 };
 
 const SMALL_WORDS = [
@@ -3695,17 +3729,42 @@ export const internationalWords = (whole: number): string => {
   return parts.join(" ");
 };
 
+/*
+ * An amount in words in its own currency, to the document's decimal places (Refrens'
+ * subUnitLength): 2 → cents, 3 → fils / baisa (1000 to the unit), 0 → none. The fraction is
+ * never dropped: a currency whose sub-unit has no name here reads "And 25/100" (a government
+ * document, user 2026-12-22; it once read "… KWD Only" for 1,500.25).
+ */
+// One of a unit reads singular: "One Euro", "One Penny"; fils, baisa and the like do not change.
+const SINGULAR_EXCEPTIONS: Record<string, string> = {
+  Pence: "Penny",
+  Fils: "Fils",
+};
+const currencyUnitName = (name: string, count: number): string => {
+  if (count !== 1) return name;
+  return SINGULAR_EXCEPTIONS[name] ?? name.replace(/s$/, "");
+};
+
 export const foreignAmountInWords = (
   amount: number,
-  currency: string
+  currency: string,
+  digits = 2
 ): string => {
   if (!Number.isFinite(amount)) return "";
   const [major, minor] = CURRENCY_UNITS[currency] || [currency, ""];
-  const cents = Math.round(Math.abs(amount) * 100) % 100;
-  const whole = Math.floor(Math.round(Math.abs(amount) * 100) / 100);
-  const minorPart =
-    cents && minor ? ` And ${internationalWords(cents)} ${minor}` : "";
-  return `${internationalWords(whole)} ${major}${minorPart} Only`;
+  const places = Number.isInteger(digits) && digits >= 0 ? digits : 2;
+  const scale = 10 ** places;
+  const units = Math.round(Math.abs(amount) * scale);
+  const whole = Math.floor(units / scale);
+  const fraction = units % scale;
+  const fractionWords = minor
+    ? `${internationalWords(fraction)} ${currencyUnitName(minor, fraction)}`
+    : `${String(fraction).padStart(places, "0")}/${scale}`;
+  const minorPart = fraction ? ` And ${fractionWords}` : "";
+  const majorName = CURRENCY_UNITS[currency]
+    ? currencyUnitName(major, whole)
+    : major;
+  return `${internationalWords(whole)} ${majorName}${minorPart} Only`;
 };
 
 export const mapWords = (
@@ -3725,7 +3784,8 @@ export const mapWords = (
       ? amountInWords(toAmount(asRecord(invoice.finalTotal).total))
       : foreignAmountInWords(
           toAmount(asRecord(invoice.finalTotal).total),
-          currency
+          currency,
+          moneyDigits(invoice)
         );
   // Every word capitalised, as Refrens' own CommercialInvoice template writes the amount ("Nine Lakh …
   // Rupees And Sixty Four Paise Only", its real PDF of MMS/IN/26-27/082); the label is
@@ -4163,6 +4223,8 @@ export const mapPrint = (state: UnknownRecord) => {
     sideMargin: compactDecimal(sideMarginPx),
     // The paper's width in px, as printed (placeStampRoom).
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
+    // The document's decimal places, for the summaries' amount in words (respellTaxWords).
+    moneyDigits: moneyDigits(asRecord(state.invoice)),
     /*
      * The printed item table runs down to the foot of the page it ends on, always (user,
      * 2026-11-04: "stretch ke baare me kitna batana padega", as the E-commerce and CommercialInvoice
@@ -4866,15 +4928,26 @@ const exportBoxOf = (label: unknown): ExportBox | undefined => {
   );
 };
 
-/* The header fields that fill an export box, by box; the first filled field of a box wins. */
+type ExportField = { title: string; value: string };
+
+/*
+ * The header fields that fill an export box, by box; the first filled field of a box wins. Each
+ * box is titled with the field's own label as the business typed it (less a trailing colon),
+ * never a fixed caption.
+ */
 export const mapExportHeaders = (invoice: UnknownRecord) => {
-  const boxes: Partial<Record<ExportBox, string>> = {};
+  const boxes: Partial<Record<ExportBox, ExportField>> = {};
   asArray(invoice.customHeaders)
     .map(asRecord)
     .forEach((entry) => {
       const box = exportBoxOf(entry.label);
       const value = customFieldText(entry.value);
-      if (box && value && !boxes[box]) boxes[box] = value;
+      if (box && value && !boxes[box]) {
+        boxes[box] = {
+          title: text(entry.label).replace(/[\s:]+$/, ""),
+          value,
+        };
+      }
     });
   return boxes;
 };
@@ -4932,249 +5005,156 @@ const STANDARD_COLUMNS = new Set([
 
 const isCustomColumn = (key: string): boolean => !STANDARD_COLUMNS.has(key);
 
-/* "€380,000.00" → "380,000.00", "(€5.00)" → "(5.00)": the figure without its symbol. */
-const bareFigure = (value: string): string =>
-  value.replace(/^(\(?-?)[^\d(\-.,]+/u, "$1").trim();
-
-/* "50" → "50.000 KGS"; a value with words of its own ("50 kg") prints as typed. */
-const bagWeightText = (value: string): string =>
-  /^-?\d+(\.\d+)?$/.test(value.trim())
-    ? `${Number(value).toFixed(3)} KGS`
-    : value;
-
-const weightNumber = (value: string): number => {
-  const match = value.replace(/,/g, "").match(/-?\d+(\.\d+)?/);
-  return match ? Number(match[0]) : NaN;
-};
-
-const NET_WEIGHT = /net\s*(wt|weight)/i;
-const GROSS_WEIGHT = /gross\s*(wt|weight)/i;
-
-type WeightColumn = { key: string; label: string };
+const BAG_WEIGHT = /\b(net|gross|gr)\.?\s*(wt|weight)\b/i;
+// A weight of one bag / unit, not of the whole line.
+const PER_BAG = /\b(each|per|bag|unit)\b/i;
 
 /*
- * The business's custom columns that hold a bag weight ("Each Bag Net Weight", "Each Bag
- * Gross Weight"), shown or hidden in the table. Refrens fills a custom column from the inventory
- * item's custom field when the item is picked (the document carries only item.inventory as an
- * id, checked on a real invoice 2026-12-22), so the weights arrive in item.custom[key].
+ * The business's columns that hold the item's net and gross weight ("Each Bag Net Weight",
+ * "Each Bag Gross Weight"), shown or hidden in Refrens: Refrens fills them from the inventory
+ * item when it is picked (the document carries only item.inventory as an id), so the values
+ * arrive in item.custom[key].
  */
-export const weightColumns = (invoice: UnknownRecord): WeightColumn[] =>
+export const weightColumns = (invoice: UnknownRecord) =>
   asArray(invoice.columns)
     .map(asRecord)
+    // A weight column the business hides in Refrens stays hidden (user, 2026-12-23).
+    .filter((column) => column.isHidden !== true)
     .map((column) => ({ key: text(column.key), label: text(column.label) }))
     .filter(
       (column) =>
         column.key !== "" &&
         isCustomColumn(column.key) &&
-        (NET_WEIGHT.test(column.label) || GROSS_WEIGHT.test(column.label))
+        BAG_WEIGHT.test(column.label)
     );
 
-const fieldLine = (label: string, raw: string) => {
-  const isNet = NET_WEIGHT.test(label);
-  const isGross = GROSS_WEIGHT.test(label);
-  return {
-    label,
-    value: isNet || isGross ? bagWeightText(raw) : raw,
-    raw,
-    isNet,
-    isGross,
-  };
-};
-
 /*
- * The item's weight lines: the weight columns' values (item.custom), then the line item's own
- * custom fields shown on the invoice (item.customFields), one line per label.
+ * The item's weights, printed inside the line item under its description (user, 2026-12-22):
+ * each under the business's own column label, the value exactly as Refrens sends it (from the
+ * column, or an item custom field of the same label). No unit, rounding or sum of the
+ * template's own.
  */
-export const itemFieldLines = (
+export const itemWeights = (
   item: UnknownRecord,
-  ctx: FormatContext,
-  columns: WeightColumn[] = []
-) => {
-  const fromColumns = columns.map((column) =>
-    fieldLine(
-      column.label.trim(),
-      customFieldText(
-        pickFirst(asRecord(item.custom)[column.key], item[column.key])
-      )
-    )
-  );
-  const fromFields = asArray(item.customFields)
-    .map(asRecord)
-    .filter((field) => asRecord(field.params).showInInvoice !== false)
-    .map((field) =>
-      fieldLine(
-        firstText(field.label, field.name, field.key),
-        customFieldValue(field, ctx)
-      )
-    );
-  const seen = new Set<string>();
-  return [...fromColumns, ...fromFields].filter((line) => {
-    const name = orderName(line.label);
-    if (!line.label || !line.value || seen.has(name)) return false;
-    seen.add(name);
-    return true;
-  });
-};
+  columns: ReturnType<typeof weightColumns>
+) =>
+  columns
+    .map((column) => {
+      const field = asArray(item.customFields)
+        .map(asRecord)
+        .find((entry) =>
+          [entry.key, entry.name, entry.label]
+            .map(text)
+            .some((name) => name === column.key || name === column.label)
+        );
+      return {
+        label: column.label.trim(),
+        value: customFieldText(
+          pickFirst(
+            asRecord(item.custom)[column.key],
+            item[column.key],
+            field?.value
+          )
+        ),
+      };
+    })
+    .filter((line) => line.label !== "" && line.value !== "");
 
 /*
- * Gross weight of the line: quantity × each bag's gross ÷ net weight (1000 MT × 50.160 ÷
- * 50.000 = 1003.200). Nothing when either weight or the quantity is missing.
+ * A custom column's caption: on each line of the value, the text up to a ":" that ends a word
+ * ("BAG MARKING :"), printed underlined as in the client's sample (user, 2026-12-23). The
+ * business's own text only; a time or a link ("10:30", "https://") is not a caption.
  */
-export const grossWeight = (
-  quantity: unknown,
-  lines: ReturnType<typeof itemFieldLines>
-): string => {
-  const net = lines.find((line) => line.isNet);
-  const gross = lines.find((line) => line.isGross);
-  const qty = toAmount(quantity);
-  if (!net || !gross || !qty) return "";
-  const netValue = weightNumber(net.raw);
-  const grossValue = weightNumber(gross.raw);
-  if (!(netValue > 0) || !(grossValue > 0)) return "";
-  return (qty * (grossValue / netValue)).toLocaleString("en-US", {
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
+export const captionLines = (
+  value: string
+): Array<{ caption: string; rest: string }> | null => {
+  const lines = value.split(/\r?\n/);
+  const parts = lines.map((line) => {
+    const match = /^([^:]*[^\s:][^:]*?\s*:)(?=\s|$)(.*)$/.exec(line);
+    return match
+      ? { caption: match[1], rest: match[2] }
+      : { caption: "", rest: line };
   });
+  return parts.some((part) => part.caption !== "") ? parts : null;
 };
 
 /*
- * The item table as the export form lays it out: the business's own columns (Marks & Nos.,
- * No. & Kind of Pkgs.) first, before the description; no serial column; the HSN column's code
- * printed as "HS Code : …" under the description; the inventory custom fields (each bag's net
- * and gross weight) as lines at the foot of the item; the gross weight under the quantity;
- * units under the Quantity / Rate / Amount headings.
+ * The item table exactly as Refrens sends it, in the export form's order: the business's first
+ * two own columns (Marks & Nos., No. & Kind of Pkgs.) before the description, every other column
+ * in its Refrens order, hidden columns hidden; no serial column. The weight columns print inside
+ * the line item, under the description (itemWeights), not as columns. Every heading, value and
+ * figure is Refrens' own: the template writes no text and works out no figure in the table
+ * (user, 2026-12-22: an export invoice is a government document).
  */
 export const mapExportTable = (
   table: ReturnType<typeof mapItemTable>,
-  state: UnknownRecord,
-  ctx: FormatContext
+  invoice: UnknownRecord
 ) => {
-  const invoice = asRecord(state.invoice);
-  const keys = table.header.map((cell) => cell.key);
   const weights = weightColumns(invoice);
   const weightKeys = weights.map((column) => column.key);
-  // Weight columns print as the item's weight lines, not as table columns.
-  const custom = keys.filter(
-    (key) => isCustomColumn(key) && !weightKeys.includes(key)
-  );
-  let order = [...custom, ...keys.filter((key) => !isCustomColumn(key))].filter(
-    (key) => key !== "hsn" && !weightKeys.includes(key)
-  );
+  const keys = table.header
+    .map((cell) => cell.key)
+    .filter((key) => !weightKeys.includes(key));
+  const lead = keys.filter(isCustomColumn).slice(0, 2);
+  const order = [...lead, ...keys.filter((key) => !lead.includes(key))];
   const reorder = <T extends { key: string }>(cells: T[]): T[] =>
     order
       .map((key) => cells.find((cell) => cell.key === key))
       .filter((cell): cell is T => Boolean(cell));
-  const marksKey = custom.find((key) =>
-    /mark/i.test(
-      text(table.header.find((cell) => cell.key === key)?.labelParts.join(""))
-    )
-  );
-  // The label | value columns for an item's lines: the first two of its own columns, as the
-  // sample prints "Each bag net weight | 50.000 KGS" under Marks | Pkgs.
-  const linesInColumns = custom.length >= 2;
-
-  const realRows = table.rows.filter(
-    (row) => !("isGroupHeader" in row) && (row as { isItem?: boolean }).isItem
-  ) as Array<Record<string, unknown>>;
-  const units = realRows
-    .map((row) => unitText(invoice, asRecord(row.source)))
-    .filter(Boolean);
-  const unit =
-    units.length === realRows.length &&
-    units.every((value) => value === units[0])
-      ? units[0]
-      : "";
-  // One unit for every item prints under the Quantity heading ("MT"), not in a column.
-  if (unit) order = order.filter((key) => key !== "unit");
-  const hasWeights = realRows.some((row) =>
-    itemFieldLines(asRecord(row.source), ctx, weights).some(
-      (line) => line.isNet
-    )
-  );
-  const { currency } = ctx;
   const colspan = order.length;
-
-  // Units under the headings: "MT · Net. Wt", "EUR/MT", "EUR".
-  const headingUnits: Record<string, string> = {
-    quantity: [unit, hasWeights ? "Net. Wt" : ""].filter(Boolean).join(" · "),
-    rate: [currency, unit].filter(Boolean).join("/"),
-    amount: currency,
-    total: currency,
-  };
-  const header = reorder(table.header).map((cell) => ({
-    ...cell,
-    className: `${cell.className}${cell.key === marksKey ? " is-marks" : ""}${
-      custom.includes(cell.key) && cell.key !== marksKey ? " is-count" : ""
-    }`,
-    sub: headingUnits[cell.key] || "",
-  }));
-
   const rows = table.rows.map((row) => {
     const record = row as Record<string, unknown>;
     if (record.isGroupHeader) return { ...record, colspan };
-    const item = asRecord(record.source);
-    const isItem = record.isItem === true;
-    const lines = isItem ? itemFieldLines(item, ctx, weights) : [];
-    const gross = isItem ? grossWeight(item.quantity, lines) : "";
+    const all =
+      record.isItem === true
+        ? itemWeights(asRecord(record.source), weights)
+        : [];
+    // The line's own weights (Gr. Wt, Net. Wt) sit in the Quantity cell under the quantity,
+    // as in the sample; the per-bag weights (Each Bag …) under the description. Without a
+    // Quantity column they all go under the description.
     const cells = reorder(
       record.cells as Array<Record<string, unknown> & { key: string }>
-    ).map((cell) => ({
-      ...cell,
-      // The headings carry the currency (EUR, EUR/MT): figures print without the symbol.
-      value: MONEY_KEYS.includes(cell.key)
-        ? bareFigure(text(cell.value))
-        : cell.value,
-      className: `${text(cell.className)}${
-        cell.key === marksKey ? " is-marks" : ""
-      }${
-        custom.includes(cell.key) && cell.key !== marksKey ? " is-count" : ""
-      }`,
-      caption:
-        isItem && cell.key === marksKey && text(cell.value)
-          ? "Bag marking :"
-          : "",
-      extra:
-        cell.key === "quantity" && gross
-          ? { label: "Gr. Wt", value: gross }
-          : null,
-    }));
-    const hsCode = isItem ? text(item.hsn) : "";
+    );
+    const hasQuantity = cells.some((cell) => cell.key === "quantity");
+    const lineWeights = hasQuantity
+      ? all.filter((line) => !PER_BAG.test(line.label))
+      : [];
+    const lines = all.filter((line) => !lineWeights.includes(line));
+    const detail = Boolean(record.hasDetail);
     return {
       ...record,
-      cells,
+      cells: cells.map((cell) => {
+        if (cell.key === "quantity" && lineWeights.length > 0) {
+          return { ...cell, weights: lineWeights };
+        }
+        if (isCustomColumn(cell.key) && cell.isNum !== true) {
+          const captions = captionLines(text(cell.value));
+          return captions ? { ...cell, captions } : cell;
+        }
+        return cell;
+      }),
       colspan,
       detailColspan: colspan,
-      hsCode,
-      hasDetail: Boolean(record.hasDetail) || hsCode !== "",
-      detailInline:
-        Boolean(record.detailInline) || (hsCode !== "" && !record.detailRow),
-      fieldLines: lines.map(({ label, value }) => ({ label, value })),
-      linesInColumns,
-      // The cells after the label | value pair (or after the one line cell), left empty so the
-      // column rules run through the line.
-      restCells: header
-        .slice(linesInColumns ? 2 : 1)
-        .map((cell) => cell.className),
+      weights: lines,
+      // An item with weights and no description still opens its detail, under the name.
+      hasDetail: detail || lines.length > 0,
+      detailInline: detail ? record.detailInline : lines.length > 0,
+      detailRow: detail ? record.detailRow : false,
     };
   });
-
   return {
     ...table,
-    header,
+    header: reorder(table.header),
     rows,
     colspan,
-    footer: {
-      ...table.footer,
-      cells: reorder(table.footer.cells).map((cell) => ({
-        ...cell,
-        value: MONEY_KEYS.includes(cell.key)
-          ? bareFigure(cell.value)
-          : cell.value,
-      })),
-    },
-    marksCaption: Boolean(marksKey),
+    footer: { ...table.footer, cells: reorder(table.footer.cells) },
   };
 };
+
+/* Notes too long for one block row: more than 10 lines or 700 characters. */
+export const longNotes = (body: string): boolean =>
+  body.split(/\n/).filter((line) => line.trim() !== "").length > 10 ||
+  body.length > 700;
 
 export const buildCommercialInvoiceView = (root: unknown) => {
   const base = buildBaseView(root);
@@ -5182,7 +5162,6 @@ export const buildCommercialInvoiceView = (root: unknown) => {
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
   const visibility = asRecord(asRecord(state.mapped).visibility);
-  const ctx = formatContext(invoice);
   const boxes = mapExportHeaders(invoice);
   const transport = asRecord(invoice.transportDetails);
 
@@ -5227,12 +5206,25 @@ export const buildCommercialInvoiceView = (root: unknown) => {
 
   const blNumber = firstText(transport.challanNumber);
   const fallbackBill = boxes.billOfLading
-    ? { number: boxes.billOfLading, date: "" }
+    ? {
+        title: boxes.billOfLading.title,
+        number: boxes.billOfLading.value,
+        date: "",
+      }
     : null;
   const billOfLading = blNumber
-    ? { number: blNumber, date: firstText(transport.challanDate) }
+    ? {
+        title: EXPORT_BOXES.billOfLading.title,
+        number: blNumber,
+        date: firstText(transport.challanDate),
+      }
     : fallbackBill;
-  const vessel = firstText(transport.vehicleNumber, boxes.vessel);
+  const vesselNumber = firstText(transport.vehicleNumber);
+  const vessel: ExportField = vesselNumber
+    ? { title: EXPORT_BOXES.vessel.title, value: vesselNumber }
+    : boxes.vessel || { title: "", value: "" };
+  const field = (key: ExportBox): ExportField =>
+    boxes[key] || { title: "", value: "" };
 
   // The document details left after the boxes: due date, PO no., other header fields…
   const details = (base.details as LabelValue[]).filter(
@@ -5249,78 +5241,56 @@ export const buildCommercialInvoiceView = (root: unknown) => {
     : [];
 
   const ports = [
-    { key: "vessel", title: EXPORT_BOXES.vessel.title, value: vessel },
+    { key: "vessel", ...vessel },
     {
       key: "portLoading",
-      title: EXPORT_BOXES.portLoading.title,
-      value: boxes.portLoading || "",
+      ...field("portLoading"),
     },
     {
       key: "portDischarge",
-      title: EXPORT_BOXES.portDischarge.title,
-      value: boxes.portDischarge || "",
+      ...field("portDischarge"),
     },
     {
       key: "finalDestination",
-      title: EXPORT_BOXES.finalDestination.title,
-      value: boxes.finalDestination || "",
+      ...field("finalDestination"),
     },
   ];
-  const terms = [boxes.deliveryTerms, boxes.paymentTerms].filter(
-    Boolean
-  ) as string[];
+  const terms = [field("deliveryTerms"), field("paymentTerms")].filter(
+    (box) => box.value
+  );
   const countries = [
     {
       key: "origin",
-      title: EXPORT_BOXES.origin.title,
-      value: boxes.origin || "",
+      ...field("origin"),
     },
     {
       key: "destinationCountry",
-      title: EXPORT_BOXES.destinationCountry.title,
-      value: boxes.destinationCountry || "",
+      ...field("destinationCountry"),
     },
   ];
 
   const numberLabel = labelOr(labels, "invoiceNumber", "Invoice No.");
-  const table = mapExportTable(base.table, state, ctx);
-  const { currency } = ctx;
-  const totalLabel = ownLabel(labels, "total", ["total", "grandtotal"]);
-  const totalsRows = base.totals.rows.map((row) =>
-    (row as { isGrand?: boolean }).isGrand && !totalLabel
-      ? { ...row, label: `Payment in ${currency}` }
-      : row
-  );
-  const wordsLabel = ownLabel(labels, "totalInWords", [
-    "totalinwords",
-    "total",
-    "amountinwords",
-  ]);
-  // Declaration = the document's Additional Notes (user, 2026-12-22), titled "Declaration"
-  // unless the business named its notes itself.
-  const notes = base.notes
-    ? {
-        ...base.notes,
-        title:
-          ownLabel(labels, "notes", ["notes", "note", "additionalnotes"]) ||
-          "Declaration",
-      }
-    : null;
+  const table = mapExportTable(base.table, invoice);
+  // The totals, the amount in words and the notes (the Declaration box, user 2026-12-22) keep
+  // Refrens' own labels and figures: a business that wants the sample's "Payment in EUR",
+  // "Amount Chargeable (in words)" or "Declaration" renames the label in Refrens.
+  const { notes } = base;
   const signature = base.signature as { show: boolean };
 
   return {
     ...base,
     table,
-    totals: { ...base.totals, rows: totalsRows },
     notes,
     closing: {
       show: Boolean(notes) || signature.show,
+      // A long declaration prints as running text with the signature after it, so it carries
+      // on line by line and the enquiry line never goes to a page alone (sweep 2026-12-23).
+      longNotes: longNotes(
+        notes ? text((notes as { body?: unknown }).body) : ""
+      ),
       // The business's name over the signature, as the export form prints it.
       signatory: text(asRecord(invoice.billedBy).name),
     },
-    words: base.words
-      ? { ...base.words, label: wordsLabel || "Amount Chargeable (in words)" }
-      : null,
     export: {
       exporter,
       document: {
@@ -5328,20 +5298,19 @@ export const buildCommercialInvoiceView = (root: unknown) => {
         number: text(invoice.invoiceNumber),
         date: firstText(invoice.invoiceDate),
       },
-      exporterRef: boxes.exporterRef || "",
-      customInvoice: boxes.customInvoice || "",
-      contract: boxes.contract || "",
+      exporterRef: field("exporterRef"),
+      customInvoice: field("customInvoice"),
+      contract: field("contract"),
       details,
       consignee,
       billOfLading,
-      notifyParty: boxes.notifyParty || "",
+      notifyParty: field("notifyParty"),
       buyer,
       countries,
       hasCountries: countries.some((box) => box.value),
       ports,
       hasPorts: ports.some((box) => box.value),
       terms,
-      termsTitle: "Terms of Delivery and Payment",
       // A row prints while one of its halves has something.
       hasRowB: Boolean(consignee || billOfLading),
       hasRowC: Boolean(
@@ -7368,12 +7337,18 @@ export const respellTaxWords = (root: ParentNode = document): void => {
           (row) => row.firstElementChild?.textContent?.trim() === "Total"
         );
         const last = total?.lastElementChild?.textContent || "";
-        const amount = Number(last.replace(/[^0-9.-]/g, ""));
-        if (!last || !Number.isFinite(amount)) return;
+        // The figure is printed to the document's decimal places in any number format
+        // ("1,234.56", "1.234,56", "1 234,56"): its digits over 10^places, never a parse of
+        // the separators.
+        const places = Number(doc.dataset.ciDigits ?? "2");
+        const digitsOnly = last.replace(/\D/g, "");
+        if (!digitsOnly || !Number.isInteger(places)) return;
+        const amount = Number(digitsOnly) / 10 ** places;
         const label = current.split(":")[0];
         words = `${label}: ${foreignAmountInWords(
           amount,
-          currency
+          currency,
+          places
         ).toUpperCase()}`;
       }
       if (current !== words) cell.textContent = words;
@@ -7662,6 +7637,32 @@ export const placeStampRoom = (root: ParentNode = document): void => {
   );
 };
 
+/*
+ * A business's chosen "Inter" (template.bodyFont / titleFont): the renderer loads it from Google
+ * Fonts as the variable font, which Chrome's PDF writes as Type 3 glyphs, heavier and blurred
+ * (user, 2026-12-22, Professional). The document takes the template's static faces instead
+ * ("Ceres Inter", styles.css); any other font stays as chosen.
+ */
+const STATIC_INTER = "'Ceres Inter', sans-serif";
+
+export const staticInter = (): void => {
+  if (typeof document === "undefined") return;
+  const doc = document.querySelector<HTMLElement>(".ci-doc");
+  if (!doc) return;
+  const host = getComputedStyle(doc.parentElement || document.documentElement);
+  ["--subtitle-font", "--title-font"].forEach((name) => {
+    const first = (host.getPropertyValue(name) || "")
+      .split(",")[0]
+      .trim()
+      .replace(/^['"]|['"]$/g, "");
+    if (first.toLowerCase() === "inter") {
+      doc.style.setProperty(name, STATIC_INTER);
+    } else if (doc.style.getPropertyValue(name) === STATIC_INTER) {
+      doc.style.removeProperty(name);
+    }
+  });
+};
+
 const requestedScriptFonts = new Set<string>();
 export const loadScriptFonts = (): void => {
   if (typeof document === "undefined" || !document.fonts?.load) return;
@@ -7831,6 +7832,7 @@ export const registerCommercialInvoiceWords = (): void => {
       prepareReadableStylesheet();
       applyBrowserPrintPage();
       loadScriptFonts();
+      staticInter();
       syncPrintWidths();
       respellTaxWords();
       evenSummaryColumns();
