@@ -7,8 +7,15 @@ import template from "../src/templates/ttb-technologies/template.hbs";
 import {
   buildTtbTechnologiesView,
   registerTtbTechnologiesHelpers,
+  boldParts,
+  htmlToMarkdown,
+  joinTableCells,
   numberLabel,
+  prepareSpecification,
   isPurchaseSide,
+  flowBreakFills,
+  flowFiller,
+  stretchPrintRules,
 } from "../src/templates/ttb-technologies/helpers";
 import taxSummaryPartial from "../src/widgets/tax-summary/TaxSummaryTable.hbs";
 import hsnSummaryPartial from "../src/widgets/hsn-summary/HsnSummaryTable.hbs";
@@ -146,12 +153,20 @@ describe("ttb-technologies quotation", () => {
     expect(result.date?.label).toBe("Date");
   });
 
-  it("prints the title of a renamed quotation", () => {
-    expect(
-      view((invoice) => {
-        invoice.invoiceTitle = "Estimate";
-      }).title
-    ).toBe("Estimate");
+  it("prints no title, status or subtitle on a quotation, whatever they say", () => {
+    const named = (invoice: Json) => {
+      invoice.invoiceTitle = "Renamed document";
+      invoice.invoiceSubTitle = "Subtitle";
+    };
+    expect(render(named)).not.toMatch(
+      /data-section="title"|class="tb-status|Subtitle/
+    );
+    const invoiced = render((invoice) => {
+      named(invoice);
+      invoice.billType = "INVOICE";
+    });
+    expect(invoiced).toContain("Renamed document");
+    expect(invoiced).toContain("Subtitle");
   });
 
   it("closes the items on one TOTAL row when nothing else makes up the total", () => {
@@ -171,17 +186,21 @@ describe("ttb-technologies quotation", () => {
     expect(result.totals.inTable).toBe(false);
   });
 
-  it("states the contract price in figures and in words", () => {
-    const html = render();
-    expect(html).toContain("Rs. 22,71,500/-");
-    expect(html).toContain("We agree to supply the above goods");
+  it("prints only the document's own notes in the notes box", () => {
+    const html = render((invoice) => {
+      invoice.notes = "My own note";
+    });
+    expect(html).toContain("My own note");
+    expect(html).not.toMatch(/We agree to supply|Applicable : FOB/i);
+    expect(view().statement?.title).toBe("Notes");
   });
 
-  it("drops the sentence and its price when the totals are hidden", () => {
-    const html = render((invoice) => {
-      invoice.advanceOptions.hideTotals = true;
+  it("prints no notes box without notes, and the total in words on its own", () => {
+    const result = view((invoice) => {
+      invoice.notes = "";
     });
-    expect(html).not.toContain("22,71,500/-");
+    expect(result.statement).toBeNull();
+    expect(result.words?.value).toBeTruthy();
   });
 
   it("keeps an own notes heading", () => {
@@ -209,7 +228,6 @@ describe("ttb-technologies other documents", () => {
     expect(result.letterhead?.name).toBe(own);
     expect(result.number?.label).toBe("Purchase Order Number");
     expect(result.totals.inTable).toBe(false);
-    expect(render(purchaseOrder)).not.toContain("We agree to supply");
   });
 
   it("numbers an expenditure by its expense number, the vendor's bill below", () => {
@@ -257,6 +275,65 @@ describe("ttb-technologies other documents", () => {
   });
 });
 
+describe("ttb-technologies bold text", () => {
+  it("finds what the business made bold in a plain field", () => {
+    expect(boldParts("a **b** c <b>d</b>")).toEqual([
+      { text: "a ", bold: false },
+      { text: "b", bold: true },
+      { text: " c ", bold: false },
+      { text: "d", bold: true },
+    ]);
+    expect(boldParts("2450 ** 536 ** 10")).toEqual([
+      { text: "2450 ** 536 ** 10", bold: false },
+    ]);
+  });
+
+  it("prints bold terms, still escaping their text", () => {
+    const html = render((invoice) => {
+      invoice.terms = [{ label: "Terms", terms: ["Pay **now <i>**"] }];
+    });
+    expect(html).toContain("<p>Pay <strong>now &lt;i&gt;</strong></p>");
+  });
+
+  it("reads bold saved as HTML in the notes, and keeps their links", () => {
+    const blocks = view((invoice) => {
+      invoice.notes = 'Price <b>Rs. 5</b> <a href="https://example.com">x</a>';
+    }).statement?.blocks;
+    expect(blocks).toEqual([
+      'Price **Rs. 5** <a href="https://example.com">x</a>',
+    ]);
+  });
+
+  it("makes nothing bold by itself", () => {
+    expect(prepareSpecification("| MODEL NUMBER | X-1 |")).toBe(
+      "| MODEL NUMBER | X-1 |"
+    );
+  });
+});
+
+describe("ttb-technologies table cells of several lines", () => {
+  const rest = "\n| --- | --- |\n| c | d |";
+
+  it("keeps <br> inside a cell, and breaks the line anywhere else", () => {
+    expect(
+      htmlToMarkdown(`Intro<br/>two\n\n| a<br>a2 | <b>b</b><br />b2 |${rest}`)
+    ).toBe(`Intro\ntwo\n\n| a<br>a2 | **b**<br>b2 |${rest}`);
+    expect(htmlToMarkdown("a | b<br>c")).toBe("a | b\nc");
+  });
+
+  it("puts a row saved with plain line breaks back on one line", () => {
+    expect(joinTableCells(`| a\na2 | b\nb2 |${rest}`)).toBe(
+      `| a<br>a2 | b<br>b2 |${rest}`
+    );
+  });
+
+  it("leaves rows without a closing pipe and text without a table alone", () => {
+    const open = "| a | b\n| --- | --- |\n| c | d\n| e | f |";
+    expect(joinTableCells(open)).toBe(open);
+    expect(joinTableCells("| a\nb |")).toBe("| a\nb |");
+  });
+});
+
 describe("ttb-technologies terms and labels", () => {
   it("ticks a term's own points under it", () => {
     const result = view((invoice) => {
@@ -295,5 +372,62 @@ describe("ttb-technologies terms and labels", () => {
     ["terms", "bank", "notes"].forEach((name) =>
       expect(html).not.toContain(`data-section="${name}"`)
     );
+  });
+});
+
+describe("ttb-technologies stretch", () => {
+  // Any object stands for the item's <tr>: only its presence is read.
+  const itemRow = (top: number, bottom: number) => ({
+    top,
+    bottom,
+    group: 0,
+    row: {} as Element,
+  });
+  const layout = { page: 1000, head: 0, foot: 0, start: 0 };
+
+  it("fills a page whose next item all but fills a page of its own", () => {
+    const fills = flowBreakFills(
+      [itemRow(0, 300), itemRow(300, 1290)],
+      1,
+      layout
+    );
+    expect(fills).toEqual([{ unit: 0, room: { c: -300, k: 1 } }]);
+    // Or is taller than a page.
+    expect(
+      flowBreakFills([itemRow(0, 300), itemRow(300, 1500)], 1, layout)
+    ).toEqual(fills);
+  });
+
+  it("runs the table down the page where the totals only just fit", () => {
+    const units = [
+      itemRow(0, 600),
+      { top: 600, bottom: 990 },
+      { top: 990, bottom: 1200 },
+    ];
+    expect(flowFiller(units, 0, layout)).toEqual({ c: -624, k: 1 });
+    // One page in all: the totals stay on it.
+    expect(flowFiller(units.slice(0, 2), 0, layout)).toEqual({ c: -990, k: 1 });
+  });
+
+  it("matches a browser's print by the paper, with or without the dialog's margins", () => {
+    const css = stretchPrintRules(
+      [itemRow(0, 300)],
+      0,
+      { head: 0, foot: 0, start: 0 },
+      1,
+      16,
+      { width: 793.7, height: 1122.52 }
+    );
+    const [minW, maxW, minH, maxH] = (css.match(/: (\d+)px\)/g) || []).map(
+      (part) => Number(part.replace(/\D/g, ""))
+    );
+    [794, 718].forEach((width) => {
+      expect(width).toBeGreaterThanOrEqual(minW);
+      expect(width).toBeLessThanOrEqual(maxW);
+    });
+    [1124, 1047].forEach((height) => {
+      expect(height).toBeGreaterThanOrEqual(minH);
+      expect(height).toBeLessThanOrEqual(maxH);
+    });
   });
 });

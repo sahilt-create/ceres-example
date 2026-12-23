@@ -2843,28 +2843,79 @@ export interface TableLayout {
   printFixedWidth: number;
 }
 
+/* A Markdown table: a row of cells over its "| --- | --- |" divider. */
+export const hasMarkdownTable = (value: string): boolean =>
+  /^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/m.test(
+    value
+  ) || /<\s*table\b/i.test(value);
+
+/*
+ * A table cell of several lines, saved with plain line breaks: its row is put back on one line,
+ * the breaks as <br>, or the table would end at the first of them.
+ */
+export const joinTableCells = (value: string): string => {
+  if (!hasMarkdownTable(value)) return value;
+  const lines = value.split(/\r?\n/);
+  const rows: string[] = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    let row = lines[index];
+    if (/^\s*\|/.test(row) && !/\|\s*$/.test(row.slice(row.indexOf("|") + 1))) {
+      // The row's end: the first later line closed by "|", before a blank line or a new row.
+      let end = index + 1;
+      while (
+        end < lines.length &&
+        lines[end].trim() &&
+        !/^\s*\|\s*\S/.test(lines[end]) &&
+        !/\|\s*$/.test(lines[end])
+      ) {
+        end += 1;
+      }
+      if (
+        end < lines.length &&
+        /\|\s*$/.test(lines[end]) &&
+        !/^\s*\|\s*\S/.test(lines[end])
+      ) {
+        row = lines
+          .slice(index, end + 1)
+          .map((line) => line.trim())
+          .join("<br>");
+        index = end;
+      }
+    }
+    rows.push(row);
+  }
+  return rows.join("\n");
+};
+
+/* Bold saved as HTML, in Markdown. */
+const markdownBold = (value: string): string =>
+  value.replace(/<\s*(strong|b)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, "**$2**");
+
 /*
  * An item description saved with inline HTML ("<strong>100 to 200 words</strong>") reads as
  * refrens.com renders it: the shared Markdown viewer drops the tags and their emphasis, so
  * bold, italics and line breaks become Markdown and any other tag is dropped.
  */
-export const htmlToMarkdown = (value: string): string =>
-  /<\/?[a-z][^>]*>/i.test(value)
-    ? value
-        .replace(/<\s*br\s*\/?>/gi, "\n")
-        .replace(/<\s*(strong|b)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, "**$2**")
-        .replace(/<\s*(em|i)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, "*$2*")
-        .replace(/<\/?[a-z][^>]*>/gi, "")
-    : value;
+export const htmlToMarkdown = (value: string): string => {
+  const markdown = joinTableCells(value);
+  if (!/<\/?[a-z][^>]*>/i.test(markdown)) return markdown;
+  const inTable = hasMarkdownTable(markdown);
+  return markdown
+    .split("\n")
+    .map((line) =>
+      // A new line would end a table's row in the middle of a cell: there <br> stays.
+      inTable && line.includes("|")
+        ? line.replace(/<\s*br\s*\/?>/gi, "<br>")
+        : line.replace(/<\s*br\s*\/?>/gi, "\n")
+    )
+    .join("\n")
+    .replace(/<\s*(strong|b)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, "**$2**")
+    .replace(/<\s*(em|i)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, "*$2*")
+    .replace(/<(?!br>)\/?[a-z][^>]*>/gi, "");
+};
 
-/* A Markdown table: a row of cells over its "| --- | --- |" divider. */
 /* The most columns (the item's own included) that leave a specification table room beside them. */
 const INLINE_TABLE_COLUMNS = 6;
-
-export const hasMarkdownTable = (value: string): boolean =>
-  /^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/m.test(
-    value
-  ) || /<\s*table\b/i.test(value);
 
 export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
   const fixed = inputs.filter(({ column }) => column.kind !== "name");
@@ -4045,7 +4096,9 @@ export const mapNotes = (state: UnknownRecord) => {
       invoice.showNotesInInvoice,
       invoice.showNotes,
     ].some(isOff);
-  const notes = notesHidden ? "" : text(invoice.notes);
+  const notes = notesHidden
+    ? ""
+    : markdownBold(joinTableCells(text(invoice.notes)));
 
   const terms = asArray(invoice.terms)
     .map(asRecord)
@@ -4259,6 +4312,8 @@ export const mapPrint = (state: UnknownRecord) => {
     sideMargin: compactDecimal(sideMarginPx),
     // The paper's width in px, as printed (placeStampRoom).
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
+    // And its height, for a browser's own print (stretchItemTable).
+    paperHeight: compactDecimal((paperHeightMm / 25.4) * 96),
     // The document's decimal places, for the summaries' amount in words (respellTaxWords).
     moneyDigits: moneyDigits(asRecord(state.invoice)),
     /*
@@ -4825,8 +4880,7 @@ const buildBaseView = (root: unknown) => {
 /*
  * The client's quotation (three-page sample, 2026-12-23). Everything printed is a Refrens
  * field, matched to its place in the sample; the only wording of the template's own is the
- * quotation's fixed sentence ("We agree to supply …") and the sample's captions, used while
- * the business has not named the field itself.
+ * sample's captions, used while the business has not named the field itself.
  */
 
 /* "25/11/2026": the sample's date, in the business's own offset (formatDocumentDate). */
@@ -5032,38 +5086,33 @@ export const mapTermItems = (terms: string[]) => {
 };
 
 /*
- * A specification table in an item's description: the model number's value is bold (the sample
- * prints it red, styles.css), and a size typed with asterisks ("2450*536*1316") keeps them: in
- * Markdown they would read as italics and vanish.
+ * A size typed with asterisks ("2450*536*1316") keeps them: in Markdown they would read as
+ * italics and vanish.
  */
 export const prepareSpecification = (description: string): string =>
-  description
-    .replace(/(\d\s?)\*(?=\s?\d)/g, "$1\\*")
-    .split("\n")
-    .map((line) => {
-      const match =
-        /^(\s*\|?\s*(?:\*\*)?\s*model\b[^|]*\|\s*)([^|]*?)(\s*\|?\s*)$/i.exec(
-          line
-        );
-      if (!match || !match[2] || /^\*\*.*\*\*$/.test(match[2])) return line;
-      return `${match[1]}**${match[2]}**${match[3]}`;
-    })
-    .join("\n");
+  description.replace(/(\d\s?)\*(?=\s?\d)/g, "$1\\*");
 
-/* "Rs. 22,71,500/-": the total in the sentence as the sample writes rupees. */
-export const contractPrice = (value: unknown, ctx: FormatContext): string => {
-  if (ctx.currency.toUpperCase() !== "INR") return formatMoney(value, ctx);
-  const figure = formatFigure(value, ctx).replace(/\.0+$/, "");
-  return `Rs. ${figure}/-`;
-};
+/*
+ * A plain field's text in parts, what the business made bold ("**…**" or <b>) apart: bold
+ * prints red wherever it is typed (user, 2026-12-23; styles.css).
+ */
+export const boldParts = (
+  value: unknown
+): Array<{ text: string; bold: boolean }> =>
+  markdownBold(text(value))
+    .split(/(\*\*(?=\S)[\s\S]*?\S\*\*)/)
+    .filter(Boolean)
+    .map((part) => {
+      const match = /^\*\*([\s\S]+)\*\*$/.exec(part);
+      return match
+        ? { text: match[1], bold: true }
+        : { text: part, bold: false };
+    });
 
 // invoiceType says how the document is taxed (INVOICE / BOS), whatever its kind.
 const isQuotation = (invoice: UnknownRecord): boolean =>
   text(invoice.billType).toUpperCase() === "QUOTATION";
 
-const DEFAULT_NOTES_TITLE = /^(additional )?notes?$/i;
-const QUOTATION_NOTES_TITLE =
-  "Transportation Extra As Applicable : FOB Guwahati";
 const BANK_LEAD = ["accountHolderName", "accountNumber"];
 const TAX_KEYS = ["igst", "cgst", "sgst", "utgst", "cess", "vat", "tax"];
 
@@ -5073,7 +5122,6 @@ export const buildTtbTechnologiesView = (root: unknown) => {
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
   const visibility = asRecord(asRecord(state.mapped).visibility);
-  const ctx = formatContext(invoice);
   const quotation = isQuotation(invoice);
   const letterhead = mapLetterhead(invoice);
 
@@ -5098,7 +5146,14 @@ export const buildTtbTechnologiesView = (root: unknown) => {
     : null;
   const rows = [
     ...mapClientRows(invoice),
-    ...details.filter((row) => row !== number && row !== date),
+    ...details
+      .filter((row) => row !== number && row !== date)
+      // An expenditure's vendor bill number, worded as the number above it.
+      .map((row) =>
+        row.key === "invoiceNumber"
+          ? { ...row, label: numberLabel(row.label) }
+          : row
+      ),
   ].map(withoutColon);
 
   /* Items: the specification tables, then the TOTAL row. */
@@ -5160,36 +5215,18 @@ export const buildTtbTechnologiesView = (root: unknown) => {
     },
   };
 
-  /* The quotation's sentence with the total in figures and in words, then the notes. */
+  /* The notes, under the business's own Notes label: nothing here is the template's text. */
   const { words, notes } = base;
-  const agreement =
-    quotation && words && !base.totals.hidden
-      ? {
-          price: contractPrice(asRecord(invoice.finalTotal).total, ctx),
-          words: words.value,
-          wordsHidden: words.hiddenBySetting,
-        }
-      : null;
-  const notesTitle = notes ? notes.title : text(labels.notes);
-  const statement =
-    notes || agreement
-      ? {
-          title:
-            quotation && (!notesTitle || DEFAULT_NOTES_TITLE.test(notesTitle))
-              ? QUOTATION_NOTES_TITLE
-              : notesTitle || "Notes",
-          agreement,
-          blocks: notes ? notes.blocks : [],
-        }
-      : null;
 
   const typeTitle = text(base.title);
   return {
     ...base,
     letterhead,
-    // The sample prints no title: its first row says "Quotation Number". A quotation named
-    // otherwise ("Estimate", "Proforma") and every other document print theirs.
-    title: quotation && /^quotation$/i.test(typeTitle) ? "" : typeTitle,
+    // A quotation prints no title, status tag or subtitle, whatever they say (user, 2026-12-23;
+    // the sample has none: its first row says "Quotation Number"). Other documents print theirs.
+    title: quotation ? "" : typeTitle,
+    subtitle: quotation ? "" : base.subtitle,
+    status: quotation ? null : base.status,
     number: number
       ? { label: numberLabel(number.label), value: number.value }
       : null,
@@ -5215,9 +5252,13 @@ export const buildTtbTechnologiesView = (root: unknown) => {
     },
     table,
     totals: { ...base.totals, inTable: plain },
-    // The words are in the sentence on a quotation.
-    words: agreement ? null : words,
-    statement,
+    words,
+    statement: notes
+      ? {
+          title: notes.title || text(labels.notes) || "Notes",
+          blocks: notes.blocks,
+        }
+      : null,
     terms: base.terms.map((group) => ({
       title: group.title,
       items: mapTermItems(group.items),
@@ -5255,6 +5296,7 @@ export const registerTtbTechnologiesHelpers = (
   HB.registerHelper("tbView", (root: unknown) =>
     buildTtbTechnologiesView(root)
   );
+  HB.registerHelper("tbParts", (value: unknown) => boldParts(value));
   HB.registerHelper("tbLeadBlock", (block: unknown) => isLeadBlock(block));
   // `{{tbDate value offset}}` — Handlebars appends its options object, so only a string or
   // number second argument is an offset.
@@ -6384,6 +6426,8 @@ const flowAt = (length: FlowLength, page: number): number =>
 // Kept back from the page's foot where the table ends a page the content after it does not
 // share (flowFiller), on top of the stretch's own slack.
 const NEXT_PAGE_KEEP = 24;
+// Room under what follows the table on its page below which it is taken to move on (flowFiller).
+const NEAR_FIT = 24;
 
 /*
  * A unit that ends this close to its page's end, either side, may fall on either page as it
@@ -6398,6 +6442,8 @@ export interface FlowPlaced {
   end: FlowLength;
   // Cut by a page break: starts on an earlier page than it ends on.
   broken?: boolean;
+  // Moved whole off the page it began on (taller than a page, it is cut further on all the same).
+  moved?: boolean;
 }
 
 /*
@@ -6435,6 +6481,7 @@ const placeUnits = (
     const top = (): FlowLength => ({ c: unit.top + shift.c, k: shift.k });
     const bottom = (): FlowLength => ({ c: unit.bottom + shift.c, k: shift.k });
     let broken = false;
+    let moved = false;
     for (
       let guard = 0;
       guard < 200 &&
@@ -6465,6 +6512,7 @@ const placeUnits = (
       } else if (!unit.fluid && !firstOnPage) {
         // Moves whole to the next page, its spacing above it dropped.
         if (near) nearMoves.add(at);
+        if (!broken) moved = true;
         index += 1;
         const next = pageStart(index, unit);
         const was = top();
@@ -6494,6 +6542,7 @@ const placeUnits = (
       bottom: bottom(),
       end: regionEnd(index, unit),
       broken,
+      moved,
     });
   });
   return { placed, cut: cutAt, doubt, nearMoves };
@@ -6539,6 +6588,29 @@ export const flowFiller = (
     const rest = { c: kept.c - NEXT_PAGE_KEEP, k: kept.k };
     return flowAt(rest, page) > 0 ? rest : undefined;
   }
+  /*
+   * The block right under the table (its own Total row passed over) fits on its page by a hair:
+   * Chrome lays out a few px apart from the measure, and where it moved the block on after all
+   * the table ended part way down the page with nothing under it (Professional, 2026-12-22).
+   * Sent on deliberately, the table running down this page; only where the document goes on to
+   * the next page anyway.
+   */
+  const nextAt = units.findIndex((unit, n) => n > anchor && unit.group !== 0);
+  const block = units[nextAt];
+  if (
+    !lastPageOnly &&
+    block &&
+    !block.fluid &&
+    !block.tail &&
+    placed[nextAt].page === at.page &&
+    placed[nextAt + 1]?.page > at.page &&
+    !units[nextAt + 1].tail &&
+    flowAt(roomBelow(placed[nextAt]), page) < NEAR_FIT
+  ) {
+    const kept = roomBelow(placed[nextAt - 1]);
+    const rest = { c: kept.c - NEXT_PAGE_KEEP, k: kept.k };
+    return flowAt(rest, page) > 0 ? rest : undefined;
+  }
   const best = (after.length ? after : [at])
     .map(roomBelow)
     .reduce((least, next) =>
@@ -6563,7 +6635,6 @@ export const flowBreakFills = (
   agree: (upTo: number) => boolean = () => true
 ): { unit: number; room: FlowLength }[] => {
   const { placed, cut, doubt, nearMoves } = placeUnits(units, layout);
-  const limit = Math.min(cut, doubt);
   // A fill that makes a unit move which might have fitted shifts every page after it onto the
   // layout simulated here: only safe while none of the table's own units (its Total row too)
   // is too near its page's foot (2026-11-12: page 2 came out a little fuller, the Total row
@@ -6574,7 +6645,16 @@ export const flowBreakFills = (
   );
   const mayForce = doubt > lastOfTable && cut > lastOfTable;
   const fills: { unit: number; room: FlowLength }[] = [];
-  for (let at = 0; at < anchor && at + 1 < limit; at += 1) {
+  // The unit after the break may itself only just fit its own page, or be cut there, taller than
+  // a page: it leaves this one either way (2026-12-23: the page before a page-tall item was left
+  // two thirds empty).
+  for (
+    let at = 0;
+    at < anchor &&
+    at < doubt &&
+    (at + 1 < cut || (at + 1 === cut && Boolean(placed[at + 1].moved)));
+    at += 1
+  ) {
     const room = roomBelow(placed[at]);
     const filled =
       units[at].group === 0 &&
@@ -6870,7 +6950,12 @@ const flowUnits = (
       } else if (row.length > 1) {
         push({ top: box(child).top, bottom: rowBottom }, join, row);
         if (row.some((el) => el.contains(filler))) anchor = units.length - 1;
-      } else if (child instanceof HTMLTableElement) {
+      } else if (
+        child instanceof HTMLTableElement &&
+        // The totals print as one block: taken row by row, the stretch left room for the rows
+        // it reckoned would fit, and the whole box went over (2026-12-23).
+        (child.contains(filler) || !avoids(style.breakInside))
+      ) {
         table(child, join);
       } else if (avoids(style.breakInside)) {
         push({ ...box(child) }, join, [child]);
@@ -7008,6 +7093,20 @@ const STRETCH_STYLE_ID = "tb-stretch-pages";
 const PAGE_HEIGHTS: [number, number] = [280, 1800];
 
 /*
+ * A browser's own print matches its media queries against the paper less the print dialog's
+ * margins (A4: 794 px with none, 718 px with Chrome's default), not the page the @page margins
+ * leave (757 px), which is what it lays out and what 100vh is: a query on the laid-out width
+ * never matched, and the table was not stretched (2026-12-23). The page itself is known, the
+ * document's paper, so its rules are written for that one height, and hold while the dialog's
+ * paper is that one, its margins at most this (both sides together): turned or changed, the
+ * table is left as it is.
+ */
+const PAPER_MARGINS = 80;
+// A browser's own print comes out up to a line taller than it is measured: kept back too, or a
+// last block that just fitted went to a page of its own (the bank box, 2026-12-23).
+const BROWSER_SLACK = 24;
+
+/*
  * An item lengthened at a page break runs to the page's foot less this (as the E-commerce
  * template): its row's rule then lands on the page piece's closing rule, not above it.
  */
@@ -7019,9 +7118,8 @@ export const stretchPrintRules = (
   layout: Omit<FlowLayout, "page">,
   zoom: number,
   slack: number,
-  // Only on a page this wide (CSS px, min and max): laid out at another width (a browser's
-  // print dialog turned the paper), the units' heights are not these.
-  pageWidth?: [number, number],
+  // A browser's own print: the document's paper (CSS px). See PAPER_MARGINS.
+  paper?: { width: number; height: number },
   /*
    * The same units measured with the text a touch wider than it prints (is-flow-measure):
    * Chrome prints text a little wider than it lays it out, so each row prints between the two
@@ -7030,11 +7128,6 @@ export const stretchPrintRules = (
    */
   wide?: FlowUnit[]
 ): string => {
-  const widthQuery = pageWidth
-    ? ` and (min-width: ${Math.floor(
-        pageWidth[0]
-      )}px) and (max-width: ${Math.ceil(pageWidth[1])}px)`
-    : "";
   const z = compactDecimal(zoom);
   const breakKeep = Math.max(BREAK_SLACK, slack);
   const length = (room: FlowLength, keep: number) => {
@@ -7096,6 +7189,19 @@ export const stretchPrintRules = (
     }
     return parts.join(" ");
   };
+  if (paper) {
+    const css = body(Math.floor(paper.height));
+    const range = (side: string, size: number) =>
+      `(min-${side}: ${Math.floor(
+        size - PAPER_MARGINS
+      )}px) and (max-${side}: ${Math.ceil(size + 2)}px)`;
+    return css
+      ? `@media print and ${range("width", paper.width)} and ${range(
+          "height",
+          paper.height
+        )} { ${css} }`
+      : "";
+  }
   const rules: string[] = [];
   let open: { from: number; to: number; css: string } | undefined;
   const close = () => {
@@ -7103,7 +7209,7 @@ export const stretchPrintRules = (
       rules.push(
         `@media print and (min-height: ${open.from}px) and (max-height: ${
           open.to + 0.999
-        }px)${widthQuery} { ${open.css} }`
+        }px) { ${open.css} }`
       );
     open = undefined;
   };
@@ -7192,27 +7298,22 @@ export const stretchItemTable = (root: ParentNode = document): void => {
       1);
   const slack =
     STRETCH_SLACK +
-    (htmlZoom > 1 ? STRETCH_ZOOM_SLACK * (1 - 1 / htmlZoom) : 0);
+    (htmlZoom > 1 ? STRETCH_ZOOM_SLACK * (1 - 1 / htmlZoom) : 0) +
+    (doc.classList.contains("is-browser-print") ? BROWSER_SLACK : 0);
   let style = document.getElementById(STRETCH_STYLE_ID);
   if (!style) {
     style = document.createElement("style");
     style.id = STRETCH_STYLE_ID;
     document.head.appendChild(style);
   }
-  /*
-   * A browser's own print was laid out at the document's own orientation (prepareBrowserPrint):
-   * the stretch holds on a page of that width only, give or take the browser's margins; turned,
-   * the table is left as it is (as the E-commerce template, 60f1e76).
-   */
-  const laid = doc.classList.contains("is-browser-print")
-    ? doc.getBoundingClientRect().width
-    : 0;
-  const pageWidth: [number, number] | undefined =
-    laid > 0
-      ? [
-          (laid / htmlZoom - BROWSER_WIDTH_SLACK) * htmlZoom,
-          (laid / htmlZoom + BROWSER_WIDTH_SLACK) * htmlZoom,
-        ]
+  // A browser's own print was laid out for the document's own paper (prepareBrowserPrint).
+  const paperWidth = Number(doc.dataset.tbPaperWidth);
+  const paperHeight = Number(doc.dataset.tbPaperHeight);
+  const paper =
+    doc.classList.contains("is-browser-print") &&
+    paperWidth > 0 &&
+    paperHeight > 0
+      ? { width: paperWidth, height: paperHeight }
       : undefined;
   const css = flow
     ? stretchPrintRules(
@@ -7221,7 +7322,7 @@ export const stretchItemTable = (root: ParentNode = document): void => {
         flow.layout,
         zoom,
         slack,
-        pageWidth,
+        paper,
         wide?.units
       )
     : "";

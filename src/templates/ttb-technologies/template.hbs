@@ -8,13 +8,13 @@
   Order: letterhead (rule, logo | business, website | email band), title (not on a plain
   quotation), details table (number | date, the client, other details), Shipped From | Shipped
   To | Transport, E-Invoice | E-Way Bill, items with the TOTAL row, totals (when they say more
-  than that row), the statement (the notes, after the quotation's sentence), Terms, Additional
+  than that row), the notes, Terms, Additional
   Information, attachments, summaries, bank | signature, the enquiry line.
   data-testid / data-section / data-col are test hooks; data-ceres-* are the host's live
   update targets.
 --}}
 {{#with (tbView @root) as |view|}}
-<div class="tb-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-tb-currency="{{@root.invoice.currency}}" data-tb-digits="{{view.print.moneyDigits}}" data-testid="invoice-root" data-tb-side-margin="{{view.print.sideMargin}}" data-tb-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--tb-text-scale: {{view.print.textScale}}; --tb-print-scale: {{view.print.printScale}}; --tb-print-width: {{view.print.printWidth}}px; --tb-browser-print-width: {{view.print.browserPrintWidth}}px; --tb-print-base: {{view.print.printBase}}px; --tb-browser-print-height: {{view.print.browserPrintHeight}}px; --tb-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --tb-theme: {{view.theme.accent}}; --tb-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --tb-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --tb-script-font: {{{view.script.font}}};{{/if}}">
+<div class="tb-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-tb-currency="{{@root.invoice.currency}}" data-tb-digits="{{view.print.moneyDigits}}" data-testid="invoice-root" data-tb-side-margin="{{view.print.sideMargin}}" data-tb-paper-width="{{view.print.paperWidth}}" data-tb-paper-height="{{view.print.paperHeight}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--tb-text-scale: {{view.print.textScale}}; --tb-print-scale: {{view.print.printScale}}; --tb-print-width: {{view.print.printWidth}}px; --tb-browser-print-width: {{view.print.browserPrintWidth}}px; --tb-print-base: {{view.print.printBase}}px; --tb-browser-print-height: {{view.print.browserPrintHeight}}px; --tb-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --tb-theme: {{view.theme.accent}}; --tb-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --tb-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --tb-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="tb-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -147,7 +147,7 @@
               {{#each view.rows}}
                 <tr data-role="{{key}}"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}>
                   <th scope="row">{{label}}</th>
-                  <td colspan="2" class="{{#if isNum}}tb-num{{/if}}{{#if isEmail}}tb-email{{/if}}">{{#if isDate}}{{tbDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</td>
+                  <td colspan="2" class="{{#if isNum}}tb-num{{/if}}{{#if isEmail}}tb-email{{/if}}">{{#if isDate}}{{tbDate value @root.invoice.ownerOffset}}{{else}}{{#each (tbParts value)}}{{#if bold}}<strong>{{text}}</strong>{{else}}{{text}}{{/if}}{{/each}}{{/if}}</td>
                 </tr>
               {{/each}}
             </tbody>
@@ -261,7 +261,7 @@
                         <tr class="tb-name-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-name-row" data-item-index="{{itemIndex}}">
                           <td class="tb-col-serial" data-col="sr" rowspan="2">{{#if serial}}<span class="tb-num" data-testid="num">{{serial}}</span>{{/if}}</td>
                           <td colspan="{{detailColspan}}">
-                            <span class="tb-item-name">{{name}}</span>
+                            <span class="tb-item-name">{{#each (tbParts name)}}{{#if bold}}<strong>{{text}}</strong>{{else}}{{text}}{{/if}}{{/each}}</span>
                             {{#if inlineCodes.length}}<span class="tb-item-codes">{{#each inlineCodes}}<span class="tb-item-code">{{this}}</span>{{/each}}</span>{{/if}}
                           </td>
                         </tr>
@@ -275,7 +275,7 @@
                                 <div class="tb-item-thumbnail">{{> CeresImage src=../thumbnail alt=../name class="tb-thumbnail" href=../thumbnail}}</div>
                               {{/if}}
                               {{#unless ../nameRow}}
-                                <span class="tb-item-name">{{../name}}</span>
+                                <span class="tb-item-name">{{#each (tbParts ../name)}}{{#if bold}}<strong>{{text}}</strong>{{else}}{{text}}{{/if}}{{/each}}</span>
                                 {{#if ../inlineCodes.length}}<span class="tb-item-codes">{{#each ../inlineCodes}}<span class="tb-item-code">{{this}}</span>{{/each}}</span>{{/if}}
                               {{/unless}}
                               {{#if ../hasDetail}}
@@ -403,7 +403,7 @@
             </div>
           {{/if}}
 
-          {{!-- The notes in a titled box; on a quotation its fixed sentence comes first. --}}
+          {{!-- The notes, under their own label. --}}
           {{#if view.statement}}
             <div class="tb-part tb-statement" data-testid="section" data-section="notes">
               <table class="tb-lines is-full" role="presentation">
@@ -411,9 +411,6 @@
                 <tfoot class="tb-lines-foot" aria-hidden="true"><tr><td></td></tr></tfoot>
                 <tbody>
                   <tr class="tb-line tb-line-title"><td class="tb-line-cell"><h2 class="tb-bar" data-role="title">{{view.statement.title}}</h2></td></tr>
-                  {{#with view.statement.agreement as |deal|}}
-                    <tr class="tb-line tb-agreement" data-testid="agreement"><td class="tb-line-cell"><p>We agree to supply the above goods in accordance with the technical specifications for a total contract price of <strong data-role="contract-price">{{deal.price}}</strong> (Amount in figures) <span class="{{#if deal.wordsHidden}}is-hidden-by-words-setting{{/if}}" data-ceres-total-in-words><strong>{{deal.words}}</strong> (amount in words) </span>within the period specified in the Invitation for Quotations.</p></td></tr>
-                  {{/with}}
                   {{#each view.statement.blocks}}
                     <tr class="tb-line tb-notes{{#if (tbLeadBlock this)}} is-lead{{/if}}"><td class="tb-line-cell"><div class="tb-note-body">{{> MarkdownViewer (prepareMarkdownViewerData this) }}</div></td></tr>
                   {{/each}}
@@ -431,7 +428,7 @@
                 <tbody>
                   <tr class="tb-line tb-line-title tb-terms"><td class="tb-line-cell"><h2 class="tb-bar" data-role="title">{{title}}</h2></td></tr>
                   {{#each items}}
-                    <tr class="tb-line tb-term{{#if isStripe}} is-stripe{{/if}}{{#if isLead}} is-lead{{/if}}"><td class="tb-line-cell"><div class="tb-term-row"><span class="tb-term-no" aria-hidden="true"></span><div class="tb-term-text">{{#if text}}<p>{{text}}</p>{{/if}}{{#if points.length}}<ul class="tb-points">{{#each points}}<li>{{this}}</li>{{/each}}</ul>{{/if}}</div></div></td></tr>
+                    <tr class="tb-line tb-term{{#if isStripe}} is-stripe{{/if}}{{#if isLead}} is-lead{{/if}}"><td class="tb-line-cell"><div class="tb-term-row"><span class="tb-term-no" aria-hidden="true"></span><div class="tb-term-text">{{#if text}}<p>{{#each (tbParts text)}}{{#if bold}}<strong>{{text}}</strong>{{else}}{{text}}{{/if}}{{/each}}</p>{{/if}}{{#if points.length}}<ul class="tb-points">{{#each points}}<li>{{#each (tbParts this)}}{{#if bold}}<strong>{{text}}</strong>{{else}}{{text}}{{/if}}{{/each}}</li>{{/each}}</ul>{{/if}}</div></div></td></tr>
                   {{/each}}
                 </tbody>
               </table>
@@ -446,7 +443,7 @@
                 <tbody>
                   {{#if view.additional.title}}<tr class="tb-line tb-line-title"><td class="tb-line-cell"><h2 class="tb-bar" data-role="title">{{view.additional.title}}</h2></td></tr>{{/if}}
                   {{#each view.additional.rows}}
-                    <tr class="tb-line"><td class="tb-line-cell"><div class="tb-kv-line tb-kv-row"><span class="tb-kv-label" data-role="ai-label">{{label}}</span><span class="tb-kv-value{{#if isDate}} tb-num{{/if}}" data-role="ai-value">{{#if isDate}}{{tbDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span></div></td></tr>
+                    <tr class="tb-line"><td class="tb-line-cell"><div class="tb-kv-line tb-kv-row"><span class="tb-kv-label" data-role="ai-label">{{label}}</span><span class="tb-kv-value{{#if isDate}} tb-num{{/if}}" data-role="ai-value">{{#if isDate}}{{tbDate value @root.invoice.ownerOffset}}{{else}}{{#each (tbParts value)}}{{#if bold}}<strong>{{text}}</strong>{{else}}{{text}}{{/if}}{{/each}}{{/if}}</span></div></td></tr>
                   {{/each}}
                 </tbody>
               </table>
