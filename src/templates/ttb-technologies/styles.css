@@ -11,8 +11,10 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZJhjo2B.woff") format("woff");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZJhjo2B.woff")
+    format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
+    U+FE2E-FE2F;
 }
 
 @font-face {
@@ -20,7 +22,8 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZthjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZthjo2B.woff")
+    format("woff");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -29,7 +32,8 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZNhjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZNhjo2B.woff")
+    format("woff");
   unicode-range: U+1F00-1FFF;
 }
 
@@ -38,8 +42,10 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZxhjo2B.woff") format("woff");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZxhjo2B.woff")
+    format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1,
+    U+03A3-03FF;
 }
 
 @font-face {
@@ -47,8 +53,11 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZBhjo2B.woff") format("woff");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZBhjo2B.woff")
+    format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
 }
 
 @font-face {
@@ -56,8 +65,11 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZFhjo2B.woff") format("woff");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZFhjo2B.woff")
+    format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -65,8 +77,11 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjg.woff") format("woff");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjg.woff")
+    format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -74,8 +89,10 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZJhjo2B.woff") format("woff");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZJhjo2B.woff")
+    format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
+    U+FE2E-FE2F;
 }
 
 @font-face {
@@ -83,7 +100,8 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZthjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZthjo2B.woff")
+    format("woff");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -92,7 +110,8 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZNhjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZNhjo2B.woff")
+    format("woff");
   unicode-range: U+1F00-1FFF;
 }
 
@@ -101,8 +120,10 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZxhjo2B.woff") format("woff");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZxhjo2B.woff")
+    format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1,
+    U+03A3-03FF;
 }
 
 @font-face {
@@ -110,8 +131,11 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZBhjo2B.woff") format("woff");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZBhjo2B.woff")
+    format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
 }
 
 @font-face {
@@ -119,8 +143,11 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZFhjo2B.woff") format("woff");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZFhjo2B.woff")
+    format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -128,8 +155,11 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjg.woff") format("woff");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjg.woff")
+    format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -137,8 +167,10 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZJhjo2B.woff") format("woff");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZJhjo2B.woff")
+    format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
+    U+FE2E-FE2F;
 }
 
 @font-face {
@@ -146,7 +178,8 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZthjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZthjo2B.woff")
+    format("woff");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -155,7 +188,8 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZNhjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZNhjo2B.woff")
+    format("woff");
   unicode-range: U+1F00-1FFF;
 }
 
@@ -164,8 +198,10 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZxhjo2B.woff") format("woff");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZxhjo2B.woff")
+    format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1,
+    U+03A3-03FF;
 }
 
 @font-face {
@@ -173,8 +209,11 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZBhjo2B.woff") format("woff");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZBhjo2B.woff")
+    format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
 }
 
 @font-face {
@@ -182,8 +221,11 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZFhjo2B.woff") format("woff");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZFhjo2B.woff")
+    format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -191,8 +233,11 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjg.woff") format("woff");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjg.woff")
+    format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -200,8 +245,10 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZJhjo2B.woff") format("woff");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZJhjo2B.woff")
+    format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
+    U+FE2E-FE2F;
 }
 
 @font-face {
@@ -209,7 +256,8 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZthjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZthjo2B.woff")
+    format("woff");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -218,7 +266,8 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZNhjo2B.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZNhjo2B.woff")
+    format("woff");
   unicode-range: U+1F00-1FFF;
 }
 
@@ -227,8 +276,10 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZxhjo2B.woff") format("woff");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZxhjo2B.woff")
+    format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1,
+    U+03A3-03FF;
 }
 
 @font-face {
@@ -236,8 +287,11 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZBhjo2B.woff") format("woff");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZBhjo2B.woff")
+    format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
 }
 
 @font-face {
@@ -245,8 +299,11 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZFhjo2B.woff") format("woff");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZFhjo2B.woff")
+    format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -254,8 +311,11 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjg.woff") format("woff");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjg.woff")
+    format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* Carlito (the metrics of the client's Calibri), static faces for the same reason. */
@@ -264,8 +324,10 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDqBSkUE.woff") format("woff");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDqBSkUE.woff")
+    format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
+    U+FE2E-FE2F;
 }
 
 @font-face {
@@ -273,7 +335,8 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDOBSkUE.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDOBSkUE.woff")
+    format("woff");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -282,7 +345,8 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDuBSkUE.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDuBSkUE.woff")
+    format("woff");
   unicode-range: U+1F00-1FFF;
 }
 
@@ -291,8 +355,10 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDSBSkUE.woff") format("woff");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDSBSkUE.woff")
+    format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1,
+    U+03A3-03FF;
 }
 
 @font-face {
@@ -300,8 +366,11 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDiBSkUE.woff") format("woff");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDiBSkUE.woff")
+    format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
 }
 
 @font-face {
@@ -309,8 +378,11 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDmBSkUE.woff") format("woff");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDmBSkUE.woff")
+    format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -318,8 +390,11 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDeBSg.woff") format("woff");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn9SDPw3m-pk039DDeBSg.woff")
+    format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -327,8 +402,10 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXclVdhC.woff") format("woff");
-  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXclVdhC.woff")
+    format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F,
+    U+FE2E-FE2F;
 }
 
 @font-face {
@@ -336,7 +413,8 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWX4lVdhC.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWX4lVdhC.woff")
+    format("woff");
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
@@ -345,7 +423,8 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXYlVdhC.woff") format("woff");
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXYlVdhC.woff")
+    format("woff");
   unicode-range: U+1F00-1FFF;
 }
 
@@ -354,8 +433,10 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXklVdhC.woff") format("woff");
-  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXklVdhC.woff")
+    format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1,
+    U+03A3-03FF;
 }
 
 @font-face {
@@ -363,8 +444,11 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXUlVdhC.woff") format("woff");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXUlVdhC.woff")
+    format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1,
+    U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329,
+    U+1EA0-1EF9, U+20AB;
 }
 
 @font-face {
@@ -372,8 +456,11 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXQlVdhC.woff") format("woff");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXQlVdhC.woff")
+    format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 @font-face {
@@ -381,8 +468,11 @@
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXolVQ.woff") format("woff");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  src: url("https://fonts.gstatic.com/s/carlito/v4/3Jn4SDPw3m-pk039BIykWXolVQ.woff")
+    format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /*
@@ -433,25 +523,27 @@
   --tb-tint: var(--tb-paper);
   --tb-rule: 1px solid var(--tb-line);
   --tb-lh: 1.5; /* 12 px on 18 px (design) */
-  --tb-font: var(--subtitle-font, "Ceres Inter"), var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
-  --tb-title-font: var(--title-font, "Ceres Inter"), var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
+  --tb-font: var(--subtitle-font, "Ceres Inter"),
+    var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
+  --tb-title-font: var(--title-font, "Ceres Inter"),
+    var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
   --tb-table-font: var(--tb-font);
   --tb-label-font: var(--tb-font);
 
   /* Type scale (design): 12 px text, 13 px captions and section titles, 14 px names and the
      grand total, 20 px title. */
-  --tb-font-size-code: 13px; /* SKU, HSN/SAC, unit under an item (user, 2026-11-13) */
-  --tb-font-size-xs: 13px;
-  --tb-font-size-sm: 13px;
-  --tb-font-size-s: 13px;
-  --tb-font-size-base: 13px;
-  --tb-font-size-caption: 13px;
-  --tb-font-size-section: 13px;
-  --tb-font-size-name: 13px;
-  --tb-font-size-grand: 13px;
-  --tb-font-size-xl: 13px; /* the title bar */
-  --tb-font-size-company: 13px; /* the business's name in the header */
-  --tb-font-size-status: 13px; /* 0.6 of the title, as Refrens' tag */
+  --tb-font-size-code: 14px; /* SKU, HSN/SAC, unit under an item (user, 2026-11-13) */
+  --tb-font-size-xs: 14px;
+  --tb-font-size-sm: 14px;
+  --tb-font-size-s: 14px;
+  --tb-font-size-base: 14px;
+  --tb-font-size-caption: 14px;
+  --tb-font-size-section: 14px;
+  --tb-font-size-name: 14px;
+  --tb-font-size-grand: 14px;
+  --tb-font-size-xl: 14px; /* the title bar */
+  --tb-font-size-company: 14px; /* the business's name in the header */
+  --tb-font-size-status: 14px; /* 0.6 of the title, as Refrens' tag */
   --tb-gutter: 20px;
   --tb-section-gap: 0px; /* the frame's parts meet on one rule */
   --tb-pad: 8px; /* inside every ruled cell */
@@ -826,7 +918,11 @@
   grid-column: 2;
 }
 
-.tb-cards:has(> .tb-compliance.is-empty:not(:has(.tb-irn-value:not(:empty), .tb-qr:not(.is-empty)))) {
+.tb-cards:has(
+    > .tb-compliance.is-empty:not(
+        :has(.tb-irn-value:not(:empty), .tb-qr:not(.is-empty))
+      )
+  ) {
   display: none;
 }
 
@@ -968,7 +1064,8 @@
 
 /* The last item's rule is the table's foot (print: the corner footer draws it per page). */
 .tb-items > tbody:last-of-type > tr:last-child:not(.tb-filler) > td {
-  border-bottom: var(--tb-close-width, 1px) solid var(--tb-close-line, var(--tb-line));
+  border-bottom: var(--tb-close-width, 1px) solid
+    var(--tb-close-line, var(--tb-line));
 }
 
 /* A name on a row of its own (Item Name Full Width) reads with the figures under it: no rule
@@ -1211,7 +1308,8 @@
 }
 
 /* HSN and Tax Summary: every column the same width. */
-.tb-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
+.tb-widget-table:is([data-section="hsn"], [data-section="tax-summary"])
+  .ceres-table.is-even {
   width: 100%;
   table-layout: fixed;
 }
@@ -1323,8 +1421,14 @@
   line-height: inherit;
 }
 
-.tb-doc .tb-item-desc .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6),
-.tb-doc .tb-note-body .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6) {
+.tb-doc
+  .tb-item-desc
+  .toastui-editor-contents
+  :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6),
+.tb-doc
+  .tb-note-body
+  .toastui-editor-contents
+  :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6) {
   margin: 0;
   color: inherit;
   font-size: inherit;
@@ -1334,11 +1438,13 @@
 .tb-doc
   .tb-item-desc
   .toastui-editor-contents
-  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div),
+  > *
+  + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div),
 .tb-doc
   .tb-note-body
   .toastui-editor-contents
-  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div) {
+  > *
+  + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div) {
   margin-top: 4px; /* paragraphs close, like list points */
 }
 
@@ -1385,8 +1491,6 @@
 .tb-doc .tb-note-body .toastui-editor-contents ul > li::before {
   background-color: currentcolor;
 }
-
-
 
 /* ------------------------------------------------------------ narrow screens */
 
@@ -1528,7 +1632,6 @@
     background-color: var(--tb-paper);
   }
 
-
   /* A table in a description or note breaks between its rows, its headings repeated at the top
      of every page it spans (user, 2026-10-19). */
   .tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents thead {
@@ -1538,7 +1641,6 @@
   .tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents tr {
     break-inside: avoid;
   }
-
 
   /* The totals stay together. */
   .tb-totals-table {
@@ -1629,7 +1731,6 @@
     display: table-header-group;
   }
 
-
   /*
    * Chrome stops repeating a page header (and the footer's spacer) taller than about a quarter
    * of the page: a full-width letterhead on a landscape page lost its copies after page 1
@@ -1670,7 +1771,11 @@
     display: none;
   }
 
-  body:not([class~="isDibella"]) .tb-doc:not(.is-pageless) .tb-page-frame > * > tr.tb-page-margin {
+  body:not([class~="isDibella"])
+    .tb-doc:not(.is-pageless)
+    .tb-page-frame
+    > *
+    > tr.tb-page-margin {
     display: table-row;
   }
 
@@ -1684,7 +1789,11 @@
     display: none;
   }
 
-  body[class~="isDibella"] .tb-doc:not(.is-pageless) .tb-page-frame > * > tr.tb-stamp-room {
+  body[class~="isDibella"]
+    .tb-doc:not(.is-pageless)
+    .tb-page-frame
+    > *
+    > tr.tb-stamp-room {
     display: table-row;
   }
 
@@ -1697,18 +1806,30 @@
   }
 
   /* The service's stamped letterhead and footer sit right on its margins: the same 24 px gap. */
-  body[class~="isDibella"] .tb-doc:not(.is-pageless) .tb-page-frame-header:has(.tb-letterhead.no-dibella:not(.is-empty)) > tr.tb-stamp-room.is-top > td {
+  body[class~="isDibella"]
+    .tb-doc:not(.is-pageless)
+    .tb-page-frame-header:has(.tb-letterhead.no-dibella:not(.is-empty))
+    > tr.tb-stamp-room.is-top
+    > td {
     height: calc(var(--tb-stamp-top, 0px) + var(--tb-letterhead-gap));
   }
 
-  body[class~="isDibella"] .tb-doc:not(.is-pageless) .tb-page-frame-footer:has(.tb-footer-spacer.no-dibella:not(.is-empty)) > tr.tb-stamp-room.is-bottom > td {
+  body[class~="isDibella"]
+    .tb-doc:not(.is-pageless)
+    .tb-page-frame-footer:has(.tb-footer-spacer.no-dibella:not(.is-empty))
+    > tr.tb-stamp-room.is-bottom
+    > td {
     height: calc(var(--tb-stamp-bottom, 0px) + var(--tb-letterhead-gap));
   }
 
   /* The PDF service's own "electronically generated" line, as it prints it on Refrens'
      templates: centred at the foot of every page, at the template's smallest size, 10 px
      (helpers.ts ownSignatureNote). */
-  body[class~="isDibella"] .tb-doc:not(.is-pageless) .tb-page-frame > * > tr.tb-signature-note {
+  body[class~="isDibella"]
+    .tb-doc:not(.is-pageless)
+    .tb-page-frame
+    > *
+    > tr.tb-signature-note {
     display: table-row;
   }
 
@@ -1716,7 +1837,7 @@
     margin: 0;
     padding-top: 12px;
     color: var(--tb-ink);
-    font-size: calc(13px * var(--tb-text-scale, 1));
+    font-size: calc(14px * var(--tb-text-scale, 1));
     line-height: 1.4;
     text-align: center;
   }
@@ -1732,21 +1853,40 @@
   /* The watermark setting's scale grows the box around its centre: the box is that much
      smaller, so the scaled watermark still fits the room. */
   :root[data-tb-stamp-room] body[class~="isDibella"]::after {
-    --tb-mark-room: calc(100% - var(--tb-stamp-page-top, 0px) - var(--tb-stamp-page-bottom, 0px));
+    --tb-mark-room: calc(
+      100% - var(--tb-stamp-page-top, 0px) - var(--tb-stamp-page-bottom, 0px)
+    );
 
     /* A turned watermark reaches further: |cos| + |sin| of its angle (a square one). */
-    --tb-mark-cos: max(cos(var(--watermark-rotate, 0deg)), -1 * cos(var(--watermark-rotate, 0deg)));
-    --tb-mark-sin: max(sin(var(--watermark-rotate, 0deg)), -1 * sin(var(--watermark-rotate, 0deg)));
+    --tb-mark-cos: max(
+      cos(var(--watermark-rotate, 0deg)),
+      -1 * cos(var(--watermark-rotate, 0deg))
+    );
+    --tb-mark-sin: max(
+      sin(var(--watermark-rotate, 0deg)),
+      -1 * sin(var(--watermark-rotate, 0deg))
+    );
     --tb-mark-turn: calc(var(--tb-mark-cos) + var(--tb-mark-sin));
-    --tb-mark-shrink: max(1, calc(var(--watermark-scale, 1) * var(--tb-mark-turn)));
-    --tb-mark-gap: calc((var(--tb-mark-room) - var(--tb-mark-room) / var(--tb-mark-shrink)) / 2);
+    --tb-mark-shrink: max(
+      1,
+      calc(var(--watermark-scale, 1) * var(--tb-mark-turn))
+    );
+    --tb-mark-gap: calc(
+      (var(--tb-mark-room) - var(--tb-mark-room) / var(--tb-mark-shrink)) / 2
+    );
 
     top: calc(var(--tb-stamp-page-top, 0px) + var(--tb-mark-gap));
     height: calc(var(--tb-mark-room) / var(--tb-mark-shrink));
   }
 
-  body:not([class~="isDibella"]) .tb-doc:not(.is-pageless) .tb-page-frame-header:has(.tb-letterhead:not(.is-empty)) > tr.tb-page-margin,
-  body:not([class~="isDibella"]) .tb-doc:not(.is-pageless) .tb-page-frame-footer:has(.tb-footer-spacer:not(.is-empty)) > tr.tb-page-margin {
+  body:not([class~="isDibella"])
+    .tb-doc:not(.is-pageless)
+    .tb-page-frame-header:has(.tb-letterhead:not(.is-empty))
+    > tr.tb-page-margin,
+  body:not([class~="isDibella"])
+    .tb-doc:not(.is-pageless)
+    .tb-page-frame-footer:has(.tb-footer-spacer:not(.is-empty))
+    > tr.tb-page-margin {
     display: none;
   }
 
@@ -1761,7 +1901,10 @@
   /* A browser's print: the frame's 1 cm top margin row is for the pages after the first; on
      the first it fell under a first-page letterhead (already at the paper's top edge), a 1 cm
      strip between it and the template. The frame starts under the letterhead instead. */
-  body:not([class~="isDibella"]) .tb-doc:not(.is-pageless) > .tb-letterhead:not(.is-empty) + .tb-page-frame {
+  body:not([class~="isDibella"])
+    .tb-doc:not(.is-pageless)
+    > .tb-letterhead:not(.is-empty)
+    + .tb-page-frame {
     margin-top: calc(-1cm / var(--tb-page-zoom, 1));
   }
 
@@ -1783,7 +1926,6 @@
   .tb-doc.is-flow-measure .tb-items * {
     letter-spacing: calc(0.02em - 0.25px);
   }
-
 
   /* A pixel more than the fixed footer: rounded, the footer image's top row landed on the
      table's closing rule at a page's foot and hid it (2026-11-19). */
@@ -1834,17 +1976,26 @@ body[class~="isDibella"]
   display: table-row;
 }
 
-.tb-doc.is-filled .tb-items > tbody > tr:is(:has(+ .tb-filler), :has(+ tr[style*="none"] + .tb-filler)) > td {
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr:is(:has(+ .tb-filler), :has(+ tr[style*="none"] + .tb-filler))
+  > td {
   --tb-sep: 0 0 transparent;
 
   border-bottom: 0;
 }
 
 /* Stretched, the space closes the table: its bottom rule is the outline's. */
-.tb-doc.is-filled .tb-items:not(:has(+ [data-tb-totals-split])) > tbody:last-of-type > tr.tb-filler:last-child > td {
+.tb-doc.is-filled
+  .tb-items:not(:has(+ [data-tb-totals-split]))
+  > tbody:last-of-type
+  > tr.tb-filler:last-child
+  > td {
   --tb-sep: 0 0 transparent;
 
-  border-bottom: var(--tb-close-width, 1px) solid var(--tb-close-line, var(--tb-line));
+  border-bottom: var(--tb-close-width, 1px) solid
+    var(--tb-close-line, var(--tb-line));
 }
 
 .tb-doc.is-filled .tb-items .tb-filler > td {
@@ -1858,7 +2009,11 @@ body[class~="isDibella"]
    column rules under such a row are hidden anyway (below). */
 
 /* A full-width description beside its own # cell: that column runs on into the space, unruled. */
-.tb-doc.is-filled .tb-items > tbody > tr.tb-detail-row:has(> td.tb-col-serial):has(+ .tb-filler) > td.tb-col-serial {
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr.tb-detail-row:has(> td.tb-col-serial):has(+ .tb-filler)
+  > td.tb-col-serial {
   border-bottom: 0;
 }
 
@@ -1867,9 +2022,25 @@ body[class~="isDibella"]
    "why are these lines there"). No width rather than transparent: a transparent rule beside the
    space's bottom rule mitred a notch into it at every column (user, 2026-11-19); each cell
    still fills its column (separate borders), so the columns keep their places. */
-.tb-doc.is-filled .tb-items > tbody > tr:is(.tb-image-row, :has(> td[colspan]:only-child)) + .tb-filler > td:not(:last-child),
-.tb-doc.is-filled .tb-items > tbody > tr:is(.tb-image-row, :has(> td[colspan]:only-child)) + tr[style*="none"] + .tb-filler > td:not(:last-child),
-.tb-doc.is-filled .tb-items > tbody > tr.tb-detail-row:not([style*="none"]):has(> td.tb-col-serial) + .tb-filler > td:not(:last-child, .tb-col-serial) {
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr:is(.tb-image-row, :has(> td[colspan]:only-child))
+  + .tb-filler
+  > td:not(:last-child),
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr:is(.tb-image-row, :has(> td[colspan]:only-child))
+  + tr[style*="none"]
+  + .tb-filler
+  > td:not(:last-child),
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr.tb-detail-row:not([style*="none"]):has(> td.tb-col-serial)
+  + .tb-filler
+  > td:not(:last-child, .tb-col-serial) {
   border-inline-end-width: 0;
 }
 
@@ -1898,12 +2069,29 @@ body[class~="isDibella"]
 /* The space carries on the last item's zebra colour, so it reads as that row running on
    (user, 2026-10-26). */
 .tb-doc.is-filled .tb-items > tbody > tr.is-stripe + .tb-filler > td,
-.tb-doc.is-filled .tb-items > tbody > tr.is-stripe + tr[style*="none"] + .tb-filler > td {
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr.is-stripe
+  + tr[style*="none"]
+  + .tb-filler
+  > td {
   background: var(--tb-zebra);
 }
 
-.tb-doc.is-filled .tb-items > tbody > tr.is-stripe + .tb-filler > td:not(:last-child),
-.tb-doc.is-filled .tb-items > tbody > tr.is-stripe + tr[style*="none"] + .tb-filler > td:not(:last-child) {
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr.is-stripe
+  + .tb-filler
+  > td:not(:last-child),
+.tb-doc.is-filled
+  .tb-items
+  > tbody
+  > tr.is-stripe
+  + tr[style*="none"]
+  + .tb-filler
+  > td:not(:last-child) {
   box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
 }
 
@@ -2062,7 +2250,6 @@ body[class~="isDibella"]
     border-bottom-width: 0;
   }
 
-
   /* One solid ground under the totals: painted cell by cell, the hairline seams between their
      empty cells let the stretch column rules (columnRules) show through. */
 
@@ -2071,7 +2258,6 @@ body[class~="isDibella"]
   .tb-items[data-tb-totals-split] {
     background-color: var(--tb-paper);
   }
-
 }
 
 /* ------------------------------------------------------------ phones and tablets */
@@ -2095,11 +2281,19 @@ body[class~="isDibella"]
   .tb-doc .tb-items:is(.is-cards, .is-grid),
   .tb-doc .tb-items:is(.is-cards, .is-grid) > :is(thead, tbody),
   .tb-doc .tb-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr,
-  .tb-doc .tb-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td) {
     display: block;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td) {
     --tb-sep: 0 0 transparent;
 
     border: 0;
@@ -2135,57 +2329,86 @@ body[class~="isDibella"]
     background: none;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-name-row, .tb-total-row) {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-name-row, .tb-total-row) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 4px 8px;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-name-row, .tb-total-row) > td {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-name-row, .tb-total-row)
+    > td {
     grid-column: 1 / -1;
     padding: 0;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-name-row) > .tb-col-serial {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-name-row)
+    > .tb-col-serial {
     grid-column: 1;
     font-weight: 600;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-name-row) > :is(.tb-col-name, .tb-col-serial + td) {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-name-row)
+    > :is(.tb-col-name, .tb-col-serial + td) {
     grid-column: 2;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-total-row) > td[data-label] {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-total-row)
+    > td[data-label] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 12px;
     text-align: start;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-total-row) > td[data-label]::before {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-total-row)
+    > td[data-label]::before {
     content: attr(data-label);
     color: var(--tb-muted);
     text-align: start;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-total-row) > td[data-label]:empty {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-total-row)
+    > td[data-label]:empty {
     display: none;
   }
 
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-total-row) > td[data-label]:last-child {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-total-row)
+    > td[data-label]:last-child {
     font-weight: 600;
   }
 
   /* The name on a line of its own above the figures (Item Name Full Width), the
      description and the large images under them: the same card, no rule between. */
   .tb-doc .tb-items:is(.is-cards, .is-grid) .tb-name-row + .tb-item-row,
-  .tb-doc .tb-items:is(.is-cards, .is-grid) :is(.tb-item-row, .tb-detail-row) + :is(.tb-detail-row, .tb-image-row) {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    :is(.tb-item-row, .tb-detail-row)
+    + :is(.tb-detail-row, .tb-image-row) {
     border-top: 0;
     padding-top: 0;
   }
 
   .tb-doc .tb-items:is(.is-cards, .is-grid) .tb-detail-row > .tb-col-serial,
-  .tb-doc .tb-items:is(.is-cards, .is-grid) .tb-total-row > .tb-col-serial:empty {
+  .tb-doc
+    .tb-items:is(.is-cards, .is-grid)
+    .tb-total-row
+    > .tb-col-serial:empty {
     display: none;
   }
 
@@ -2211,7 +2434,10 @@ body[class~="isDibella"]
 
   .tb-doc .tb-items-scroll > .tb-items.is-grid {
     display: grid;
-    grid-template-columns: var(--tb-serial-width, 32px) repeat(var(--tb-figures, 1), minmax(min-content, 1fr));
+    grid-template-columns: var(--tb-serial-width, 32px) repeat(
+        var(--tb-figures, 1),
+        minmax(min-content, 1fr)
+      );
     width: auto;
     min-width: min-content; /* wider than the screen only when the figures need it */
   }
@@ -2228,11 +2454,20 @@ body[class~="isDibella"]
     padding: 0;
   }
 
-  .tb-doc .tb-items-scroll > .tb-items.is-grid > :is(thead, tbody) > :is(.tb-filler, tr[style*="none"]) {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    > :is(thead, tbody)
+    > :is(.tb-filler, tr[style*="none"]) {
     display: none;
   }
 
-  .tb-doc .tb-items-scroll > .tb-items.is-grid > :is(thead, tbody) > tr > :is(th, td) {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td) {
     grid-column: auto;
     padding: 6px 8px;
     text-align: center;
@@ -2256,14 +2491,22 @@ body[class~="isDibella"]
 
   /* What runs across the figures: the item's name, its description and images, group rows.
      Size containment keeps it from widening the figure columns. */
-  .tb-doc .tb-items-scroll > .tb-items.is-grid :is(.tb-item-row, .tb-name-row, .tb-total-row) > :is(.tb-col-name, .tb-col-serial + td) {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    :is(.tb-item-row, .tb-name-row, .tb-total-row)
+    > :is(.tb-col-name, .tb-col-serial + td) {
     grid-column: 2 / -1;
     contain: inline-size;
     text-align: start;
     white-space: normal;
   }
 
-  .tb-doc .tb-items-scroll > .tb-items.is-grid :is(.tb-detail-row, .tb-image-row, .tb-group-row) > td:not(.tb-col-serial) {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    :is(.tb-detail-row, .tb-image-row, .tb-group-row)
+    > td:not(.tb-col-serial) {
     grid-column: 2 / -1;
     contain: inline-size;
     padding: 6px 8px;
@@ -2271,37 +2514,60 @@ body[class~="isDibella"]
     white-space: normal;
   }
 
-  .tb-doc .tb-items-scroll > .tb-items.is-grid > tbody > tr.tb-group-row > td:not(.tb-col-serial) {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    > tbody
+    > tr.tb-group-row
+    > td:not(.tb-col-serial) {
     grid-column: 1 / -1;
   }
 
   /* The first figure under the first heading; the rest follow in order. */
-  .tb-doc .tb-items-scroll > .tb-items.is-grid tr > :nth-child(1 of :not(.tb-col-serial, .tb-col-name)) {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    tr
+    > :nth-child(1 of :not(.tb-col-serial, .tb-col-name)) {
     grid-column-start: 2;
   }
 
-  .tb-doc .tb-items-scroll > .tb-items.is-grid :is(.tb-item-row, .tb-total-row) > td[data-label] {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    :is(.tb-item-row, .tb-total-row)
+    > td[data-label] {
     display: block;
     text-align: center;
   }
 
-  .tb-doc .tb-items-scroll > .tb-items.is-grid :is(.tb-item-row, .tb-total-row) > td[data-label]::before {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    :is(.tb-item-row, .tb-total-row)
+    > td[data-label]::before {
     content: none;
   }
 
-  .tb-doc .tb-items-scroll > .tb-items.is-grid :is(.tb-item-row, .tb-total-row) > td[data-label]:empty,
-  .tb-doc .tb-items-scroll > .tb-items.is-grid .tb-total-row > .tb-col-serial:empty {
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    :is(.tb-item-row, .tb-total-row)
+    > td[data-label]:empty,
+  .tb-doc
+    .tb-items-scroll
+    > .tb-items.is-grid
+    .tb-total-row
+    > .tb-col-serial:empty {
     display: block;
   }
 }
-
 
 /*
  * The totals on a phone screen come straight after the items (user request, 2026-10-24): the
  * right column's boxes join the bottom's own column, the totals first, then the cards, then the
  * signature. Print keeps the totals beside or under the cards (an A5 page is as narrow).
  */
-
 
 /*
  * The summaries on a phone screen (user request, 2026-10-24): fitItemsToScreen (helpers.ts)
@@ -2332,7 +2598,12 @@ body[class~="isDibella"]
     display: none;
   }
 
-  .tb-doc .tb-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    .ceres-table
+    > :is(tbody, tfoot)
+    > tr
+    > td {
     display: block;
     padding: 6px 8px;
     border: 0;
@@ -2342,7 +2613,12 @@ body[class~="isDibella"]
   }
 
   /* Heading | figure, two halves; a long figure widens its half. */
-  .tb-doc .tb-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label] {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    .ceres-table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-label] {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 8px;
@@ -2351,7 +2627,12 @@ body[class~="isDibella"]
   }
 
   /* The heading cell as the table's header: the 20 % tint, theme-coloured text, light rules. */
-  .tb-doc .tb-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label]::before {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    .ceres-table
+    > :is(tbody, tfoot)
+    > tr
+    > td[data-label]::before {
     content: attr(data-label);
     align-self: stretch;
     margin-top: -1px;
@@ -2362,12 +2643,22 @@ body[class~="isDibella"]
     white-space: normal;
   }
 
-  .tb-doc .tb-widget-table.is-stacked .ceres-table > tbody:first-of-type > tr:first-child > td[data-label]:first-child::before {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    .ceres-table
+    > tbody:first-of-type
+    > tr:first-child
+    > td[data-label]:first-child::before {
     border-top-color: var(--tb-line);
   }
 
   /* The footer's Total across the box, in the totals' fill. */
-  .tb-doc .tb-widget-table.is-stacked .ceres-table > tfoot > tr > td:not([data-label], .ceres-table-words) {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    .ceres-table
+    > tfoot
+    > tr
+    > td:not([data-label], .ceres-table-words) {
     font-weight: 600;
   }
 
@@ -2376,11 +2667,16 @@ body[class~="isDibella"]
     grid-column: 2;
   }
 
-  .tb-doc .tb-widget-table.is-stacked td[data-label]:has(> .tb-payment-converted)::before {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    td[data-label]:has(> .tb-payment-converted)::before {
     grid-row: span 2;
   }
 
-  .tb-doc .tb-widget-table.is-stacked :is(.tb-stock-table, .tb-payments-table) td:not(.tb-num) {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    :is(.tb-stock-table, .tb-payments-table)
+    td:not(.tb-num) {
     white-space: normal;
     overflow-wrap: break-word;
   }
@@ -2390,12 +2686,15 @@ body[class~="isDibella"]
   }
 
   /* An empty cell (the footer under a rate, a batch with no maker) prints no line. */
-  .tb-doc .tb-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td:empty {
+  .tb-doc
+    .tb-widget-table.is-stacked
+    .ceres-table
+    > :is(tbody, tfoot)
+    > tr
+    > td:empty {
     display: none;
   }
 }
-
-
 
 /* The Enterprise frame's page rules: these boxes close themselves. */
 .tb-page-frame > * > tr.tb-page-rule {
@@ -2427,33 +2726,48 @@ body[class~="isDibella"]
   --tb-line: #b4c6e7;
   --tb-stripe: #deeaf6;
   --tb-paper: #fff;
-  --tb-font: var(--subtitle-font, "Ceres Inter"), var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
+  --tb-font: var(--subtitle-font, "Ceres Inter"),
+    var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
 
   /* The sample sets its tables in Calibri; Carlito has the same widths. */
-  --tb-table-font: var(--subtitle-font, "Ceres Carlito"), var(--tb-script-font, "Ceres Carlito"), "Noto Sans", sans-serif;
-  --tb-title-font: var(--title-font, "Ceres Inter"), var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
-  --tb-label-font: var(--title-font, "Ceres Carlito"), var(--tb-script-font, "Ceres Carlito"), "Noto Sans", sans-serif;
-  --tb-font-size-base: 13px;
-  --tb-font-size-s: 13px;
-  --tb-font-size-code: 13px;
-  --tb-font-size-status: 13px;
-  --tb-gap: 8px;
-  --tb-pad: 10px;
+  --tb-table-font: var(--subtitle-font, "Ceres Carlito"),
+    var(--tb-script-font, "Ceres Carlito"), "Noto Sans", sans-serif;
+  --tb-title-font: var(--title-font, "Ceres Inter"),
+    var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
+  --tb-label-font: var(--title-font, "Ceres Carlito"),
+    var(--tb-script-font, "Ceres Carlito"), "Noto Sans", sans-serif;
+  --tb-font-size-base: 14px;
+  --tb-font-size-s: 14px;
+  --tb-font-size-code: 14px;
+  --tb-font-size-status: 14px;
+  --tb-gap: 14px;
+  --tb-pad: 12px;
 }
 
-.tb-doc .tb-page-body > :is(.tb-title-bar, .tb-details, .tb-shipping, .tb-box, .tb-items-section, .tb-words, .tb-part, .tb-closing) {
+.tb-doc
+  .tb-page-body
+  > :is(
+    .tb-title-bar,
+    .tb-details,
+    .tb-shipping,
+    .tb-box,
+    .tb-items-section,
+    .tb-words,
+    .tb-part,
+    .tb-closing
+  ) {
   margin-top: calc(var(--tb-gap) * var(--tb-text-scale, 1));
 }
 
 /* A title band. */
 .tb-bar {
-  padding: 4px var(--tb-pad);
+  padding: 6px var(--tb-pad);
   background: var(--tb-accent);
   color: var(--tb-on-accent);
   font-family: var(--tb-title-font);
-  font-size: calc(14px * var(--tb-text-scale, 1));
+  font-size: calc(15px * var(--tb-text-scale, 1));
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.35;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
@@ -2466,9 +2780,9 @@ body[class~="isDibella"]
 
 .tb-head-main {
   display: flex;
-  gap: 16px;
+  gap: 20px;
   align-items: center;
-  padding: 8px 0;
+  padding: 14px 0;
 }
 
 .tb-logo {
@@ -2481,8 +2795,7 @@ body[class~="isDibella"]
   display: block;
   width: auto;
   max-width: 100%;
-  height: auto;
-  max-height: 88px;
+  height: 120px; /* logo and QR codes alike (user, 2026-12-23) */
   border: 0;
   border-radius: 0;
   object-fit: contain;
@@ -2492,16 +2805,21 @@ body[class~="isDibella"]
   flex: 1 1 0;
   min-width: 0;
   color: var(--tb-grey);
-  font-size: calc(13px * var(--tb-text-scale, 1));
-  line-height: 1.35;
+  font-size: calc(14px * var(--tb-text-scale, 1));
+  line-height: 1.4;
+}
+
+/* One gap between the name, the address, the phones and the tax numbers (user, 2026-12-23). */
+.tb-doc .tb-company > p + p {
+  margin-top: calc(5px * var(--tb-text-scale, 1));
 }
 
 .tb-company-name {
   color: var(--tb-strong);
   font-family: var(--tb-title-font);
-  font-size: calc(31px * var(--tb-text-scale, 1));
+  font-size: calc(33px * var(--tb-text-scale, 1));
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
@@ -2515,22 +2833,21 @@ body[class~="isDibella"]
   overflow-wrap: break-word;
 }
 
-/* A bar between two fields, none left hanging at a line's end or start: the row hides what
-   sticks out on the left, where a wrapped field's bar falls. */
+/* Three fields to a row, left to right, in columns; a bar between two of a row. */
 .tb-company-ids {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 32px;
-  overflow: clip;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: calc(5px * var(--tb-text-scale, 1)) 24px;
+  justify-content: start;
 }
 
 .tb-company-id {
   position: relative;
 }
 
-.tb-company-id + .tb-company-id::before {
+.tb-company-id:not(:nth-child(3n + 1))::before {
   position: absolute;
-  inset-inline-start: -18px;
+  inset-inline-start: -14px;
   content: "|";
 }
 
@@ -2539,8 +2856,8 @@ body[class~="isDibella"]
 }
 
 .tb-head-qrs .tb-qr img {
-  width: 102px;
-  height: 88px;
+  width: 120px;
+  height: 120px;
 }
 
 .tb-band {
@@ -2549,12 +2866,12 @@ body[class~="isDibella"]
   gap: 2px 24px;
   justify-content: space-between;
   min-height: 24px;
-  padding: 3px 10px;
+  padding: 5px 12px;
   background: var(--tb-brand);
   color: #fff;
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 600;
-  line-height: 18px;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
@@ -2599,8 +2916,8 @@ body[class~="isDibella"]
   border-spacing: 0;
   table-layout: fixed;
   font-family: var(--tb-table-font);
-  font-size: calc(13px * var(--tb-text-scale, 1));
-  line-height: 1.15;
+  font-size: calc(14px * var(--tb-text-scale, 1));
+  line-height: 1.35;
 }
 
 .tb-details-label {
@@ -2612,7 +2929,7 @@ body[class~="isDibella"]
 }
 
 .tb-details :is(th, td) {
-  padding: 2px 8px;
+  padding: 5px 10px;
   border-inline-end: 1px solid var(--tb-line);
   border-bottom: 1px solid var(--tb-line);
   text-align: start;
@@ -2683,11 +3000,11 @@ body[class~="isDibella"]
 
 .tb-ship-body,
 .tb-compliance-box {
-  padding: 6px var(--tb-pad);
+  padding: 10px var(--tb-pad);
 }
 
 .tb-shipping .tb-fields:not(:first-child) {
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .tb-doc :is(.tb-field-label, .tb-kv-label) {
@@ -2702,8 +3019,8 @@ body[class~="isDibella"]
 /* ------------------------------------------------------------ items */
 
 .tb-doc .tb-items {
-  font-size: calc(13px * var(--tb-text-scale, 1));
-  line-height: 1.15;
+  font-size: calc(14px * var(--tb-text-scale, 1));
+  line-height: 1.35;
 }
 
 /* The items and the totals under them are ruled in black, headings red on white (the sample);
@@ -2719,12 +3036,12 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-items > thead > tr > th {
-  padding: 4px 5px;
+  padding: 7px 6px;
   border-color: var(--tb-line);
   background: var(--tb-paper);
   color: var(--tb-value-red);
   font-family: var(--tb-label-font);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 700;
   text-align: center;
   text-transform: uppercase;
@@ -2737,10 +3054,24 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-items > tbody > tr > td {
-  padding: 3px 6px;
+  padding: 6px 8px;
 }
 
-.tb-doc .tb-items > tbody > tr > td:not(.tb-col-name, .tb-col-serial, [colspan], [data-col="qty"]) {
+/* Every column but the item's own is centred under its heading (user, 2026-12-23). */
+.tb-doc
+  .tb-items
+  > tbody
+  > tr
+  > td:not(.tb-col-name, .tb-col-serial, [colspan]) {
+  text-align: center;
+}
+
+/* On a phone's cards each value stands beside its own caption. */
+.tb-doc
+  .tb-items.is-cards
+  > tbody
+  > tr
+  > td:not(.tb-col-name, .tb-col-serial, [colspan]) {
   text-align: start;
 }
 
@@ -2750,7 +3081,7 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-items > tbody > tr > td.tb-col-name {
-  padding: 3px 4px;
+  padding: 6px 4px;
 }
 
 .tb-doc .tb-items .tb-item-name,
@@ -2761,13 +3092,13 @@ body[class~="isDibella"]
 
 .tb-doc .tb-items .tb-item-name,
 .tb-doc .tb-items .tb-group-name {
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 700;
 }
 
 .tb-doc .tb-items .tb-item-codes {
   color: var(--tb-grey);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
 }
 
 .tb-doc .tb-items .tb-group-row > td {
@@ -2775,18 +3106,54 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-items .tb-item-row > td:last-child {
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 700;
 }
 
 .tb-doc .tb-item-desc {
-  padding: 4px 0 0;
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  padding: 8px 0 0;
+  font-size: calc(14px * var(--tb-text-scale, 1));
 }
 
 /* Text beside the tables lines up with the name; a table runs the cell's width. */
 .tb-doc .tb-item-desc .toastui-editor-contents > :not(table) {
   margin-inline: 6px;
+}
+
+/* Inside the item's column a table takes the width that column has, its words whole. Where they
+   do not fit they break, so the table never pushes the last column off the page. */
+.tb-doc .tb-item-detail .tb-item-desc .toastui-editor-contents :is(th, td) {
+  padding-inline: 6px;
+}
+
+.tb-doc
+  .tb-items.is-inner-tight:not(.is-cards)
+  .tb-item-detail
+  .tb-item-desc
+  .toastui-editor-contents
+  :is(th, td, th *, td *) {
+  overflow-wrap: anywhere;
+}
+
+.tb-doc
+  .tb-items.is-inner-auto:not(.is-cards)
+  .tb-item-detail
+  .tb-item-desc
+  .toastui-editor-contents
+  tbody
+  td:first-child {
+  width: auto;
+}
+
+/* A heading alone on its row runs over the empty cells beside it, one band. */
+.tb-doc
+  .tb-item-desc
+  .toastui-editor-contents
+  tr:not(:has(> th:not(:first-child, :empty)))
+  > th:first-child:not(:last-child) {
+  max-width: 0;
+  overflow: visible;
+  white-space: nowrap;
 }
 
 /* The specification table: a blue heading row, the first column bold, striped from the first
@@ -2797,7 +3164,7 @@ body[class~="isDibella"]
 }
 
 .tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents :is(th, td) {
-  padding: 1px 6px;
+  padding: 4px 8px;
   border: 1px solid var(--tb-line);
   color: var(--tb-ink);
 }
@@ -2806,12 +3173,15 @@ body[class~="isDibella"]
   border-color: var(--tb-accent);
   background: var(--tb-accent);
   color: var(--tb-on-accent);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 700;
   text-align: start;
 }
 
-.tb-doc .tb-item-desc .toastui-editor-contents th:first-child:nth-last-child(2) {
+.tb-doc
+  .tb-item-desc
+  .toastui-editor-contents
+  th:first-child:nth-last-child(2) {
   text-align: center;
 }
 
@@ -2834,21 +3204,26 @@ body[class~="isDibella"]
 }
 
 /* Three columns or more share the width by content. */
-.tb-doc .tb-item-desc .toastui-editor-contents tr:has(> :nth-child(3)) > td:first-child {
+.tb-doc
+  .tb-item-desc
+  .toastui-editor-contents
+  tr:has(> :nth-child(3))
+  > td:first-child {
   width: auto;
 }
 
-.tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents tbody tr:nth-child(odd) > td {
+.tb-doc
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  tbody
+  tr:nth-child(odd)
+  > td {
   background: var(--tb-stripe);
 }
 
 /* TOTAL, the items' last row (the sample's): the word large, the total red. */
 .tb-doc .tb-items .tb-total-row > td {
   font-weight: 700;
-}
-
-.tb-doc .tb-items .tb-total-row > td:last-child {
-  text-align: start;
 }
 
 .tb-doc .tb-items .tb-total-row > td.tb-col-name {
@@ -2871,7 +3246,7 @@ body[class~="isDibella"]
 
 .tb-doc .tb-items .tb-total-row.is-grand > td:last-child {
   color: var(--tb-value-red);
-  font-size: calc(15px * var(--tb-text-scale, 1));
+  font-size: calc(16px * var(--tb-text-scale, 1));
 }
 
 .tb-doc:has(.tb-grand-row.is-hidden-by-totals) .tb-total-row.is-grand {
@@ -2886,7 +3261,7 @@ body[class~="isDibella"]
 
 .tb-doc .tb-totals-table {
   font-family: var(--tb-table-font);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
 }
 
 .tb-items-section + .tb-totals-table {
@@ -2894,7 +3269,7 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-totals-table .tb-totals :is(th, td) {
-  padding: 2px 8px;
+  padding: 5px 10px;
 }
 
 .tb-doc .tb-totals-table .tb-totals tr:not(.tb-grand-row) > th {
@@ -2902,8 +3277,8 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-totals-table .tb-totals .tb-grand-row > * {
-  background: var(--tb-stripe);
-  font-size: calc(15px * var(--tb-text-scale, 1));
+  background: none;
+  font-size: calc(16px * var(--tb-text-scale, 1));
   font-weight: 700;
 }
 
@@ -2912,7 +3287,7 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-words {
-  padding: 5px var(--tb-pad);
+  padding: 8px var(--tb-pad);
   border: 1px solid var(--tb-line);
 }
 
@@ -2958,7 +3333,7 @@ body[class~="isDibella"]
 }
 
 .tb-lines > tbody > tr > .tb-line-cell {
-  padding: 2px var(--tb-pad);
+  padding: 4px var(--tb-pad);
   border-inline: 1px solid var(--tb-line);
   vertical-align: top;
 }
@@ -2968,11 +3343,14 @@ body[class~="isDibella"]
 }
 
 .tb-lines > tbody > .tb-line-title + tr:not(.tb-term) > .tb-line-cell {
-  padding-top: 6px;
+  padding-top: 10px;
 }
 
-.tb-lines > tbody > tr:not(.tb-term, .tb-line-title):last-child > .tb-line-cell {
-  padding-bottom: 6px;
+.tb-lines
+  > tbody
+  > tr:not(.tb-term, .tb-line-title):last-child
+  > .tb-line-cell {
+  padding-bottom: 10px;
 }
 
 .tb-note-body {
@@ -2983,13 +3361,26 @@ body[class~="isDibella"]
 /* What the business makes bold itself prints red, wherever it is typed (user, 2026-12-23). On
    a table's coloured heading row it stays white. */
 .tb-doc :is(.tb-details td, .tb-item-name, .tb-term-text, .tb-kv-value) strong,
-.tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents :not(th) > :is(strong, b),
-.tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents :not(th) > :is(strong, b) * {
+.tb-doc
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  :not(th)
+  > :is(strong, b),
+.tb-doc
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  :not(th)
+  > :is(strong, b)
+  * {
   color: var(--tb-bold-red);
   font-weight: 700;
 }
 
-.tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents th :is(strong, b) {
+.tb-doc
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  th
+  :is(strong, b) {
   color: inherit;
 }
 
@@ -3003,7 +3394,7 @@ body[class~="isDibella"]
 }
 
 .tb-lines > tbody > .tb-term > .tb-line-cell {
-  padding-block: 3px;
+  padding-block: 6px;
 }
 
 .tb-term:last-child > .tb-line-cell {
@@ -3050,7 +3441,7 @@ body[class~="isDibella"]
 
 .tb-points > li {
   position: relative;
-  margin-top: 1px;
+  margin-top: 3px;
   padding-inline-start: 27px;
   font-weight: 400;
   white-space: normal;
@@ -3083,13 +3474,13 @@ body[class~="isDibella"]
    the last). */
 .tb-kv-line {
   display: grid;
-  grid-template-columns: calc(143px * var(--tb-text-scale, 1)) minmax(0, 1fr);
+  grid-template-columns: calc(154px * var(--tb-text-scale, 1)) minmax(0, 1fr);
   gap: 0 12px;
   align-items: baseline;
 }
 
 .tb-doc .tb-kv-line > .tb-kv-label {
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   text-transform: uppercase;
   overflow-wrap: break-word;
 }
@@ -3097,17 +3488,25 @@ body[class~="isDibella"]
 .tb-doc .tb-kv-line > .tb-kv-value {
   min-width: 0;
   color: var(--tb-strong);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.tb-additional-part .tb-lines > tbody > tr.tb-line:not(.tb-term, .tb-line-title) > .tb-line-cell {
-  padding-block: 3px;
+.tb-additional-part
+  .tb-lines
+  > tbody
+  > tr.tb-line:not(.tb-term, .tb-line-title)
+  > .tb-line-cell {
+  padding-block: 6px;
   border-bottom: 1px solid var(--tb-line);
 }
 
-.tb-additional-part .tb-lines > tbody > tr.tb-line:not(.tb-term, .tb-line-title):last-child > .tb-line-cell {
+.tb-additional-part
+  .tb-lines
+  > tbody
+  > tr.tb-line:not(.tb-term, .tb-line-title):last-child
+  > .tb-line-cell {
   border-bottom: 0;
 }
 
@@ -3138,10 +3537,13 @@ body[class~="isDibella"]
 
 .tb-bank-row {
   display: grid;
-  grid-template-columns: calc(143px * var(--tb-text-scale, 1)) minmax(min-content, 1fr);
+  grid-template-columns: calc(154px * var(--tb-text-scale, 1)) minmax(
+      min-content,
+      1fr
+    );
   gap: 0 12px;
   align-items: baseline;
-  padding: 3px var(--tb-pad);
+  padding: 6px var(--tb-pad);
 }
 
 .tb-bank-row + .tb-bank-row {
@@ -3150,7 +3552,7 @@ body[class~="isDibella"]
 
 .tb-bank-label {
   color: var(--tb-grey);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 600;
   text-transform: uppercase;
   overflow-wrap: break-word;
@@ -3159,7 +3561,7 @@ body[class~="isDibella"]
 .tb-bank-value {
   min-width: 0;
   color: var(--tb-strong);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -3174,9 +3576,9 @@ body[class~="isDibella"]
   flex-direction: column;
   gap: 4px;
   align-items: center;
-  width: 164px;
-  padding: 6px;
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  width: 172px;
+  padding: 10px;
+  font-size: calc(14px * var(--tb-text-scale, 1));
   line-height: 1.35;
   text-align: center;
 }
@@ -3194,19 +3596,20 @@ body[class~="isDibella"]
 
 .tb-upi-qr {
   display: block;
-  width: 104px;
-  height: 104px;
+  width: 120px;
+  height: 120px;
 }
 
 .tb-signature {
   display: flex;
   flex-direction: column;
   grid-column: 2;
-  align-items: center;
+  align-items: flex-end; /* on the page's edge (user, 2026-12-23) */
   min-width: 0;
-  padding: 4px 12px;
+  padding-block: 8px;
+  padding-inline: 12px 0;
   color: var(--tb-strong);
-  text-align: center;
+  text-align: end;
 }
 
 .tb-doc .tb-signature-mark .tb-signature-image {
@@ -3221,28 +3624,33 @@ body[class~="isDibella"]
 }
 
 .tb-signatory {
-  margin-top: 2px !important;
+  margin-top: 4px !important;
   color: var(--tb-accent-text);
-  font-size: calc(14px * var(--tb-text-scale, 1));
+  font-size: calc(15px * var(--tb-text-scale, 1));
   font-weight: 700;
 }
 
 .tb-signatory-person {
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 600;
 }
 
 .tb-signature-label {
   color: var(--tb-grey);
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 500;
   text-transform: uppercase;
 }
 
 /* ------------------------------------------------------------ summaries, enquiry */
 
-.tb-doc .tb-widget-table .ceres-table {
-  font-size: calc(13px * var(--tb-text-scale, 1));
+.tb-doc .tb-widget-table .ceres-table,
+.tb-doc .tb-widget-table .ceres-table :is(th, td, caption) {
+  font-size: calc(14px * var(--tb-text-scale, 1));
+}
+
+.tb-doc .tb-widget-table .ceres-table :is(th, td) {
+  padding-block: 5px;
 }
 
 .tb-doc .tb-widget-table .ceres-table thead th {
@@ -3263,33 +3671,57 @@ body[class~="isDibella"]
 
 .tb-doc .tb-enquiry {
   border: 0;
-  font-size: calc(13px * var(--tb-text-scale, 1));
+  font-size: calc(14px * var(--tb-text-scale, 1));
   text-align: center;
 }
 
 /* A Long PDF: the service stamps the letterhead and footer on its one page, with no page frame
    to hold room for them: the same 24 px on the page body. */
-body[class~="isDibella"] .tb-doc.is-pageless:has(.tb-letterhead.no-dibella:not(.is-empty)) .tb-page-body {
+body[class~="isDibella"]
+  .tb-doc.is-pageless:has(.tb-letterhead.no-dibella:not(.is-empty))
+  .tb-page-body {
   padding-top: var(--tb-letterhead-gap);
 }
 
-body[class~="isDibella"] .tb-doc.is-pageless:has(.tb-letterhead-footer.no-dibella:not(.is-empty)) .tb-page-body {
+body[class~="isDibella"]
+  .tb-doc.is-pageless:has(.tb-letterhead-footer.no-dibella:not(.is-empty))
+  .tb-page-body {
   padding-bottom: var(--tb-letterhead-gap);
 }
 
 /* Right-to-left: each value reads in its own direction (an account number, a phone, an English
    address keep their order) while the blocks stay on the right. */
-.tb-doc[dir="rtl"] :is(.tb-details td:not(.tb-details-day), .tb-company p, .tb-party-name, .tb-party-address, .tb-field-value, .tb-bank-value, .tb-item-name, .tb-term-text > p, .tb-points > li, .tb-kv-value, .tb-words p) {
+.tb-doc[dir="rtl"]
+  :is(
+    .tb-details td:not(.tb-details-day),
+    .tb-company p,
+    .tb-company-id,
+    .tb-party-name,
+    .tb-party-address,
+    .tb-field-value,
+    .tb-bank-value,
+    .tb-item-name,
+    .tb-term-text > p,
+    .tb-points > li,
+    .tb-kv-value,
+    .tb-words p
+  ) {
   text-align: right;
   unicode-bidi: plaintext;
 }
 
 /* A description's or note's own text: the viewer sets its tables and paragraphs. */
-.tb-doc[dir="rtl"] :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents :is(p, li, td, th) {
+.tb-doc[dir="rtl"]
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  :is(p, li, td, th) {
   unicode-bidi: plaintext;
 }
 
-.tb-doc[dir="rtl"] :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents :is(p, li, td) {
+.tb-doc[dir="rtl"]
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  :is(p, li, td) {
   text-align: right;
 }
 
@@ -3304,17 +3736,28 @@ body[class~="isDibella"] .tb-doc.is-pageless:has(.tb-letterhead-footer.no-dibell
 
 /* Right-to-left: the list markers of notes and descriptions on the right (the viewer sets
    them with left margins). */
-.tb-doc[dir="rtl"] :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents :is(ul, ol) {
+.tb-doc[dir="rtl"]
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  :is(ul, ol) {
   padding-right: 24px;
   padding-left: 0;
 }
 
-.tb-doc[dir="rtl"] :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents ul > li::before {
+.tb-doc[dir="rtl"]
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  ul
+  > li::before {
   margin-right: -17px;
   margin-left: 0;
 }
 
-.tb-doc[dir="rtl"] :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents ol > li::before {
+.tb-doc[dir="rtl"]
+  :is(.tb-item-desc, .tb-note-body)
+  .toastui-editor-contents
+  ol
+  > li::before {
   right: 0;
   left: auto;
   margin-right: -28px;
@@ -3349,7 +3792,7 @@ body[class~="isDibella"] .tb-doc.is-pageless:has(.tb-letterhead-footer.no-dibell
   }
 
   .tb-details {
-    font-size: calc(13px * var(--tb-text-scale, 1));
+    font-size: calc(14px * var(--tb-text-scale, 1));
   }
 
   .tb-details-label {
@@ -3375,9 +3818,23 @@ body[class~="isDibella"] .tb-doc.is-pageless:has(.tb-letterhead-footer.no-dibell
 }
 
 @media screen {
+  /* Three fields no longer fit beside the logo: one to a row, each value beside its name. */
+  @container tb-doc (width < 780px) {
+    .tb-company-ids {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tb-company-id:not(:nth-child(3n + 1))::before {
+      content: none;
+    }
+  }
+
   @container tb-doc (width < 600px) {
     /* A long word breaks rather than push a description's table past the screen. */
-    .tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents :is(th, td, th *, td *) {
+    .tb-doc
+      :is(.tb-item-desc, .tb-note-body)
+      .toastui-editor-contents
+      :is(th, td, th *, td *) {
       overflow-wrap: anywhere;
     }
 

@@ -1827,7 +1827,13 @@ export const mapMeta = (state: UnknownRecord, transportRows: LabelValue[]) => {
     },
     {
       key: "invoiceDate",
-      label: labelOr(labels, "invoiceDate", "Invoice Date"),
+      label: labelOr(
+        labels,
+        "invoiceDate",
+        (
+          NUMBER_LABELS[text(invoice.billType).toUpperCase()] || "Invoice No"
+        ).replace(/No$/, "Date")
+      ),
       value: firstText(invoice.invoiceDate),
       isDate: true,
     },
@@ -2707,8 +2713,8 @@ const SERIAL_WIDTH = 44;
 // The most figure columns a tablet lays out side by side under the item's name (styles.css).
 const TABLET_FIGURE_COLUMNS = 8;
 const MIN_DESCRIPTION_SHARE = 0.22;
-const CELL_PADDING = 12; // 6 px each side (TtbTechnologies design)
-const HEADER_PADDING = CELL_PADDING;
+const CELL_PADDING = 17; // 8 px each side and the rule (styles.css)
+const HEADER_PADDING = 13; // 6 px each side and the rule
 
 /*
  * Advance widths of Inter Bold at 12 px (measured in Chrome). Headers, item amounts and the
@@ -2765,8 +2771,8 @@ const BOLD_WIDTHS: Record<string, number> = {
 };
 const DEFAULT_CHAR_WIDTH = 8;
 
-/* Carlito Bold at 17-18 px against the Inter Bold 12 px measured above. */
-const TABLE_TEXT_SCALE = 1.28;
+/* Carlito Bold at 14 px against the Inter Bold 12 px measured above, a little spare. */
+const TABLE_TEXT_SCALE = 0.96;
 
 /* One-line width of a value in the table's bold text. */
 const textWidth = (value: string): number =>
@@ -2914,10 +2920,80 @@ export const htmlToMarkdown = (value: string): string => {
     .replace(/<(?!br>)\/?[a-z][^>]*>/gi, "");
 };
 
-/* The most columns (the item's own included) that leave a specification table room beside them. */
-const INLINE_TABLE_COLUMNS = 6;
+/*
+ * A table in a description stays inside the item's column, however many columns stand beside it
+ * (user, 2026-12-23: it took the full width with "Show Description In Full Width" off). The
+ * column is held wider for it, by the table's own columns; the others shrink to their content.
+ */
+const tableDescriptionShare = (columns: number): number =>
+  Math.min(0.45, 0.26 + 0.04 * columns);
 
-export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
+interface DescriptionTable {
+  /* Its columns, and the width that keeps every word whole. */
+  columns: number;
+  words: number;
+  /* The same with the first of two columns at its 58 % (styles.css). */
+  even: number;
+}
+
+/* A description cell's padding and rule; and the item cell's around the table. */
+const DESCRIPTION_CELL_PADDING = 13;
+const DESCRIPTION_TABLE_EDGE = 10;
+
+/* What the tables in the descriptions need, the largest of each; undefined without one. */
+const descriptionTable = (
+  descriptions: string[]
+): DescriptionTable | undefined => {
+  const tables = descriptions.filter(hasMarkdownTable).map((description) => {
+    const rows = description
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("|") && !/^[|\s:-]+$/.test(line))
+      .map((line) =>
+        line
+          .replace(/^\||\|$/g, "")
+          .split("|")
+          .map((cell) => cell.replace(/\*\*|<br>/g, " ").trim())
+      );
+    const columns = Math.max(0, ...rows.map((cells) => cells.length));
+    const widths = Array.from(
+      { length: columns },
+      (_, at) =>
+        Math.max(
+          0,
+          ...rows
+            // A heading alone on its row runs over the empty cells beside it (styles.css).
+            .filter((cells) => cells.filter(Boolean).length > 1)
+            .map((cells) => longestWordWidth(cells[at] || ""))
+        ) + DESCRIPTION_CELL_PADDING
+    );
+    const words =
+      widths.reduce((sum, width) => sum + width, 0) + DESCRIPTION_TABLE_EDGE;
+    return {
+      columns,
+      words,
+      even:
+        columns === 2
+          ? Math.max(widths[0] / 0.58, widths[1] / 0.42) +
+            DESCRIPTION_TABLE_EDGE
+          : words,
+    };
+  });
+  if (!tables.length) return undefined;
+  const most = (pick: (table: DescriptionTable) => number) =>
+    Math.max(...tables.map(pick));
+  return {
+    columns: most((table) => table.columns),
+    words: most((table) => table.words),
+    even: most((table) => table.even),
+  };
+};
+
+export const planTableLayout = (
+  inputs: WidthInput[],
+  // The tables in the descriptions, inside the item's column (descriptionTable).
+  inner?: DescriptionTable
+): TableLayout => {
   const fixed = inputs.filter(({ column }) => column.kind !== "name");
   const startOf = (column: ItemColumn) =>
     (COLUMN_SPEC[column.key] || { width: CUSTOM_COLUMN_WIDTH }).width;
@@ -2951,7 +3027,22 @@ export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
     attempt(true, false, 1), // shrink to content; headers already wrap after "/"
     attempt(true, false, 0.9),
   ];
+  const tableMin = inner
+    ? Math.max(
+        DESIGN_TABLE_WIDTH * tableDescriptionShare(inner.columns),
+        Math.min(inner.even, DESIGN_TABLE_WIDTH * 0.45)
+      )
+    : 0;
   const chosen =
+    // Room for a description's table; text is never made smaller for it.
+    (inner
+      ? steps
+          .slice(0, 2)
+          .find((step) => DESIGN_TABLE_WIDTH - step.others >= tableMin) ||
+        [steps[1]].find(
+          (step) => DESIGN_TABLE_WIDTH - step.others >= minDescription
+        )
+      : undefined) ||
     steps.find((step) => DESIGN_TABLE_WIDTH - step.others >= minDescription) ||
     steps[steps.length - 1];
 
@@ -3080,6 +3171,11 @@ export const mapItemTable = (
   ];
 
   const unitMergeable = allColumns.some((column) => column.key === "quantity");
+  const inner = fullWidth
+    ? undefined
+    : descriptionTable(
+        realItems.map((item) => htmlToMarkdown(text(item.description)))
+      );
   const layout = planTableLayout(
     allColumns.map((column) => ({
       column,
@@ -3088,7 +3184,8 @@ export const mapItemTable = (
       ...(column.key === "quantity" && unitMergeable
         ? { mergedValues: valuesOf(column, true) }
         : {}),
-    }))
+    })),
+    inner
   );
   const { mergeUnit } = layout;
   const columns = allColumns.filter(
@@ -3180,13 +3277,9 @@ export const mapItemTable = (
       const images = isGroupTotal ? [] : imageList(item.images);
       const originalImages = isGroupTotal ? [] : imageList(item.originalImages);
       const hasDetail = description !== "" || images.length > 0;
-      // A specification table keeps the sample's place inside the Particulars column until the
-      // figure columns leave it too narrow; then it takes the row under the item.
-      const inDetailRow =
-        hasDetail &&
-        (fullWidth ||
-          (columns.length > INLINE_TABLE_COLUMNS &&
-            hasMarkdownTable(description)));
+      // Under the item across the table only when the document asks for it ("Show Description
+      // In Full Width"); a table in the description too.
+      const inDetailRow = hasDetail && fullWidth;
       return {
         isItem: !isGroupTotal,
         isGroupTotal,
@@ -3283,6 +3376,10 @@ export const mapItemTable = (
     mergeUnit,
     smallNumbers: layout.smallNumbers,
     descriptionMin: layout.descriptionMin,
+    // How a description's table fits the item's column (styles.css): its first column at its
+    // content's width, not 58 %; and too narrow for whole words, broken to stay inside.
+    innerAuto: Boolean(inner && layout.descriptionWidth < inner.even),
+    innerTight: Boolean(inner && layout.descriptionWidth < inner.words),
     printFixedWidth: layout.printFixedWidth,
     footer: {
       show: settings.totalsRow && realItems.length > 0,
@@ -4279,7 +4376,10 @@ export const mapPrint = (state: UnknownRecord) => {
     (paperMm / 25.4) * 96 - 2 * marginPx;
   const printableWidth = (marginPx: number) =>
     Math.floor(printableBase(marginPx) / rendererZoom - 4);
-  const printWidth = printableWidth(sideMarginPx);
+  // The PDF service's margins grow with a print zoom above 1 (Chrome scales them): at 1.2 with
+  // wide margins the page's right edge was cut off by 9 pt (2026-12-23). The page keeps clear
+  // of the grown margins, centred whether they grow or not.
+  const printWidth = printableWidth(sideMarginPx * Math.max(1, rendererZoom));
   // The page's height in a browser's own print (its 1 cm margins), for the measurement made
   // before it prints, in the window's height otherwise (prepareBrowserPrint).
   const paperHeightMm = landscape
@@ -4291,7 +4391,7 @@ export const mapPrint = (state: UnknownRecord) => {
   // A browser's own print (Lydia's print button, Ctrl+P) takes the document's side margins too
   // (applyBrowserPrintPage: an @page rule outside the PDF service; user, 2026-11-02: it kept the
   // browser's 1 cm whatever the setting).
-  const browserPrintWidth = printWidth;
+  const browserPrintWidth = printableWidth(sideMarginPx);
   const rawScale =
     positiveNumber(pdfOptions.textScale) ?? positiveNumber(pdfOptions.scale);
   // A percentage (110) or a ratio (1.1); kept readable either way.
@@ -4314,6 +4414,9 @@ export const mapPrint = (state: UnknownRecord) => {
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
     // And its height, for a browser's own print (stretchItemTable).
     paperHeight: compactDecimal((paperHeightMm / 25.4) * 96),
+    // The document's own paper and orientation for a browser's own print (applyBrowserPrintPage):
+    // an A5 or landscape document printed on whatever the print dialog had (2026-12-23).
+    pageSize: `${compactDecimal(paperMm)}mm ${compactDecimal(paperHeightMm)}mm`,
     // The document's decimal places, for the summaries' amount in words (respellTaxWords).
     moneyDigits: moneyDigits(asRecord(state.invoice)),
     /*
@@ -4879,8 +4982,8 @@ const buildBaseView = (root: unknown) => {
 
 /*
  * The client's quotation (three-page sample, 2026-12-23). Everything printed is a Refrens
- * field, matched to its place in the sample; the only wording of the template's own is the
- * sample's captions, used while the business has not named the field itself.
+ * field, matched to its place in the sample, under the name Refrens gives it: the sample's own
+ * captions ("Ph", "GSTN", "SL NO") are not used (user, 2026-12-23).
  */
 
 /* "25/11/2026": the sample's date, in the business's own offset (formatDocumentDate). */
@@ -4901,17 +5004,6 @@ export const formatSlashDate = (value: unknown, offset?: unknown): string => {
 export const isPurchaseSide = (invoice: UnknownRecord): boolean =>
   text(invoice.billType).toUpperCase() === "PURCHASEORDER" ||
   invoice.isExpenditure === true;
-
-/* A label the business never changed takes the sample's caption. */
-const captionOr = (label: string, defaults: RegExp, caption: string): string =>
-  !label || defaults.test(label.trim()) ? caption : label;
-
-/* "Quotation No" → "Quotation Number"; a label worded otherwise stays as it is. */
-export const numberLabel = (label: string): string =>
-  label
-    .trim()
-    .replace(/[\s:#]+$/, "")
-    .replace(/\s*\b(no|num)\.?$/i, " Number");
 
 type PartyRow = {
   key: string;
@@ -4947,7 +5039,6 @@ export const mapLetterhead = (invoice: UnknownRecord) => {
   const own = asRecord(
     isPurchaseSide(invoice) ? invoice.billedTo : invoice.billedBy
   );
-  const labels = asRecord(invoice.customLabels);
   const party = mapParty(invoice, own, "");
   if (!party) return null;
   const rest = party.lines
@@ -4971,25 +5062,29 @@ export const mapLetterhead = (invoice: UnknownRecord) => {
   );
   const contact = (key: string) =>
     party.contacts.find((row) => row.key === key)?.value || "";
+  // Each number under its field's own name; those that share one stand together.
+  const phoneFields: Array<{ label: string; value: string }> = [];
+  [...party.contacts.filter((row) => row.key === "phone"), ...phones].forEach(
+    ({ label, value }) => {
+      const same = phoneFields.find((field) => field.label === label);
+      if (same) same.value += ` / ${value}`;
+      else phoneFields.push({ label, value });
+    }
+  );
   return {
     name: party.name,
     address: party.address,
-    phoneLabel: captionOr(text(labels.phone), /^phone$/i, "Ph"),
-    phones: [contact("phone"), ...phones.map((row) => row.value)]
-      .filter(Boolean)
-      .join(" / "),
-    ids: [
-      ...party.ids.map((row) => ({
-        label: row.key === "gstin" ? "GSTN" : row.label,
-        value: row.value,
-        isDate: false,
-      })),
+    // One list, three to a row, read left to right (user, 2026-12-23): the phones, the tax
+    // numbers, then the business's other fields.
+    fields: [
+      ...phoneFields.map((row) => ({ ...row, isDate: false })),
+      ...party.ids.map(({ label, value }) => ({ label, value, isDate: false })),
       ...rest
         .filter(
           (row) => row !== website && row !== signatory && !phones.includes(row)
         )
         .map(({ label, value, isDate }) => ({ label, value, isDate })),
-    ],
+    ].map((row) => ({ ...row, noWrap: row.isDate || row.value.length <= 20 })),
     website: website ? website.value.replace(/^https?:\/\//i, "") : "",
     email: contact("email"),
     signatory: signatory ? signatory.value : "",
@@ -4999,7 +5094,6 @@ export const mapLetterhead = (invoice: UnknownRecord) => {
 /* The client's rows under the document number: name, address, phone, tax numbers, the rest. */
 export const mapClientRows = (invoice: UnknownRecord): PartyRow[] => {
   const purchase = isPurchaseSide(invoice);
-  const labels = asRecord(invoice.customLabels);
   const party = mapParty(
     invoice,
     purchase ? invoice.billedBy : invoice.billedTo,
@@ -5011,12 +5105,12 @@ export const mapClientRows = (invoice: UnknownRecord): PartyRow[] => {
     ...party.ids.map((row) => row.value),
     ...party.contacts.map((row) => row.value),
   ]);
-  const contactRow = (key: string, label: string): PartyRow[] =>
+  const contactRow = (key: string): PartyRow[] =>
     party.contacts
       .filter((row) => row.key === key)
       .map((row) => ({
         key,
-        label,
+        label: row.label,
         value: row.value,
         isNum: row.isNum,
         isEmail: key === "email",
@@ -5024,17 +5118,14 @@ export const mapClientRows = (invoice: UnknownRecord): PartyRow[] => {
   return [
     { key: "clientName", label: `${who} Name`, value: party.name },
     { key: "clientAddress", label: `${who} Address`, value: party.address },
-    ...contactRow(
-      "phone",
-      captionOr(text(labels.phone), /^phone$/i, "Phone Number")
-    ),
+    ...contactRow("phone"),
     ...party.ids.map((row) => ({
       key: row.key,
-      label: row.key === "pan" ? "PAN Number" : row.label,
+      label: row.label,
       value: row.value,
       isNum: true,
     })),
-    ...contactRow("email", captionOr(text(labels.email), /^email$/i, "Email")),
+    ...contactRow("email"),
     ...party.lines
       .reduce((all, line) => all.concat(line), [])
       .filter((row) => !known.has(row.value))
@@ -5139,21 +5230,14 @@ export const buildTtbTechnologiesView = (root: unknown) => {
         mapParty(
           invoice,
           invoice.shippedTo,
-          captionOr(text(labels.shippedTo), /^$/, "Shipped To"),
+          text(labels.shippedTo) || "Shipped To",
           true
         )
       )
     : null;
   const rows = [
     ...mapClientRows(invoice),
-    ...details
-      .filter((row) => row !== number && row !== date)
-      // An expenditure's vendor bill number, worded as the number above it.
-      .map((row) =>
-        row.key === "invoiceNumber"
-          ? { ...row, label: numberLabel(row.label) }
-          : row
-      ),
+    ...details.filter((row) => row !== number && row !== date),
   ].map(withoutColon);
 
   /* Items: the specification tables, then the TOTAL row. */
@@ -5195,11 +5279,6 @@ export const buildTtbTechnologiesView = (root: unknown) => {
         ? { ...item, description: prepareSpecification(item.description) }
         : item;
     }),
-    serialLabel: captionOr(
-      text(labels.serialNumber),
-      /^(s\.?\s*no\.?|sr\.?\s*no\.?|#)$/i,
-      "SL NO"
-    ),
     footer: {
       ...footer,
       show: footer.show || plain,
@@ -5218,28 +5297,19 @@ export const buildTtbTechnologiesView = (root: unknown) => {
   /* The notes, under the business's own Notes label: nothing here is the template's text. */
   const { words, notes } = base;
 
-  const typeTitle = text(base.title);
   return {
     ...base,
     letterhead,
-    // A quotation prints no title, status tag or subtitle, whatever they say (user, 2026-12-23;
-    // the sample has none: its first row says "Quotation Number"). Other documents print theirs.
-    title: quotation ? "" : typeTitle,
-    subtitle: quotation ? "" : base.subtitle,
+    // No document prints its title or subtitle (user, 2026-12-23): the first row names it
+    // ("Quotation No", "Invoice No"). A quotation prints no status tag either; on the
+    // others it stands beside the date.
+    title: "",
+    subtitle: "",
     status: quotation ? null : base.status,
     number: number
-      ? { label: numberLabel(number.label), value: number.value }
+      ? withoutColon({ label: number.label, value: number.value })
       : null,
-    date: date
-      ? {
-          label: captionOr(
-            date.label,
-            /^(quotation|invoice|document)?\s*date$/i,
-            "Date"
-          ),
-          value: date.value,
-        }
-      : null,
+    date: date ? withoutColon({ label: date.label, value: date.value }) : null,
     rows,
     supplyRows: shipTo ? [] : supplyRows,
     supplyHidden: Boolean(base.supply?.hidden),
@@ -5978,7 +6048,12 @@ export const syncPrintWidths = (root: ParentNode = document): void => {
     ].forEach(([base, width]) => {
       const printable = parseFloat(doc.style.getPropertyValue(base));
       if (!(printable > 0)) return;
-      const next = `${Math.floor(printable / zoom - 4)}px`;
+      // The PDF service's margins grow with a zoom above 1 (mapPrint printWidth).
+      const grown =
+        base === "--tb-print-base"
+          ? 2 * (Number(doc.dataset.tbSideMargin) || 0) * Math.max(0, zoom - 1)
+          : 0;
+      const next = `${Math.floor((printable - grown) / zoom - 4)}px`;
       if (doc.style.getPropertyValue(width) !== next) {
         doc.style.setProperty(width, next);
       }
@@ -6181,12 +6256,11 @@ export const prepareBrowserPrint = (
     return;
   }
   const style = getComputedStyle(doc);
-  // The document's printable width, or the browser's own (1 cm margins) where narrower.
-  const width = Math.min(
+  // The document's printable width in a browser's own print.
+  const width =
+    parseFloat(style.getPropertyValue("--tb-browser-print-width")) ||
     parseFloat(style.getPropertyValue("--tb-print-width")) ||
-      doc.getBoundingClientRect().width,
-    parseFloat(style.getPropertyValue("--tb-browser-print-width")) || Infinity
-  );
+    doc.getBoundingClientRect().width;
   // The phone and tablet layouts are screen only.
   const fitted = Array.from(
     root.querySelectorAll<HTMLElement>(".tb-items:is(.is-cards, .is-grid)")
@@ -6455,7 +6529,11 @@ export interface FlowPlaced {
  */
 const placeUnits = (
   units: FlowUnit[],
-  layout: FlowLayout
+  layout: FlowLayout,
+  // The last line item: up to it, one that would end within FLOW_DOUBT of its page's foot is
+  // sent to the next page for certain, the item before it filled to the foot (flowBreakFills).
+  // Left where it might fit, no page after it could be filled (text scale 1.2, 2026-12-23).
+  sendUpTo = -1
 ): {
   placed: FlowPlaced[];
   cut: number;
@@ -6482,10 +6560,23 @@ const placeUnits = (
     const bottom = (): FlowLength => ({ c: unit.bottom + shift.c, k: shift.k });
     let broken = false;
     let moved = false;
+    const before = units[at - 1];
+    const send = (): boolean =>
+      at <= sendUpTo &&
+      Boolean(before?.row && unit.row && before.group === 0) &&
+      unit.group === 0 &&
+      !unit.fluid &&
+      !unit.cards &&
+      !broken &&
+      placed[at - 1]?.page === index &&
+      flowAt(top(), page) > flowAt(pageStart(index, unit), page) + 1 &&
+      flowAt(bottom(), page) >
+        flowAt(regionEnd(index, unit), page) - FLOW_DOUBT;
     for (
       let guard = 0;
       guard < 200 &&
-      flowAt(bottom(), page) > flowAt(regionEnd(index, unit), page) + 0.5;
+      (flowAt(bottom(), page) > flowAt(regionEnd(index, unit), page) + 0.5 ||
+        send());
       guard += 1
     ) {
       const begin = pageStart(index, unit);
@@ -6558,10 +6649,12 @@ export const flowFiller = (
   anchor: number,
   layout: FlowLayout,
   // Only where the whole document is one page (the preview).
-  lastPageOnly = false
+  lastPageOnly = false,
+  near = NEAR_FIT,
+  nextPageKeep = NEXT_PAGE_KEEP
 ): FlowLength | undefined => {
   const { page } = layout;
-  const { placed, cut } = placeUnits(units, layout);
+  const { placed, cut } = placeUnits(units, layout, anchor);
   const at = placed[anchor];
   if (!at || cut <= anchor) return undefined;
   if (lastPageOnly && placed.some((unit) => unit.page !== 0)) return undefined;
@@ -6585,7 +6678,7 @@ export const flowFiller = (
    */
   if (!after.length && placed.length > anchor + 1) {
     const kept = roomBelow(at);
-    const rest = { c: kept.c - NEXT_PAGE_KEEP, k: kept.k };
+    const rest = { c: kept.c - nextPageKeep, k: kept.k };
     return flowAt(rest, page) > 0 ? rest : undefined;
   }
   /*
@@ -6605,10 +6698,10 @@ export const flowFiller = (
     placed[nextAt].page === at.page &&
     placed[nextAt + 1]?.page > at.page &&
     !units[nextAt + 1].tail &&
-    flowAt(roomBelow(placed[nextAt]), page) < NEAR_FIT
+    flowAt(roomBelow(placed[nextAt]), page) < near
   ) {
     const kept = roomBelow(placed[nextAt - 1]);
-    const rest = { c: kept.c - NEXT_PAGE_KEEP, k: kept.k };
+    const rest = { c: kept.c - nextPageKeep, k: kept.k };
     return flowAt(rest, page) > 0 ? rest : undefined;
   }
   const best = (after.length ? after : [at])
@@ -6634,7 +6727,7 @@ export const flowBreakFills = (
   keep = 0,
   agree: (upTo: number) => boolean = () => true
 ): { unit: number; room: FlowLength }[] => {
-  const { placed, cut, doubt, nearMoves } = placeUnits(units, layout);
+  const { placed, cut, doubt, nearMoves } = placeUnits(units, layout, anchor);
   // A fill that makes a unit move which might have fitted shifts every page after it onto the
   // layout simulated here: only safe while none of the table's own units (its Total row too)
   // is too near its page's foot (2026-11-12: page 2 came out a little fuller, the Total row
@@ -6729,7 +6822,7 @@ const flowUnits = (
     units.push(images.length ? { ...unit, images } : unit);
   };
   const lineOf = (style: CSSStyleDeclaration) =>
-    parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 13) * 1.4;
+    parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 14) * 1.4;
   const table = (el: HTMLTableElement, joinPrevious: boolean) => {
     const head =
       el.tHead && getComputedStyle(el.tHead).display === "table-header-group"
@@ -7093,15 +7186,12 @@ const STRETCH_STYLE_ID = "tb-stretch-pages";
 const PAGE_HEIGHTS: [number, number] = [280, 1800];
 
 /*
- * A browser's own print matches its media queries against the paper less the print dialog's
- * margins (A4: 794 px with none, 718 px with Chrome's default), not the page the @page margins
- * leave (757 px), which is what it lays out and what 100vh is: a query on the laid-out width
- * never matched, and the table was not stretched (2026-12-23). The page itself is known, the
- * document's paper, so its rules are written for that one height, and hold while the dialog's
- * paper is that one, its margins at most this (both sides together): turned or changed, the
- * table is left as it is.
+ * A browser's own print matches its media queries against the print dialog's paper less its
+ * margins, whatever page the document sets (an A4 page printed with Letter in the dialog: 816 px),
+ * so a query on the page's size may never match (2026-12-23). The page itself is known, the
+ * document's own paper (applyBrowserPrintPage's @page size), so its rules are written for that
+ * one height, without a query.
  */
-const PAPER_MARGINS = 80;
 // A browser's own print comes out up to a line taller than it is measured: kept back too, or a
 // last block that just fitted went to a page of its own (the bank box, 2026-12-23).
 const BROWSER_SLACK = 24;
@@ -7118,8 +7208,8 @@ export const stretchPrintRules = (
   layout: Omit<FlowLayout, "page">,
   zoom: number,
   slack: number,
-  // A browser's own print: the document's paper (CSS px). See PAPER_MARGINS.
-  paper?: { width: number; height: number },
+  // A browser's own print: the height of the document's paper (CSS px).
+  paper?: { height: number },
   /*
    * The same units measured with the text a touch wider than it prints (is-flow-measure):
    * Chrome prints text a little wider than it lays it out, so each row prints between the two
@@ -7147,10 +7237,29 @@ export const stretchPrintRules = (
      * terms went over to the next page, and a tall last-page footer then took a page of its
      * own (quotation A00052-D, landscape, 2026-11-12).
      */
-    const narrowRoom = flowFiller(sized, anchor, pageLayout);
+    // A browser's own print keeps more back (BROWSER_SLACK): a block that fits by less than all
+    // that is kept got no space above it and still moved on (landscape, letterhead, 2026-12-23).
+    const near = paper ? Math.max(NEAR_FIT, slack) : NEAR_FIT;
+    // Its slack covers what is kept before the next page too.
+    const nextKeep = Math.max(0, NEXT_PAGE_KEEP - (paper ? BROWSER_SLACK : 0));
+    const narrowRoom = flowFiller(
+      sized,
+      anchor,
+      pageLayout,
+      false,
+      near,
+      nextKeep
+    );
     const wideRoom =
       wide && wide.length === units.length
-        ? flowFiller(flowAtHeight(wide, height), anchor, pageLayout)
+        ? flowFiller(
+            flowAtHeight(wide, height),
+            anchor,
+            pageLayout,
+            false,
+            near,
+            nextKeep
+          )
         : narrowRoom;
     const room =
       narrowRoom && wideRoom
@@ -7167,10 +7276,10 @@ export const stretchPrintRules = (
       );
     if (wide && wide.length === units.length) {
       const wideSized = flowAtHeight(wide, height);
-      const narrowPages = placeUnits(sized, pageLayout).placed.map(
+      const narrowPages = placeUnits(sized, pageLayout, anchor).placed.map(
         (unit) => unit.page
       );
-      const widePages = placeUnits(wideSized, pageLayout).placed.map(
+      const widePages = placeUnits(wideSized, pageLayout, anchor).placed.map(
         (unit) => unit.page
       );
       const agree = (upTo: number) =>
@@ -7191,16 +7300,7 @@ export const stretchPrintRules = (
   };
   if (paper) {
     const css = body(Math.floor(paper.height));
-    const range = (side: string, size: number) =>
-      `(min-${side}: ${Math.floor(
-        size - PAPER_MARGINS
-      )}px) and (max-${side}: ${Math.ceil(size + 2)}px)`;
-    return css
-      ? `@media print and ${range("width", paper.width)} and ${range(
-          "height",
-          paper.height
-        )} { ${css} }`
-      : "";
+    return css ? `@media print { ${css} }` : "";
   }
   const rules: string[] = [];
   let open: { from: number; to: number; css: string } | undefined;
@@ -7307,13 +7407,10 @@ export const stretchItemTable = (root: ParentNode = document): void => {
     document.head.appendChild(style);
   }
   // A browser's own print was laid out for the document's own paper (prepareBrowserPrint).
-  const paperWidth = Number(doc.dataset.tbPaperWidth);
   const paperHeight = Number(doc.dataset.tbPaperHeight);
   const paper =
-    doc.classList.contains("is-browser-print") &&
-    paperWidth > 0 &&
-    paperHeight > 0
-      ? { width: paperWidth, height: paperHeight }
+    doc.classList.contains("is-browser-print") && paperHeight > 0
+      ? { height: paperHeight }
       : undefined;
   const css = flow
     ? stretchPrintRules(
@@ -7753,7 +7850,10 @@ export const applyBrowserPrintPage = (): void => {
       1);
   doc.style.setProperty("--tb-page-zoom", compactDecimal(pageZoom));
   const vertical = doc.classList.contains("is-pageless") ? cm(1) : "0";
-  const css = `@page { margin: ${vertical} ${px(side)}; }`;
+  const size = doc.dataset.tbPageSize;
+  const css = `@page { ${
+    size && !doc.classList.contains("is-pageless") ? `size: ${size}; ` : ""
+  }margin: ${vertical} ${px(side)}; }`;
   if (existing?.textContent === css) return;
   const style = existing ?? document.createElement("style");
   style.id = BROWSER_PAGE_STYLE_ID;
