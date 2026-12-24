@@ -358,6 +358,15 @@ describe("ttb-technologies tables saved in parts", () => {
     );
   });
 
+  it("empties a heading with nothing to read, and keeps one filled cell", () => {
+    ["| <br> | &nbsp; |", "| ** ** | **** |", "| <b></b> | \u200b |"].forEach(
+      (head) => expect(joinTableParts(`${head}${more}`)).toBe(`|  |  |${more}`)
+    );
+    ["| SIZE |  |", "|  | <b>MM</b> |"].forEach((head) =>
+      expect(joinTableParts(`${head}${more}`)).toBe(`${head}${more}`)
+    );
+  });
+
   it("widens the table for a part with more columns", () => {
     expect(
       joinTableParts(
