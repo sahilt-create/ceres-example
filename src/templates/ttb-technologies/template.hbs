@@ -5,8 +5,7 @@
   Root is normalizeInvoiceTemplateState's output. Every block reads the view model built once
   by `tbView` (helpers.ts). The logo, the QR codes and the signature are the document's.
 
-  Order: letterhead (rule, logo | business, website | email band), title (not on a plain
-  quotation), details table (number | date, the client, other details), Shipped From | Shipped
+  Order: letterhead (rule, logo | business, website | email band), the copy's mark, details table (number | date, the client, other details), Shipped From | Shipped
   To | Transport, E-Invoice | E-Way Bill, items with the TOTAL row, totals (when they say more
   than that row), the notes, Terms, Additional
   Information, attachments, summaries, bank | signature, the enquiry line.
@@ -14,7 +13,7 @@
   update targets.
 --}}
 {{#with (tbView @root) as |view|}}
-<div class="tb-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-tb-currency="{{@root.invoice.currency}}" data-tb-digits="{{view.print.moneyDigits}}" data-testid="invoice-root" data-tb-side-margin="{{view.print.sideMargin}}" data-tb-paper-width="{{view.print.paperWidth}}" data-tb-paper-height="{{view.print.paperHeight}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--tb-text-scale: {{view.print.textScale}}; --tb-print-scale: {{view.print.printScale}}; --tb-print-width: {{view.print.printWidth}}px; --tb-browser-print-width: {{view.print.browserPrintWidth}}px; --tb-print-base: {{view.print.printBase}}px; --tb-browser-print-height: {{view.print.browserPrintHeight}}px; --tb-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --tb-theme: {{view.theme.accent}}; --tb-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --tb-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --tb-script-font: {{{view.script.font}}};{{/if}}">
+<div class="tb-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-tb-currency="{{@root.invoice.currency}}" data-tb-digits="{{view.print.moneyDigits}}" data-testid="invoice-root" data-tb-side-margin="{{view.print.sideMargin}}" data-tb-page-size="{{view.print.pageSize}}" data-tb-paper-width="{{view.print.paperWidth}}" data-tb-paper-height="{{view.print.paperHeight}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--tb-text-scale: {{view.print.textScale}}; --tb-print-scale: {{view.print.printScale}}; --tb-print-width: {{view.print.printWidth}}px; --tb-browser-print-width: {{view.print.browserPrintWidth}}px; --tb-print-base: {{view.print.printBase}}px; --tb-browser-print-height: {{view.print.browserPrintHeight}}px; --tb-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --tb-theme: {{view.theme.accent}}; --tb-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --tb-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --tb-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="tb-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -88,9 +87,8 @@
                 <div class="tb-company" data-role="billed-by">
                   <p class="tb-company-name">{{own.name}}</p>
                   {{#if own.address}}<p class="tb-company-address" data-role="address">Address: {{own.address}}</p>{{/if}}
-                  {{#if own.phones}}<p class="tb-company-line">{{own.phoneLabel}} : {{own.phones}}</p>{{/if}}
-                  {{#if own.ids.length}}
-                    <p class="tb-company-line tb-company-ids">{{#each own.ids}}<span class="tb-company-id">{{label}} : {{#if isDate}}{{tbDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span>{{/each}}</p>
+                  {{#if own.fields.length}}
+                    <p class="tb-company-line tb-company-ids">{{#each own.fields}}<span class="tb-company-id">{{label}} : <span{{#if noWrap}} class="tb-num"{{/if}}>{{#if isDate}}{{tbDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span></span>{{/each}}</p>
                   {{/if}}
                 </div>
               {{/with}}
@@ -115,19 +113,9 @@
             {{/with}}
           </header>
 
-          {{#if view.title}}
-            <div class="tb-title-bar" data-testid="section" data-section="title">
-              <div class="tb-title-row">
-                <h1 class="tb-title" data-role="title">{{view.title}}</h1>
-                {{#if view.status}}
-                  <span class="tb-status{{#unless view.status.inPrint}} no-print{{/unless}}"><span class="invoice-tag {{view.status.color}}">{{view.status.text}}</span></span>
-                {{/if}}
-              </div>
-              {{#if view.subtitle}}<p class="tb-subtitle">{{view.subtitle}}</p>{{/if}}
-              {{#if view.copy}}<p class="tb-copy" data-role="tag">{{view.copy}}</p>{{/if}}
-            </div>
-          {{else if view.subtitle}}
-            <div class="tb-title-bar" data-testid="section" data-section="title"><p class="tb-subtitle">{{view.subtitle}}</p></div>
+          {{!-- The copy's mark ("Original for Recipient") only: no title or subtitle (user, 2026-12-23). --}}
+          {{#if view.copy}}
+            <div class="tb-title-bar" data-testid="section" data-section="copy"><p class="tb-copy" data-role="tag">{{view.copy}}</p></div>
           {{/if}}
 
           {{!-- Number | date, then a row per field: label | value. --}}
@@ -228,7 +216,7 @@
 
           <section class="tb-items-section" data-testid="section" data-section="items">
             <div class="tb-items-scroll" data-testid="items-scroll">
-              <table class="tb-items{{#if view.printTight}} is-print-tight{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}{{#if view.table.smallNumbers}} has-small-numbers{{/if}}{{#if view.table.manyFigures}} has-many-figures{{/if}}" data-testid="items-table" style="--tb-figures: {{view.table.figureCount}}; --tb-serial-width: {{view.table.serialWidth}}px;">
+              <table class="tb-items{{#if view.printTight}} is-print-tight{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}{{#if view.table.smallNumbers}} has-small-numbers{{/if}}{{#if view.table.manyFigures}} has-many-figures{{/if}}{{#if view.table.innerAuto}} is-inner-auto{{/if}}{{#if view.table.innerTight}} is-inner-tight{{/if}}" data-testid="items-table" style="--tb-figures: {{view.table.figureCount}}; --tb-serial-width: {{view.table.serialWidth}}px;">
                 <thead>
                   <tr data-testid="items-header">
                     {{!-- "S.No." over the serial numbers (user, 2026-11-18; the Enterprise design had "#"). --}}

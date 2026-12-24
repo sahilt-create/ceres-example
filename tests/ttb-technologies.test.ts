@@ -10,7 +10,6 @@ import {
   boldParts,
   htmlToMarkdown,
   joinTableCells,
-  numberLabel,
   prepareSpecification,
   isPurchaseSide,
   flowBreakFills,
@@ -147,26 +146,28 @@ describe("ttb-technologies quotation", () => {
     const result = view();
     expect(result.title).toBe("");
     expect(result.number).toEqual({
-      label: "Quotation Number",
+      label: "Quotation No",
       value: "TTB/26-27/0001",
     });
-    expect(result.date?.label).toBe("Date");
+    expect(result.date?.label).toBe("Quotation Date");
   });
 
-  it("prints no title, status or subtitle on a quotation, whatever they say", () => {
-    const named = (invoice: Json) => {
-      invoice.invoiceTitle = "Renamed document";
-      invoice.invoiceSubTitle = "Subtitle";
-    };
-    expect(render(named)).not.toMatch(
-      /data-section="title"|class="tb-status|Subtitle/
+  it("prints no title or subtitle on any document, the copy's mark kept", () => {
+    ["QUOTATION", "INVOICE", "PURCHASEORDER", "DELIVERYCHALLAN"].forEach(
+      (billType) => {
+        const html = render((invoice, root) => {
+          invoice.billType = billType;
+          invoice.invoiceTitle = "Renamed document";
+          invoice.invoiceSubTitle = "Subtitle";
+          root.copy = "Original for Recipient";
+        });
+        expect(html).not.toMatch(/Renamed document|Subtitle/);
+        expect(html).toContain("Original for Recipient");
+        expect(html.includes('class="tb-status')).toBe(
+          billType !== "QUOTATION" && html.includes("invoice-tag")
+        );
+      }
     );
-    const invoiced = render((invoice) => {
-      named(invoice);
-      invoice.billType = "INVOICE";
-    });
-    expect(invoiced).toContain("Renamed document");
-    expect(invoiced).toContain("Subtitle");
   });
 
   it("closes the items on one TOTAL row when nothing else makes up the total", () => {
@@ -226,7 +227,7 @@ describe("ttb-technologies other documents", () => {
     const result = view(purchaseOrder);
     expect(own).toBeTruthy();
     expect(result.letterhead?.name).toBe(own);
-    expect(result.number?.label).toBe("Purchase Order Number");
+    expect(result.number?.label).toBe("Purchase Order No");
     expect(result.totals.inTable).toBe(false);
   });
 
@@ -239,7 +240,7 @@ describe("ttb-technologies other documents", () => {
       invoice.customLabels = {};
     });
     expect(result.number).toEqual({
-      label: "Expense Number",
+      label: "Expense No",
       value: "EXP-0031",
     });
     expect(result.rows.map((entry: Json) => entry.value)).toContain("V-7");
@@ -252,7 +253,7 @@ describe("ttb-technologies other documents", () => {
     expect(row(result.rows, "PORT OF LOADING")?.value).toBe("Kolkata");
   });
 
-  it("moves a specification table under the item once the figures crowd it", () => {
+  it("keeps a table in the item's column unless the description is full width", () => {
     const table = "|DESCRIPTION||\n|---|---|\n|MODEL NUMBER|X-1|";
     const withTable = (invoice: Json) => {
       invoice.items = [{ ...invoice.items[0], description: table }];
@@ -268,10 +269,17 @@ describe("ttb-technologies other documents", () => {
     }).table;
     expect(wide.header).toHaveLength(7);
     expect(wide.rows[0]).toMatchObject({
-      detailInline: false,
-      detailRow: true,
-      detailSpansAll: true,
+      detailInline: true,
+      detailRow: false,
     });
+    const full = view((invoice) => {
+      withTable(invoice);
+      invoice.advanceOptions = {
+        ...invoice.advanceOptions,
+        isDescriptionFullWidth: true,
+      };
+    }).table.rows[0] as Json;
+    expect(full).toMatchObject({ detailRow: true, detailSpansAll: true });
   });
 });
 
@@ -349,10 +357,49 @@ describe("ttb-technologies terms and labels", () => {
     expect(items[1].points).toEqual(["one", "two"]);
   });
 
-  it("spells the number out", () => {
-    expect(numberLabel("Quotation No")).toBe("Quotation Number");
-    expect(numberLabel("Invoice No.")).toBe("Invoice Number");
-    expect(numberLabel("Ref")).toBe("Ref");
+  it("prints every field under the name Refrens gives it", () => {
+    const html = render((invoice) => {
+      invoice.customLabels = {};
+      ["billedBy", "billedTo"].forEach((side) => {
+        invoice[side].phone = "+919876543210";
+        invoice[side].gstin = "18ABCDE1234F1Z5";
+        invoice[side].panNumber = "ABCDE1234F";
+      });
+    });
+    ["Phone :", "GSTIN :", ">Phone<", ">GSTIN<", ">PAN<"].forEach((label) =>
+      expect(html).toContain(label)
+    );
+    expect(html).toContain("Quotation No<");
+    expect(html).not.toMatch(/\bPh :|GSTN|SL NO|Phone Number|PAN Number/);
+  });
+
+  it("lists the header's phones, tax numbers and own fields in one order", () => {
+    const labels = view((invoice) => {
+      invoice.customLabels = {};
+      Object.assign(invoice.billedBy, {
+        phone: "+919876543210",
+        gstin: "18ABCDE1234F1Z5",
+        panNumber: "ABCDE1234F",
+        customFields: [
+          { label: "Text", value: "HDFC0003688" },
+          { label: "Phone 2", value: "88225 53433" },
+        ],
+      });
+    }).letterhead?.fields.map((field) => field.label);
+    expect(labels).toEqual(["Phone", "Phone 2", "GSTIN", "PAN", "Text"]);
+  });
+
+  it("keeps the business's own field names", () => {
+    const result = view((invoice) => {
+      invoice.customLabels = {
+        phone: "Mobile",
+        invoiceNumber: "Ref No",
+        invoiceDate: "Dated",
+      };
+    });
+    expect(result.letterhead?.fields[0]?.label).toBe("Mobile");
+    expect(result.number?.label).toBe("Ref No");
+    expect(result.date?.label).toBe("Dated");
   });
 
   it("knows which side the own business is on", () => {
@@ -409,25 +456,27 @@ describe("ttb-technologies stretch", () => {
     expect(flowFiller(units.slice(0, 2), 0, layout)).toEqual({ c: -990, k: 1 });
   });
 
-  it("matches a browser's print by the paper, with or without the dialog's margins", () => {
+  it("stretches a browser's print on the document's paper, whatever the dialog's", () => {
     const css = stretchPrintRules(
       [itemRow(0, 300)],
       0,
       { head: 0, foot: 0, start: 0 },
       1,
       16,
-      { width: 793.7, height: 1122.52 }
+      { height: 1122.52 }
     );
-    const [minW, maxW, minH, maxH] = (css.match(/: (\d+)px\)/g) || []).map(
-      (part) => Number(part.replace(/\D/g, ""))
-    );
-    [794, 718].forEach((width) => {
-      expect(width).toBeGreaterThanOrEqual(minW);
-      expect(width).toBeLessThanOrEqual(maxW);
-    });
-    [1124, 1047].forEach((height) => {
-      expect(height).toBeGreaterThanOrEqual(minH);
-      expect(height).toBeLessThanOrEqual(maxH);
-    });
+    expect(css).toMatch(/^@media print \{/);
+    expect(css).toContain("--tb-filler-height");
+  });
+
+  it("prints a browser's own print on the document's paper and orientation", () => {
+    const size = (pdfOptions: Json) =>
+      view((invoice, root) => {
+        invoice.template = { ...invoice.template, pdfOptions };
+        root.template = { pdfOptions };
+      }).print.pageSize;
+    expect(size({})).toBe("210mm 297mm");
+    expect(size({ format: "A5" })).toBe("148mm 210mm");
+    expect(size({ format: "A4", landscape: true })).toBe("297mm 210mm");
   });
 });
