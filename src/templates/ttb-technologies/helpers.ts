@@ -2907,9 +2907,9 @@ const tableCells = (line: string): string[] =>
     .split("|")
     .map((cell) => cell.split("\u0000").join("\\|"));
 
-/* Nothing to read: white space, a line break or an empty bold. */
+/* Nothing to read: white space, a line break, empty tags or an empty bold. */
 const isBlankMarkdown = (value: string): boolean =>
-  !value.replace(/<\s*br\s*\/?>|&nbsp;|\*\*|\u200b/gi, "").trim();
+  !value.replace(/<(?!\s*img\b)[^>]*>|&nbsp;|\*|\u200b/gi, "").trim();
 
 /*
  * One long table saved in parts: Refrens' editor stops a table at 15 rows, so the rest of it is
@@ -2953,7 +2953,13 @@ export const joinTableParts = (value: string): string => {
       } else if (ended) {
         headingAt = -1;
       }
-      out.push(line);
+      // A heading with nothing to read is saved truly empty, so it prints no blue strip
+      // (styles.css), whatever the editor left in its cells.
+      out.push(
+        opens && tableCells(line).every(isBlankMarkdown)
+          ? `|${"  |".repeat(tableCells(line).length)}`
+          : line
+      );
     }
   }
   return out.join("\n");
