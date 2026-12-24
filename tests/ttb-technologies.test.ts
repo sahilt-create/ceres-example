@@ -10,6 +10,7 @@ import {
   boldParts,
   htmlToMarkdown,
   joinTableCells,
+  joinTableParts,
   prepareSpecification,
   isPurchaseSide,
   flowBreakFills,
@@ -339,6 +340,42 @@ describe("ttb-technologies table cells of several lines", () => {
     const open = "| a | b\n| --- | --- |\n| c | d\n| e | f |";
     expect(joinTableCells(open)).toBe(open);
     expect(joinTableCells("| a\nb |")).toBe("| a\nb |");
+  });
+});
+
+describe("ttb-technologies tables saved in parts", () => {
+  const first = "| DESCRIPTION |  |\n| --- | --- |\n| MOTOR | 5 HP |";
+  const more = "\n| --- | --- |\n| WEIGHT | 10 KGS |";
+
+  it("carries a table with an empty heading on in the table above", () => {
+    const joined = `${first}\n| WEIGHT | 10 KGS |`;
+    ["\n\n", "\n\n<br>\n\n"].forEach((gap) =>
+      expect(joinTableParts(`${first}${gap}|  |  |${more}`)).toBe(joined)
+    );
+    expect(htmlToMarkdown(`${first}\n\n| <br> | ** ** |${more}`)).toBe(joined);
+    expect(joinTableParts(`${first}\n\n|  |  |${more}\n\n|  |  |${more}`)).toBe(
+      `${joined}\n| WEIGHT | 10 KGS |`
+    );
+  });
+
+  it("widens the table for a part with more columns", () => {
+    expect(
+      joinTableParts(
+        `${first}\n\n|  |  |  |\n| --- | --- | --- |\n| a\\|b | c | d |`
+      )
+    ).toBe(
+      "| DESCRIPTION |  |  |\n| --- | --- | --- |\n| MOTOR | 5 HP |\n| a\\|b | c | d |"
+    );
+  });
+
+  it("keeps a table with its own heading, or after text, apart", () => {
+    [
+      `${first}\n\n| SIZE |  |${more}`,
+      `${first}\n\nMore\n\n|  |  |${more}`,
+      `|  |  |${more}`,
+      `${first}\n|  |  |\n| b | c |`,
+      "a\n\nb",
+    ].forEach((source) => expect(joinTableParts(source)).toBe(source));
   });
 });
 

@@ -2893,6 +2893,72 @@ export const joinTableCells = (value: string): string => {
   return rows.join("\n");
 };
 
+/* A table's "| --- | --- |" divider line, of one column or more. */
+const isTableDivider = (line: string): boolean =>
+  line.includes("|") && /^[\s|:-]*-{2,}[\s|:-]*$/.test(line);
+
+/* The cells of a table's line; a "\|" typed inside a cell does not end it. */
+const tableCells = (line: string): string[] =>
+  line
+    .trim()
+    .split("\\|")
+    .join("\u0000")
+    .replace(/^\||\|$/g, "")
+    .split("|")
+    .map((cell) => cell.split("\u0000").join("\\|"));
+
+/* Nothing to read: white space, a line break or an empty bold. */
+const isBlankMarkdown = (value: string): boolean =>
+  !value.replace(/<\s*br\s*\/?>|&nbsp;|\*\*|\u200b/gi, "").trim();
+
+/*
+ * One long table saved in parts: Refrens' editor stops a table at 15 rows, so the rest of it is
+ * a second table under it with its heading left empty. The empty heading and the gap go and the
+ * rows carry on in the table above, one table with one heading (user, 2026-12-24). A table with
+ * a heading of its own, or with text between the two, stays apart.
+ */
+export const joinTableParts = (value: string): string => {
+  const lines = value.split(/\r?\n/);
+  const out: string[] = [];
+  let headingAt = -1; // where the open table's heading line stands in out
+  let ended = false; // a blank line since the table's last row
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const opens =
+      line.includes("|") &&
+      !isTableDivider(line) &&
+      isTableDivider(lines[index + 1] || "") &&
+      (headingAt < 0 || ended);
+    if (opens && headingAt >= 0 && tableCells(line).every(isBlankMarkdown)) {
+      while (isBlankMarkdown(out[out.length - 1])) out.pop();
+      // A wider part widens the table: cells past its heading's would be dropped.
+      const extra = tableCells(line).length - tableCells(out[headingAt]).length;
+      if (extra > 0) {
+        const widen = (row: string, cell: string) =>
+          `| ${[
+            ...tableCells(row).map((part) => part.trim()),
+            ...Array(extra).fill(cell),
+          ].join(" | ")} |`;
+        out[headingAt] = widen(out[headingAt], "");
+        out[headingAt + 1] = widen(out[headingAt + 1], "---");
+      }
+      ended = false;
+      index += 1; // its divider
+    } else {
+      if (opens) {
+        headingAt = out.length;
+        ended = false;
+      } else if (isBlankMarkdown(line)) {
+        ended = true;
+      } else if (ended) {
+        headingAt = -1;
+      }
+      out.push(line);
+    }
+  }
+  return out.join("\n");
+};
+
 /* Bold saved as HTML, in Markdown. */
 const markdownBold = (value: string): string =>
   value.replace(/<\s*(strong|b)\s*>([\s\S]*?)<\s*\/\s*\1\s*>/gi, "**$2**");
@@ -2903,7 +2969,7 @@ const markdownBold = (value: string): string =>
  * bold, italics and line breaks become Markdown and any other tag is dropped.
  */
 export const htmlToMarkdown = (value: string): string => {
-  const markdown = joinTableCells(value);
+  const markdown = joinTableParts(joinTableCells(value));
   if (!/<\/?[a-z][^>]*>/i.test(markdown)) return markdown;
   const inTable = hasMarkdownTable(markdown);
   return markdown
@@ -4195,7 +4261,7 @@ export const mapNotes = (state: UnknownRecord) => {
     ].some(isOff);
   const notes = notesHidden
     ? ""
-    : markdownBold(joinTableCells(text(invoice.notes)));
+    : markdownBold(joinTableParts(joinTableCells(text(invoice.notes))));
 
   const terms = asArray(invoice.terms)
     .map(asRecord)
