@@ -1428,3 +1428,40 @@ describe("contact details", () => {
     expect(contactLine({ contact: { email: "", phone: "" } })).toBeNull();
   });
 });
+
+describe("cover pages", () => {
+  const coverCount = (extra: Record<string, unknown>) =>
+    (
+      render({ invoiceNumber: "A1", items: [], ...extra }).match(
+        /class="fk-cover"/g
+      ) ?? []
+    ).length;
+
+  it("puts both artwork pages ahead of a quotation", () => {
+    const html = render({ billType: "QUOTATION", items: [] });
+
+    expect(html.match(/src="data:image\/jpeg;base64,/g)).toHaveLength(2);
+    expect(html.lastIndexOf('class="fk-cover"')).toBeLessThan(
+      html.indexOf('class="fk-shell"')
+    );
+  });
+
+  it("leaves every other document without them", () => {
+    [
+      "INVOICE",
+      "PROFORMAINV",
+      "SALESORDER",
+      "PURCHASEORDER",
+      undefined,
+    ].forEach((billType) => expect(coverCount({ billType })).toBe(0));
+  });
+
+  it("follows the print zoom, which the renderer skips at 0.8", () => {
+    const zoomOf = (zoomSize?: number) =>
+      /--fk-print-zoom: ([\d.]+)/.exec(
+        render({ billType: "QUOTATION", items: [], pdfOptions: { zoomSize } })
+      )?.[1];
+
+    expect([zoomOf(), zoomOf(0.8), zoomOf(1.2)]).toEqual(["1", "1", "1.2"]);
+  });
+});

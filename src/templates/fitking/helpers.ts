@@ -9,6 +9,7 @@
 
 import formatCurrency from "../../widgets/shared/formatCurrency";
 import formatPhoneNumberIntl from "../../widgets/phone-number";
+import covers from "./covers.json";
 
 // India's official GST state codes — a fixed government-published list, not
 // something the payload carries a name for. `placeOfSupply` on this invoice
@@ -76,6 +77,19 @@ export function registerFitkingTemplateHelpers(HB: any): void {
     if (dashIndex !== -1) return raw.slice(dashIndex + 1).trim();
 
     return raw;
+  });
+
+  // The client's two artwork pages, printed ahead of a quotation only: the
+  // first one is titled "Gym Project Quotation".
+  HB.registerHelper("coverPages", (invoice: any) =>
+    String(invoice?.billType ?? "").toUpperCase() === "QUOTATION" ? covers : []
+  );
+
+  // The zoom the renderer puts on <html> in print. It prints 0.8 (and an unset
+  // size) unzoomed. A cover divides the page height by it to fill the page.
+  HB.registerHelper("printZoom", (pdfOptions: any) => {
+    const zoom = Number(pdfOptions?.zoomSize);
+    return Number.isFinite(zoom) && zoom > 0 && zoom !== 0.8 ? zoom : 1;
   });
 
   HB.registerHelper("increment", function (value: number) {
