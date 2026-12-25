@@ -1,5 +1,6 @@
 import mapFitkingState from "../src/templates/fitking/mapper";
 import { registerFitkingHelpers } from "./support/fitkingHelpers";
+import { isAppPreview } from "../src/templates/fitking/helpers";
 import template from "../src/templates/fitking/template.hbs";
 
 const render = (payload: Record<string, unknown>) =>
@@ -1463,5 +1464,26 @@ describe("cover pages", () => {
       )?.[1];
 
     expect([zoomOf(), zoomOf(0.8), zoomOf(1.2)]).toEqual(["1", "1", "1.2"]);
+  });
+});
+
+describe("app preview", () => {
+  const app = "https://www.refrens.com/app";
+  const lydia = "?template=x&isLydiaMode=1";
+
+  it("is the document page inside a business", () => {
+    expect(isAppPreview(lydia, `${app}/my-gym/quotations/6a69`)).toBe(true);
+    expect(isAppPreview(lydia, `${app}/my-gym/quotations/6a69/edit`)).toBe(
+      true
+    );
+  });
+
+  it("is not a shared link, the PDF service or an unknown page", () => {
+    expect(isAppPreview(lydia, `${app}/quotations/6a69?_at=a/b/c`)).toBe(false);
+    expect(isAppPreview("?isDibellaMode=1", `${app}/g/quotations/6a69`)).toBe(
+      false
+    );
+    expect(isAppPreview(lydia, "")).toBe(false);
+    expect(isAppPreview(lydia, "https://www.refrens.com/")).toBe(false);
   });
 });

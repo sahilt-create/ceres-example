@@ -57,7 +57,17 @@ const GST_STATE_CODES: Record<string, string> = {
   "99": "Centre Jurisdiction",
 };
 
-// eslint-disable-next-line import/prefer-default-export
+// Whether the template is open in the preview inside the Refrens app, rather
+// than on a shared link. Both load it with isLydiaMode=1, so the page around it
+// decides: the app's own pages carry the business (/app/<business>/quotations/<id>),
+// a shared link does not (/app/quotations/<id>). Anything unrecognised is not
+// the preview, so a customer never misses the cover pages.
+export function isAppPreview(search: string, referrer: string): boolean {
+  if (!new URLSearchParams(search).get("isLydiaMode")) return false;
+  const [, path = ""] = /^https?:\/\/[^/]+([^?#]*)/.exec(referrer) ?? [];
+  return /^\/app\/[^/]+\/[^/]+\/[^/]+/.test(path);
+}
+
 export function registerFitkingTemplateHelpers(HB: any): void {
   // `placeOfSupply` is a bare numeric code on most payloads ("07"), so the
   // state name has to come from a lookup — falls back to whatever text was
