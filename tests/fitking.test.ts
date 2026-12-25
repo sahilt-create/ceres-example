@@ -1,6 +1,9 @@
 import mapFitkingState from "../src/templates/fitking/mapper";
 import { registerFitkingHelpers } from "./support/fitkingHelpers";
-import { isAppPreview } from "../src/templates/fitking/helpers";
+import {
+  isAppEditMessage,
+  isAppPreview,
+} from "../src/templates/fitking/helpers";
 import template from "../src/templates/fitking/template.hbs";
 
 const render = (payload: Record<string, unknown>) =>
@@ -1469,21 +1472,43 @@ describe("cover pages", () => {
 
 describe("app preview", () => {
   const app = "https://www.refrens.com/app";
-  const lydia = "?template=x&isLydiaMode=1";
+  const preview = (referrer: string, extra = {}) =>
+    isAppPreview({
+      search: "?template=x&isLydiaMode=1",
+      referrer,
+      frameWidth: 936,
+      ...extra,
+    });
 
   it("is the document page inside a business", () => {
-    expect(isAppPreview(lydia, `${app}/my-gym/quotations/6a69`)).toBe(true);
-    expect(isAppPreview(lydia, `${app}/my-gym/quotations/6a69/edit`)).toBe(
-      true
-    );
+    expect(preview(`${app}/my-gym/quotations/6a69`)).toBe(true);
+    expect(preview(`${app}/my-gym/quotations/6a69/edit`)).toBe(true);
   });
 
-  it("is not a shared link, the PDF service or an unknown page", () => {
-    expect(isAppPreview(lydia, `${app}/quotations/6a69?_at=a/b/c`)).toBe(false);
-    expect(isAppPreview("?isDibellaMode=1", `${app}/g/quotations/6a69`)).toBe(
-      false
-    );
-    expect(isAppPreview(lydia, "")).toBe(false);
-    expect(isAppPreview(lydia, "https://www.refrens.com/")).toBe(false);
+  it("is not a shared link, whatever its width, nor the PDF service", () => {
+    expect(
+      preview(`${app}/quotations/6a69?_at=a/b/c`, { frameWidth: 1000 })
+    ).toBe(false);
+    expect(
+      preview(`${app}/g/quotations/6a69`, { search: "?isDibellaMode=1" })
+    ).toBe(false);
+  });
+
+  it("falls back to the width or a live edit when the browser hides the page", () => {
+    ["", "https://www.refrens.com/"].forEach((hidden) => {
+      expect(preview(hidden)).toBe(false);
+      expect(preview(hidden, { frameWidth: 358 })).toBe(false);
+      expect(preview(hidden, { frameWidth: 1000 })).toBe(true);
+      expect(preview(hidden, { sentEdit: true })).toBe(true);
+    });
+  });
+
+  it("takes only the app's own edits as a live edit", () => {
+    const sent = (type: string) => isAppEditMessage({ source: "lydia", type });
+
+    expect(sent("lydia:invoice-update")).toBe(true);
+    expect(sent("lydia:template-update")).toBe(true);
+    expect(sent("lydia:ack")).toBe(false);
+    expect(isAppEditMessage(undefined)).toBe(false);
   });
 });
