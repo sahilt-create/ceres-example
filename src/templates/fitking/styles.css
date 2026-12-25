@@ -77,6 +77,13 @@
   object-fit: contain;
 }
 
+/* Refrens' own preview shows the document alone (index.ts sets the mark). */
+@media screen {
+  html[data-fk-app-preview] .fk-cover {
+    display: none;
+  }
+}
+
 @page fk-cover {
   margin: 0;
 }
