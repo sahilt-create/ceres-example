@@ -1,5 +1,5 @@
-{{!-- Artwork pages ahead of a quotation. Outside .fk-shell so the document's text scale leaves them alone. --}}
-{{#each (coverPages invoice)}}
+{{!-- Artwork pages ahead of every document. Outside .fk-shell so the document's text scale leaves them alone. --}}
+{{#each (coverPages)}}
 <div class="fk-cover" style="--fk-print-zoom: {{printZoom ../pdfOptions}};">
   <img src="{{src}}" alt="{{alt}}" class="fk-cover-img" />
 </div>
@@ -9,8 +9,9 @@
   advanceOptions.textScale}}style="zoom: {{advanceOptions.textScale}};" {{else}}{{#if
   invoice.textScale}}style="zoom: {{invoice.textScale}};" {{/if}}{{/if}}{{/if}}>
 
-  {{!-- Letterhead --}}
-  <div class="no-dibella invoice-letterhead{{#unless (assetUrl invoice.letterHead)}} is-empty{{/unless}}">
+  {{!-- Letterhead. The PDF service stamps it on every page, the covers included, unless the
+        document keeps it to the first page (and the footer to the last): then this copy prints. --}}
+  <div class="{{#unless pdfOptions.letterHeadOnFirstPage}}no-dibella {{/unless}}invoice-letterhead{{#unless (assetUrl invoice.letterHead)}} is-empty{{/unless}}">
     {{#if (assetUrl invoice.letterHead)}}
     <img src="{{assetUrl invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
     {{else}}
@@ -702,7 +703,7 @@
   </div>{{!-- .fk-page --}}
 
   {{!-- Letterhead Footer --}}
-  <div class="no-dibella invoice-letterhead-footer{{#unless (assetUrl invoice.letterHeadFooter)}} is-empty{{/unless}}">
+  <div class="{{#unless pdfOptions.footerOnLastPage}}no-dibella {{/unless}}invoice-letterhead-footer{{#unless (assetUrl invoice.letterHeadFooter)}} is-empty{{/unless}}">
     {{#if (assetUrl invoice.letterHeadFooter)}}
     <img src="{{assetUrl invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
     {{else}}

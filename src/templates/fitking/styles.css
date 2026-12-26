@@ -77,13 +77,6 @@
   object-fit: contain;
 }
 
-/* Refrens' own preview shows the document alone (index.ts sets the mark). */
-@media screen {
-  html[data-fk-app-preview] .fk-cover {
-    display: none;
-  }
-}
-
 @page fk-cover {
   margin: 0;
 }
@@ -836,6 +829,13 @@
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* The PDF service stamps these on every page itself; the template's own copy
+   would print a second time. */
+body[class~="isDibella"]
+  .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+  display: none;
 }
 
 /* Bank & UPI Section */
