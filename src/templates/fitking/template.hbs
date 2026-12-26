@@ -19,7 +19,8 @@
     {{/if}}
   </div>
 
-  <div class="fk-page">
+  <div class="fk-page" {{#if
+    advanceOptions.pageMargin}}style="--fk-page-padding-horizontal: {{advanceOptions.pageMargin}};" {{/if}}>
 
     {{!-- ═══ Header: Logos & QR ═══ --}}
     <div class="fk-header">
