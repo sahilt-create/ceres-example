@@ -1461,6 +1461,25 @@ describe("cover pages", () => {
     ].forEach((billType) => expect(coverCount({ billType })).toBe(2));
   });
 
+  it("keeps room on a cover for what the PDF service stamps on every page", () => {
+    const image = "https://example.com/a.png";
+    const rooms = (extra: Record<string, unknown>) =>
+      (render({ items: [], ...extra }).match(/fk-cover-stamp/g) ?? []).length;
+    const both = { letterHead: image, letterHeadFooter: image };
+
+    expect(rooms({})).toBe(0);
+    expect(rooms(both)).toBe(4);
+    expect(
+      rooms({ ...both, pdfOptions: { letterHeadOnFirstPage: true } })
+    ).toBe(2);
+    expect(
+      rooms({
+        ...both,
+        pdfOptions: { letterHeadOnFirstPage: true, footerOnLastPage: true },
+      })
+    ).toBe(0);
+  });
+
   it("follows the print zoom, which the renderer skips at 0.8", () => {
     const zoomOf = (zoomSize?: number) =>
       /--fk-print-zoom: ([\d.]+)/.exec(

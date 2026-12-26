@@ -1,7 +1,15 @@
 {{!-- Artwork pages ahead of every document. Outside .fk-shell so the document's text scale leaves them alone. --}}
 {{#each (coverPages)}}
-<div class="fk-cover" style="--fk-print-zoom: {{printZoom ../pdfOptions}};">
+<div class="fk-cover" data-ceres-no-stamp style="--fk-print-zoom: {{printZoom ../pdfOptions}};">
+  {{!-- The PDF service stamps an every-page letterhead and footer over the covers too. Unseen
+        copies hold their place, so the artwork stands whole between them (styles.css). --}}
+  {{#unless ../pdfOptions.letterHeadOnFirstPage}}{{#if (assetUrl ../invoice.letterHead)}}
+  <img src="{{assetUrl ../invoice.letterHead}}" alt="" class="fk-cover-stamp" />
+  {{/if}}{{/unless}}
   <img src="{{src}}" alt="{{alt}}" class="fk-cover-img" />
+  {{#unless ../pdfOptions.footerOnLastPage}}{{#if (assetUrl ../invoice.letterHeadFooter)}}
+  <img src="{{assetUrl ../invoice.letterHeadFooter}}" alt="" class="fk-cover-stamp" />
+  {{/if}}{{/unless}}
 </div>
 {{/each}}
 
