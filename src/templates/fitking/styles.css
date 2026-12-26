@@ -77,6 +77,10 @@
   object-fit: contain;
 }
 
+.fk-cover-stamp {
+  display: none;
+}
+
 @page fk-cover {
   margin: 0;
 }
@@ -967,6 +971,25 @@ body[class~="isDibella"]
     overflow: hidden;
     break-after: page;
     break-inside: avoid;
+  }
+
+  /* As wide as the paper, like the stamp itself, so as tall as the stamp. */
+  body[class~="isDibella"] .fk-cover {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body[class~="isDibella"] .fk-cover-stamp {
+    display: block;
+    flex: none;
+    width: 100%;
+    height: auto;
+    visibility: hidden;
+  }
+
+  body[class~="isDibella"] .fk-cover-img {
+    flex: 1 1 0;
+    min-height: 0;
   }
 
   .fk-shell {
