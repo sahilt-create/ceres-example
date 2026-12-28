@@ -2708,13 +2708,15 @@ body[class~="isDibella"]
 }
 
 /* ================================================================== TTB Technologies
-   The client's quotation (2026-12-23): separate ruled boxes under light burgundy bands, the business's
+   The client's quotation (2026-12-23): separate ruled boxes under maroon bands, the business's
    maroon letterhead. Sizes and colours measured in the sample, whose A4 page is 1000 px wide. */
 
 .tb-doc {
-  /* The client's letterhead burgundy and light shades of it, in place of the sample's blue
+  /* The client's letterhead maroon, with light shades of it for rules and stripes, not blue
      (user, 2026-12-28), whatever the document's theme colour (user, 2026-12-23). */
-  --tb-accent: #b5566a;
+
+  /* Bars and table headings: the header's own maroon (user, 2026-12-28). */
+  --tb-accent: var(--tb-brand);
   --tb-on-accent: #fff !important;
   --tb-accent-text: #861329 !important;
   --tb-brand: #861329;
@@ -3161,7 +3163,7 @@ body[class~="isDibella"]
   color: var(--tb-accent-text);
 }
 
-/* The specification table: a light burgundy heading row, the first column bold, striped from the first
+/* The specification table: a maroon heading row, the first column bold, striped from the first
    row; a bold value (the model number) red. */
 .tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents table {
   margin: 0;
