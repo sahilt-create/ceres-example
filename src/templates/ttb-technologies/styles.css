@@ -2708,23 +2708,23 @@ body[class~="isDibella"]
 }
 
 /* ================================================================== TTB Technologies
-   The client's quotation (2026-12-23): separate ruled boxes under blue bands, the business's
+   The client's quotation (2026-12-23): separate ruled boxes under light burgundy bands, the business's
    maroon letterhead. Sizes and colours measured in the sample, whose A4 page is 1000 px wide. */
 
 .tb-doc {
-  /* The client's own colours, as their sample prints them, whatever the document's theme colour
-     (user, 2026-12-23: shades of the theme colour looked wrong). */
-  --tb-accent: #5b9bd5;
+  /* The client's letterhead burgundy and light shades of it, in place of the sample's blue
+     (user, 2026-12-28), whatever the document's theme colour (user, 2026-12-23). */
+  --tb-accent: #b5566a;
   --tb-on-accent: #fff !important;
-  --tb-accent-text: #2f5496;
+  --tb-accent-text: #861329 !important;
   --tb-brand: #861329;
   --tb-value-red: #c00000; /* the items' headings and TOTAL */
   --tb-bold-red: #f00; /* text made bold in the document */
   --tb-ink: #000;
   --tb-strong: #000;
   --tb-grey: #000; /* no grey text (user, 2026-12-23) */
-  --tb-line: #b4c6e7;
-  --tb-stripe: #deeaf6;
+  --tb-line: #e3bcc5;
+  --tb-stripe: #f8e9ec;
   --tb-paper: #fff;
   --tb-font: var(--subtitle-font, "Ceres Inter"),
     var(--tb-script-font, "Ceres Inter"), "Noto Sans", sans-serif;
@@ -2948,7 +2948,7 @@ body[class~="isDibella"]
 
 .tb-details .tb-details-first > * {
   border-bottom-width: 2px;
-  border-bottom-color: #8eaadb;
+  border-bottom-color: #cf8f9d;
 }
 
 .tb-details > .tb-lines-head td {
@@ -3024,7 +3024,7 @@ body[class~="isDibella"]
 }
 
 /* The items and the totals under them are ruled in black, headings red on white (the sample);
-   a table in a description keeps its light blue rules. */
+   a table in a description keeps its light burgundy rules. */
 .tb-doc :is(.tb-items-section, .tb-totals-table) {
   --tb-line: #000;
   --tb-rule: 1px solid var(--tb-line);
@@ -3032,7 +3032,7 @@ body[class~="isDibella"]
 }
 
 .tb-doc .tb-item-desc {
-  --tb-line: #9cc2e5;
+  --tb-line: #dda9b4;
 }
 
 .tb-doc .tb-items > thead > tr > th {
@@ -3156,7 +3156,12 @@ body[class~="isDibella"]
   white-space: nowrap;
 }
 
-/* The specification table: a blue heading row, the first column bold, striped from the first
+/* Links in the letterhead's burgundy (the viewer's own are blue). */
+.tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents a {
+  color: var(--tb-accent-text);
+}
+
+/* The specification table: a light burgundy heading row, the first column bold, striped from the first
    row; a bold value (the model number) red. */
 .tb-doc :is(.tb-item-desc, .tb-note-body) .toastui-editor-contents table {
   margin: 0;
@@ -3169,7 +3174,7 @@ body[class~="isDibella"]
   color: var(--tb-ink);
 }
 
-/* A table whose heading was left empty prints none: an empty blue strip says nothing. */
+/* A table whose heading was left empty prints none: an empty strip says nothing. */
 .tb-doc
   :is(.tb-item-desc, .tb-note-body)
   .toastui-editor-contents
@@ -3392,7 +3397,7 @@ body[class~="isDibella"]
   color: inherit;
 }
 
-/* Terms: numbers in the labels' blue, striped from the first. */
+/* Terms: numbers in the labels' burgundy, striped from the first. */
 .tb-lines .tb-terms {
   counter-reset: tb-term;
 }
