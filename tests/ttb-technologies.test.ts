@@ -435,6 +435,31 @@ describe("ttb-technologies terms and labels", () => {
     expect(labels).toEqual(["Phone", "Phone 2", "GSTIN", "PAN", "Text"]);
   });
 
+  it("prints a field the business saved twice once", () => {
+    const fields = view((invoice) => {
+      invoice.customLabels = {};
+      Object.assign(invoice.billedBy, {
+        phone: "",
+        gstin: "",
+        panNumber: "",
+        additionalIds: [{ label: "Text", value: "Custom Value" }],
+        customFields: [
+          { label: "Text:", value: "Custom Value" },
+          { label: "Test", value: "Dummmy" },
+          { label: "Test", value: "Another" },
+          { label: "test ", value: "Dummmy" },
+        ],
+        customHeaders: [
+          { label: "Test:", value: "Dummy" },
+          { label: "Licence", value: "L-1" },
+        ],
+      });
+    }).letterhead?.fields.map((field) => `${field.label}=${field.value}`);
+    expect(fields?.sort()).toEqual(
+      ["Licence=L-1", "Test=Another", "Test=Dummmy", "Text=Custom Value"].sort()
+    );
+  });
+
   it("keeps the business's own field names", () => {
     const result = view((invoice) => {
       invoice.customLabels = {

@@ -892,33 +892,64 @@ export const customFieldText = (
   return text(value);
 };
 
-const extraRows = (party: UnknownRecord, locale?: string): LabelValue[] => [
-  ...fieldList(party.additionalIds)
-    .map(asRecord)
-    .filter((entry) => !isOff(entry.showInInvoice))
-    .map((entry) => ({
-      key: "additionalId",
-      label: text(entry.label),
-      value: text(entry.value),
-    })),
-  ...fieldList(party.customFields)
-    .map(asRecord)
-    .filter((entry) => !isOff(asRecord(entry.params).showInInvoice))
-    .map((entry) => ({
-      key: "customField",
-      label: firstText(entry.label, entry.name),
-      value: customFieldText(entry.value, entry.options, locale),
-      isDate: text(entry.dataType).toLowerCase() === "date",
-    })),
-  ...fieldList(party.customHeaders)
-    .map(asRecord)
-    .filter((entry) => !isOff(entry.showInInvoice))
-    .map((entry) => ({
-      key: "customHeader",
-      label: text(entry.label),
-      value: text(entry.value),
-    })),
-];
+/*
+ * A field a party has saved twice prints once (user, 2026-12-28): the same name and value
+ * again, or a custom field's name repeated in the party's older lists (custom headers, further
+ * ids). Custom fields that only share a name ("Custom Field") all print.
+ */
+const withoutRepeats = (rows: LabelValue[]): LabelValue[] => {
+  const plain = (value: string) =>
+    value
+      .replace(/\s*:\s*$/, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  const isNamed = (one: LabelValue, other: LabelValue) =>
+    plain(one.label) === plain(other.label);
+  const filled = rows.filter((row) => row.value.trim());
+  const own = filled.filter((row) => row.key === "customField");
+  return filled.filter(
+    (row, at) =>
+      !filled
+        .slice(0, at)
+        .some(
+          (other) =>
+            other.key === row.key &&
+            isNamed(row, other) &&
+            plain(row.value) === plain(other.value)
+        ) &&
+      (row.key === "customField" || !own.some((other) => isNamed(row, other)))
+  );
+};
+
+const extraRows = (party: UnknownRecord, locale?: string): LabelValue[] =>
+  withoutRepeats([
+    ...fieldList(party.additionalIds)
+      .map(asRecord)
+      .filter((entry) => !isOff(entry.showInInvoice))
+      .map((entry) => ({
+        key: "additionalId",
+        label: text(entry.label),
+        value: text(entry.value),
+      })),
+    ...fieldList(party.customFields)
+      .map(asRecord)
+      .filter((entry) => !isOff(asRecord(entry.params).showInInvoice))
+      .map((entry) => ({
+        key: "customField",
+        label: firstText(entry.label, entry.name),
+        value: customFieldText(entry.value, entry.options, locale),
+        isDate: text(entry.dataType).toLowerCase() === "date",
+      })),
+    ...fieldList(party.customHeaders)
+      .map(asRecord)
+      .filter((entry) => !isOff(entry.showInInvoice))
+      .map((entry) => ({
+        key: "customHeader",
+        label: text(entry.label),
+        value: text(entry.value),
+      })),
+  ]);
 
 /*
  * Indian GST state codes, as refrens.com names them: a party's state prints from its GST state
@@ -2953,7 +2984,7 @@ export const joinTableParts = (value: string): string => {
       } else if (ended) {
         headingAt = -1;
       }
-      // A heading with nothing to read is saved truly empty, so it prints no blue strip
+      // A heading with nothing to read is saved truly empty, so it prints no coloured strip
       // (styles.css), whatever the editor left in its cells.
       out.push(
         opens && tableCells(line).every(isBlankMarkdown)
@@ -5115,6 +5146,7 @@ export const mapLetterhead = (invoice: UnknownRecord) => {
   if (!party) return null;
   const rest = party.lines
     .reduce((all, line) => all.concat(line), [])
+    .map(withoutColon)
     .filter(
       (row) =>
         !party.ids.some(
