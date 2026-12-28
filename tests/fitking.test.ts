@@ -1502,7 +1502,7 @@ describe("letterhead in the PDF service", () => {
       pdfOptions,
     });
     return ["invoice-letterhead", "invoice-letterhead-footer"].map((name) =>
-      new RegExp(`class="no-dibella ${name}["\\s]`).test(html)
+      new RegExp(`class="no-dibella is-every-page ${name}["\\s]`).test(html)
     );
   };
 
