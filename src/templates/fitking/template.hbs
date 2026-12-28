@@ -13,13 +13,13 @@
 </div>
 {{/each}}
 
-<div class="fk-shell" {{#if pdfOptions.textScale}}style="zoom: {{pdfOptions.textScale}};" {{else}}{{#if
-  advanceOptions.textScale}}style="zoom: {{advanceOptions.textScale}};" {{else}}{{#if
-  invoice.textScale}}style="zoom: {{invoice.textScale}};" {{/if}}{{/if}}{{/if}}>
+<div class="fk-shell" style="--fk-print-zoom: {{printZoom pdfOptions}};{{#if pdfOptions.textScale}} zoom: {{pdfOptions.textScale}};{{else}}{{#if
+  advanceOptions.textScale}} zoom: {{advanceOptions.textScale}};{{else}}{{#if
+  invoice.textScale}} zoom: {{invoice.textScale}};{{/if}}{{/if}}{{/if}}">
 
   {{!-- Letterhead. The PDF service stamps it on every page, the covers included, unless the
         document keeps it to the first page (and the footer to the last): then this copy prints. --}}
-  <div class="{{#unless pdfOptions.letterHeadOnFirstPage}}no-dibella {{/unless}}invoice-letterhead{{#unless (assetUrl invoice.letterHead)}} is-empty{{/unless}}">
+  <div class="{{#unless pdfOptions.letterHeadOnFirstPage}}no-dibella is-every-page {{/unless}}invoice-letterhead{{#unless (assetUrl invoice.letterHead)}} is-empty{{/unless}}">
     {{#if (assetUrl invoice.letterHead)}}
     <img src="{{assetUrl invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
     {{else}}
@@ -27,6 +27,9 @@
     {{/if}}
   </div>
 
+  {{!-- .fk-flow: in the browser's print this is the table body between a letterhead and a footer
+        that repeat on every page (styles.css). --}}
+  <div class="fk-flow">
   <div class="fk-page" {{#if
     advanceOptions.pageMargin}}style="--fk-page-padding-horizontal: {{advanceOptions.pageMargin}};" {{/if}}>
 
@@ -709,14 +712,20 @@
     </div>{{!-- .fk-main-box --}}
 
   </div>{{!-- .fk-page --}}
+  </div>{{!-- .fk-flow --}}
 
   {{!-- Letterhead Footer --}}
-  <div class="{{#unless pdfOptions.footerOnLastPage}}no-dibella {{/unless}}invoice-letterhead-footer{{#unless (assetUrl invoice.letterHeadFooter)}} is-empty{{/unless}}">
+  <div class="{{#unless pdfOptions.footerOnLastPage}}no-dibella is-every-page {{/unless}}invoice-letterhead-footer{{#unless (assetUrl invoice.letterHeadFooter)}} is-empty{{/unless}}">
     {{#if (assetUrl invoice.letterHeadFooter)}}
     <img src="{{assetUrl invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
     {{else}}
     <img alt="Letterhead footer" data-ceres-height="letterhead-footer" />
     {{/if}}
   </div>
+  {{!-- The browser's print shows this copy at the foot of every page, the last included; the
+        one above keeps its room (styles.css). --}}
+  {{#unless pdfOptions.footerOnLastPage}}{{#if (assetUrl invoice.letterHeadFooter)}}
+  <img src="{{assetUrl invoice.letterHeadFooter}}" alt="" class="fk-page-foot" />
+  {{/if}}{{/unless}}
 
 </div>
