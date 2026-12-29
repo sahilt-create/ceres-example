@@ -4,7 +4,9 @@
 import {
   cutCards,
   fitItemsToScreen,
+  flowAtHeight,
   flowFiller,
+  setImageFrame,
   stretchItemTable,
   stretchPrintRules,
   type FlowUnit,
@@ -95,6 +97,57 @@ describe("Letterhead Template — the stretch's pages", () => {
     // The totals go to page 2: 100 px left under the table, 24 kept back from the page's
     // foot (an empty table never moves to a page of its own).
     expect(room(units, 0, 1000)).toBe(76);
+  });
+
+  // Professional 42b20b6 (2026-12-22): totals that fit under the table only by a hair are
+  // taken to move on, the table running down its page.
+  it("runs the table down its page when the totals fit under it only by a hair", () => {
+    // 10 px left under the totals (< 24): the table takes the page less 24 kept back.
+    expect(
+      room(
+        [
+          { top: 0, bottom: 800 },
+          { top: 800, bottom: 990 },
+        ],
+        0,
+        1000
+      )
+    ).toBe(176);
+    // 30 px left: the totals stay, the table fills only that.
+    expect(
+      room(
+        [
+          { top: 0, bottom: 800 },
+          { top: 800, bottom: 970 },
+        ],
+        0,
+        1000
+      )
+    ).toBe(30);
+    // Text after the table (it breaks line by line) never counts as moving on.
+    expect(
+      room(
+        [
+          { top: 0, bottom: 800 },
+          { top: 800, bottom: 990, fluid: true, line: 20 },
+        ],
+        0,
+        1000
+      )
+    ).toBe(10);
+  });
+
+  // Professional c789762 (2026-12-22): original images print up to 80 % of a page's height.
+  it("sizes original images to 80 % of the page's height, 1400 px at most", () => {
+    const units: FlowUnit[] = [
+      {
+        top: 0,
+        bottom: 520,
+        images: [{ top: 10, measured: 500, natural: 3000 }],
+      },
+    ];
+    expect(flowAtHeight(units, 1000)[0].bottom).toBe(820);
+    expect(flowAtHeight(units, 2000)[0].bottom).toBe(1420);
   });
 
   // The party, shipping and transport cards break between their lines in print.
@@ -243,5 +296,71 @@ describe("Letterhead Template — the preview's A4 sheet", () => {
     expect(document.getElementById("lh-stretch-pages")?.textContent).toMatch(
       /--lh-filler-height: max\(0px, calc\(1 \* 100vh/
     );
+  });
+});
+
+describe("Letterhead Template — original images within a page (Professional, 28 Dec)", () => {
+  const image = (natural: number) => ({
+    top: 0,
+    bottom: 100,
+    images: [{ top: 0, measured: 100, natural }],
+  });
+  const imageHeight = (vh: number) => {
+    const [unit] = flowAtHeight([image(5000)], vh);
+    return unit.bottom - unit.top;
+  };
+
+  afterEach(() => setImageFrame(0, 1));
+
+  it("caps a picture at 80 % of the page's vh, and at 1400 px", () => {
+    setImageFrame(0, 1);
+    expect(imageHeight(1000)).toBe(800);
+    expect(imageHeight(1800)).toBe(1400);
+  });
+
+  it("caps it at the page less its letterhead, footer and the table's heading", () => {
+    setImageFrame(300, 1);
+    expect(imageHeight(1000)).toBe(700);
+    setImageFrame(100, 1);
+    expect(imageHeight(1000)).toBe(800);
+  });
+
+  it("takes 80 % of the page less a browser print's repeated letterhead and footer", () => {
+    setImageFrame(0, 1, 200);
+    expect(imageHeight(1000)).toBe(640);
+  });
+
+  it("takes the renderer's html zoom out of the page's vh (Text Scale 1.2)", () => {
+    setImageFrame(0, 1.2);
+    expect(imageHeight(1200)).toBe(800);
+    setImageFrame(300, 1.2);
+    expect(imageHeight(1200)).toBe(700);
+  });
+
+  it("sets the page's room and the zoom on the document in print", () => {
+    media(true);
+    const { doc } = mount(" is-stretch");
+    const zoom = document.createElement("style");
+    zoom.id = "ceres-template-zoom";
+    zoom.textContent = "@media print { html { zoom: 1.2 } }";
+    document.head.appendChild(zoom);
+    const table = doc.querySelector(".lh-items") as HTMLTableElement;
+    const head = table.createTHead();
+    head.innerHTML = "<tr><th>Item</th></tr>";
+    head.getBoundingClientRect = () => rect(0, 60);
+    const row = document.createElement("tr");
+    row.className = "lh-image-row";
+    row.innerHTML = '<td><img class="lh-large-image" src="big.png"></td>';
+    table.tBodies[0].insertBefore(row, table.querySelector(".lh-filler"));
+    stretchItemTable();
+    expect(doc.style.getPropertyValue("--lh-vh-scale")).toBe("1.2");
+    expect(doc.style.getPropertyValue("--lh-image-max")).toBe(
+      "max(0px, calc(100 * var(--lh-vh, 1vh) / var(--lh-vh-scale, 1) - 100px))"
+    );
+    row.remove();
+    stretchItemTable();
+    expect(doc.style.getPropertyValue("--lh-image-max")).toBe("");
+    zoom.remove();
+    media(false);
   });
 });

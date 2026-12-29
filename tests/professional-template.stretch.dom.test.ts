@@ -4,7 +4,9 @@
 import {
   cutCards,
   fitItemsToScreen,
+  flowAtHeight,
   flowFiller,
+  setImageFrame,
   stretchItemTable,
   stretchPrintRules,
   type FlowUnit,
@@ -165,6 +167,27 @@ describe("Professional Template — the stretch's pages", () => {
     expect(flowFiller(units, 0, { ...LAYOUT, page: 1000 })).toBeUndefined();
   });
 
+  // The space under a page's last item runs to the page's foot: there the wrapper's own closing
+  // rule is hidden, and without a split totals row nothing else closed the table's last piece
+  // (hidetotals, 2026-12-28: "don't miss closing cap border from anywhere").
+  it("closes the table on the last item's own rule where a gap row fills the page", () => {
+    const table = document.createElement("table");
+    const body = table.createTBody();
+    const rows = [0, 1, 2, 3].map(() => body.insertRow());
+    const units: FlowUnit[] = rows.map((row, i) => ({
+      top: i * 300,
+      bottom: (i + 1) * 300,
+      last: row,
+    }));
+    const css = stretchPrintRules(units, 3, LAYOUT, 1, 16);
+    expect(css).toContain(
+      ".pt-doc.is-stretch .pt-items-scroll:not(:has(> [data-pt-totals-split])) { border-bottom-width: 0; }"
+    );
+    expect(css).toContain(
+      ".pt-doc.is-stretch .pt-items-scroll:not(:has(> [data-pt-totals-split])) > :last-child { margin-bottom: 0; }"
+    );
+  });
+
   it("writes one print rule per range of page heights, in 100vh", () => {
     const css = stretchPrintRules(
       [
@@ -281,5 +304,76 @@ describe("Professional Template — the preview's A4 sheet", () => {
     expect(document.getElementById("pt-stretch-pages")?.textContent).toMatch(
       /--pt-filler-height: max\(0px, calc\(1 \* 100vh/
     );
+  });
+});
+
+/*
+ * An original image never taller than what a page leaves it (2026-12-26): in a browser's print
+ * the every-page letterhead, footer and the table's repeated heading took more than the 20 %
+ * an 80 % picture left, and Chrome cut it and left empty pieces of table; and under the
+ * renderer's html zoom (Text Scale 1.2) an 80vh picture printed at 96 % of the page.
+ */
+describe("Professional Template — original images within a page", () => {
+  const image = (natural: number) => ({
+    top: 0,
+    bottom: 100,
+    images: [{ top: 0, measured: 100, natural }],
+  });
+  const imageHeight = (vh: number) => {
+    const [unit] = flowAtHeight([image(5000)], vh);
+    return unit.bottom - unit.top;
+  };
+
+  afterEach(() => setImageFrame(0, 1));
+
+  it("caps a picture at 80 % of the page's vh, and at 1400 px", () => {
+    setImageFrame(0, 1);
+    expect(imageHeight(1000)).toBe(800);
+    expect(imageHeight(1800)).toBe(1400);
+  });
+
+  it("caps it at the page less its letterhead, footer and the table's heading", () => {
+    // 300 px of every-page letterhead, footer, heading and slack: 700 px left of 1000.
+    setImageFrame(300, 1);
+    expect(imageHeight(1000)).toBe(700);
+    // Room enough: 80 % still.
+    setImageFrame(100, 1);
+    expect(imageHeight(1000)).toBe(800);
+  });
+
+  it("takes the renderer's html zoom out of the page's vh (Text Scale 1.2)", () => {
+    // A 1200 px page at zoom 1.2 is 1000 layout px: the picture 800, not 960.
+    setImageFrame(0, 1.2);
+    expect(imageHeight(1200)).toBe(800);
+    setImageFrame(300, 1.2);
+    expect(imageHeight(1200)).toBe(700);
+  });
+
+  it("sets the page's room and the zoom on the document in print", () => {
+    media(true);
+    const { doc } = mount(" is-stretch");
+    const zoom = document.createElement("style");
+    zoom.id = "ceres-template-zoom";
+    zoom.textContent = "@media print { html { zoom: 1.2 } }";
+    document.head.appendChild(zoom);
+    const table = doc.querySelector(".pt-items") as HTMLTableElement;
+    const head = table.createTHead();
+    head.innerHTML = "<tr><th>Item</th></tr>";
+    head.getBoundingClientRect = () => rect(0, 60);
+    const row = document.createElement("tr");
+    row.className = "pt-image-row";
+    row.innerHTML = '<td><img class="pt-large-image" src="big.png"></td>';
+    table.tBodies[0].insertBefore(row, table.querySelector(".pt-filler"));
+    stretchItemTable();
+    expect(doc.style.getPropertyValue("--pt-vh-scale")).toBe("1.2");
+    // 60 px heading + 40 px slack, nothing repeated in the page frame here.
+    expect(doc.style.getPropertyValue("--pt-image-max")).toBe(
+      "max(0px, calc(100 * var(--pt-vh, 1vh) / var(--pt-vh-scale, 1) - 100px))"
+    );
+    // No original image: no room set.
+    row.remove();
+    stretchItemTable();
+    expect(doc.style.getPropertyValue("--pt-image-max")).toBe("");
+    zoom.remove();
   });
 });

@@ -826,10 +826,11 @@
    the QR on the right, its top level with the first detail (Figma; user request, 2026-10-24).
    Hidden until something fills it (the host can post the IRN and its QR in live). */
 .pt-cards > .pt-compliance {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 12px 16px;
-  align-items: start;
+  align-items: flex-start;
 }
 
 .pt-compliance > .pt-compliance-text {
@@ -837,11 +838,24 @@
 }
 
 .pt-compliance > .pt-compliance-text > .pt-card-title {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
+}
+
+/* The details take the room the QR leaves, never less than their labels (on one line) and their
+   longest figure; when that and the QR no longer fit side by side, the QR wraps under the details,
+   at the start (user, 2026-12-28: the QR covered the IRN and Ack No. in a third-width card). The
+   IRN itself breaks anywhere, so it never forces the wrap. */
+.pt-compliance > .pt-compliance-text > .pt-kv {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.pt-compliance > .pt-compliance-text > .pt-kv > .pt-kv-label {
+  white-space: nowrap;
 }
 
 .pt-compliance > .pt-qr-list {
-  grid-column: 2;
+  flex: none;
 }
 
 .pt-compliance.is-empty:not(:has(.pt-irn-value:not(:empty), .pt-qr:not(.is-empty))) {
@@ -892,6 +906,8 @@
   max-width: 100%;
   overflow: auto hidden; /* sideways only for a table wider than the page; never up and down */
   border-radius: 8px;
+  /* Its visible width (cqw) caps the original images (.pt-large-image). */
+  container-type: inline-size;
 }
 
 /*
@@ -1095,15 +1111,12 @@
   text-align: start;
 }
 
-/* An item's original images as refrens.com's Professional: to the item table's edges, from the
-   start side (user, 2026-12-22: inset and centred before). One row each (template.hbs). */
-.pt-items .pt-image-row > td {
-  padding-inline: 0;
-  padding-bottom: 0;
-}
-
+/* An item's original images from the start side, inside the item table with the same 8 px all
+   round (user, 2026-12-28: flush against the table's left edge it looked odd; 2026-12-22 to the
+   edges, inset and centred before). One row each (template.hbs). */
+.pt-items .pt-image-row > td,
 .pt-items > tbody > tr.pt-image-row + tr.pt-image-row > td {
-  padding-top: 8px;
+  padding: 8px;
 }
 
 .pt-items > tbody > tr.pt-image-row:has(+ tr.pt-image-row) > td {
@@ -1113,6 +1126,9 @@
 .pt-large-image {
   display: block;
   width: 100%;
+  /* Within the frame's visible width (user, 2026-12-28): in a table wider than its frame the
+     picture ran on past the frame's edge, scrolled out of sight. */
+  max-width: min(100%, calc(100cqw - 18px));
   height: auto;
   object-fit: contain;
   object-position: left top;
@@ -1279,10 +1295,10 @@
   line-height: var(--pt-lh);
 }
 
-/* The UPI note at 11 px, like the item codes (user request, 2026-10-24). */
+/* The UPI note sits above the QR, as refrens.com places it: 11 px grey (user request,
+   2026-12-22). */
 .pt-upi-note {
-  margin-top: -4px;
-  color: var(--pt-ink); /* refrens.com */
+  color: var(--pt-muted);
   font-size: calc(var(--pt-font-size-code) * var(--pt-text-scale, 1));
   line-height: 1.35; /* 11 px on 14.85 px */
 }
@@ -1409,6 +1425,12 @@
   line-height: 1.3;
 }
 
+
+/* Both cells as tall as the row, so the label's bottom rule sits level with the figure's when the
+   figure carries its converted amount underneath (user, 2026-12-28). */
+.pt-totals-table .pt-totals > tr.pt-grand-row {
+  align-items: stretch;
+}
 
 /* "Total (INR)" regular beside its semibold figure (user request, 2026-10-24); its rules run
    on into the column gap, to 3 px from the figure's. */
@@ -1808,6 +1830,18 @@
   }
 }
 
+/* A card whose figures or IDs do not fit its column takes the whole row on screen, and a box
+   wider than the page lets them break, the last resort (helpers fitBoxesToScreen; user,
+   2026-12-28: nothing overlaps, on any device). */
+.pt-doc .pt-cards > .pt-card.is-wide {
+  grid-column: 1 / -1;
+}
+
+.pt-doc .is-squeezed :is(.pt-num, .pt-meta-value, .pt-kv-value, .pt-upi-id) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Under 420 px (a phone): the logo goes under the title and details. */
 @container pt-doc (width < 420px) {
   .pt-header {
@@ -1918,11 +1952,21 @@
      never cut by a page break nor an empty piece of table. */
   .pt-large-image {
     /* px cap only for a Pageless PDF's one tall page, where vh is the whole document. --pt-vh
-       is the page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
-    max-height: min(calc(80 * var(--pt-vh, 1vh)), 1400px);
+       is the page's vh while a browser's print is measured beforehand (prepareBrowserPrint).
+       Nor taller than what a page leaves under its repeated letterhead, footer and the table's
+       heading (helpers.ts placeImageRoom, --pt-image-max): at 80 % under an every-page
+       letterhead Chrome cut the picture and left empty pieces of table (browser print,
+       2026-12-26). A vh under the renderer's html zoom (Text Scale 1.1/1.2) prints that much
+       taller: --pt-vh-scale takes it back out (at 1.2 an 80vh picture printed at 96 % of the
+       page and was cut, 2026-12-26). */
+    max-height: min(
+      calc(80 * var(--pt-vh, 1vh) / var(--pt-vh-scale, 1)),
+      var(--pt-image-max, 1400px),
+      1400px
+    );
 
     /* Never wider than its row: a wide photo ran past the table's room on a Legal page. */
-    max-width: 100%;
+    max-width: min(100%, calc(100cqw - 18px));
     object-fit: contain;
   }
 
@@ -2345,6 +2389,16 @@ body[class~="isDibella"]
   .pt-card-flow .pt-split-edge.is-bottom .pt-split-cap {
     border-top: 0;
     border-radius: 0 0 8px 8px;
+  }
+
+  /* Each edge's tint runs a pixel under the body beside it: at a fractional row boundary (A5)
+     PDFium drew a white hairline across the card between them (edge check, 2026-12-28). */
+  .pt-card-flow .pt-split-edge.is-top .pt-split-cap {
+    box-shadow: 0 1px 0 var(--pt-tint);
+  }
+
+  .pt-card-flow .pt-split-edge.is-bottom .pt-split-cap {
+    box-shadow: 0 -1px 0 var(--pt-tint);
   }
 
   .pt-card-flow .pt-split-body {
@@ -2780,6 +2834,18 @@ body[class~="isDibella"]
 
   .pt-doc .pt-items-scroll > .pt-items.is-grid > tbody > tr.pt-group-row > td:not(.pt-col-serial) {
     grid-column: 1 / -1;
+  }
+
+  /* An original image across the whole row, 8 px all round, as on the page (user, 2026-12-28:
+     from the second column it ran past the frame's right edge). */
+  .pt-doc .pt-items-scroll > .pt-items.is-grid > tbody > tr.pt-image-row > td:not(.pt-col-serial) {
+    grid-column: 1 / -1;
+    padding: 8px;
+  }
+
+  /* No side rules on the grid: the frame's width less the padding only. */
+  .pt-doc .pt-items-scroll > .pt-items.is-grid .pt-large-image {
+    max-width: min(100%, calc(100cqw - 16px));
   }
 
   /* The first figure under the first heading; the rest follow in order. */

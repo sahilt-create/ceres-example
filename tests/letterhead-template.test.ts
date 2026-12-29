@@ -1133,7 +1133,7 @@ describe("Letterhead Template — files and CSS", () => {
       ""
     );
     expect(withoutRtl).not.toMatch(/text-align: (?:left|right)/);
-    expect(source).toMatch(/var\(--lh-script-font, "Inter"\)/);
+    expect(source).toMatch(/var\(--lh-script-font, "Ceres Inter"\)/);
   });
 
   it("uses the Letterhead design's colour tokens (2026-11-19)", () => {
@@ -1928,18 +1928,25 @@ describe("Letterhead Template — review round 6 (2026-10-24)", () => {
       /\.lh-items:not\(:has\(\+ \[data-lh-totals-split\]\)\) > tbody:last-of-type/
     );
     expect(css()).toMatch(
-      /\.lh-items\[data-lh-totals-split\]\.is-joint-left::before \{/
+      /\.lh-items:has\(\+ \[data-lh-totals-split\]\.is-joint-left\) td\.is-joint-start::before \{/
     );
     expect(css()).not.toMatch(/\.lh-items[^{]*> tbody:last-child/);
   });
 
-  it("starts the e-invoice QR level with the first detail", () => {
+  it("starts the e-invoice QR level with the first detail, wrapping it under them when tight", () => {
     expect(css()).toMatch(
-      /\.lh-cards > \.lh-compliance \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/
+      /\.lh-cards > \.lh-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: flex-start;/
     );
     expect(css()).toMatch(
-      /\.lh-compliance > \.lh-compliance-text > \.lh-card-title \{\s*grid-column: 1 \/ -1;/
+      /\.lh-compliance > \.lh-compliance-text > \.lh-card-title \{\s*flex: 0 0 100%;/
     );
+    expect(css()).toMatch(
+      /\.lh-compliance > \.lh-compliance-text > \.lh-kv \{\s*flex: 1 1 0;\s*min-width: min-content;/
+    );
+    expect(css()).toMatch(
+      /\.lh-compliance > \.lh-compliance-text > \.lh-kv > \.lh-kv-label \{\s*white-space: nowrap;/
+    );
+    expect(css()).toMatch(/\.lh-compliance > \.lh-qr-list \{\s*flex: none;/);
   });
 
   it("keeps the enquiry line and group headings with what they belong to in print", () => {
@@ -1975,12 +1982,13 @@ describe("Letterhead Template — review round 5 (2026-10-24)", () => {
     );
   });
 
-  // Refrens' Letterhead (2026-11-06): the UPI note at 12 px.
-  it("sets the UPI note in 10 px (Letterhead design)", () => {
+  // The UPI note at 11 px grey, above the QR (user, 2026-12-22, as the Professional
+  // template; 10 px in the label colour before).
+  it("sets the UPI note in 11 px, the muted grey", () => {
     expect(css()).toMatch(
-      /\.lh-upi-note \{[^}]*font-size: calc\(var\(--lh-font-size-label\)/
+      /\.lh-upi-note \{[^}]*color: var\(--lh-muted\);[^}]*font-size: calc\(var\(--lh-font-size-code\) \* var\(--lh-text-scale, 1\)\)/
     );
-    expect(css()).toMatch(/--lh-font-size-label: 10px;/);
+    expect(css()).toMatch(/--lh-font-size-code: 11px;/);
   });
 
   it("colours the UPI caption like the Bank Details heading", () => {
@@ -2342,5 +2350,181 @@ describe("Letterhead Template — live colour contrast (Lydia)", () => {
     // Watches <html>'s style (where the renderer writes --primary-color) and new documents.
     expect(helpers).toMatch(/attributeFilter: \["style"\]/);
     expect(helpers).toMatch(/setProperty\("--lh-accent-text", INK_ON_LIGHT\)/);
+  });
+});
+
+// Ported from the Professional template's 22 Dec changes (2a1f1cd, 42b20b6, c789762).
+describe("Letterhead Template — Professional's 22 Dec changes", () => {
+  const css = (): string =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+  const helpers = (): string =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, "helpers.ts"), "utf8");
+
+  // Google's css2 Inter is variable: Chrome's PDF writes it as Type 3 glyphs.
+  it("loads Inter as static gstatic faces, whole weights, never the css2 variable font", () => {
+    const source = css();
+    expect(source).not.toMatch(/fonts\.googleapis\.com\/css2\?family=Inter/);
+    const faces = source.match(/@font-face \{[^}]*\}/g) || [];
+    const inter = faces.filter((face) => face.includes('"Ceres Inter"'));
+    expect(inter).toHaveLength(21);
+    inter.forEach((face) => {
+      expect(face).toMatch(
+        /src: url\("https:\/\/fonts\.gstatic\.com\/s\/inter\/[^"]+\.woff"\) format\("woff"\);/
+      );
+      expect(face).toMatch(/font-weight: (400|500|600);/);
+    });
+    expect(source).not.toMatch(/font-optical-sizing/);
+    expect(source).toMatch(/--lh-font: var\(--subtitle-font, "Ceres Inter"\)/);
+    expect(source).toMatch(
+      /--lh-title-font: var\(--title-font, "Ceres Inter"\)/
+    );
+    // The Noto symbol faces' @import stays first, or the browser ignores it.
+    expect(source.indexOf("@import")).toBeLessThan(
+      source.indexOf("@font-face")
+    );
+    expect(
+      source.match(/font-weight: (\d+)/g)?.every((w) => /[4-6]00$/.test(w))
+    ).toBe(true);
+  });
+
+  it("swaps a business's chosen Inter for the static faces", () => {
+    expect(helpers()).toMatch(
+      /const STATIC_INTER = "'Ceres Inter', sans-serif";/
+    );
+    expect(helpers()).toMatch(/loadScriptFonts\(\);\s*staticInter\(\);/);
+  });
+
+  it("never prints its own electronically generated line", () => {
+    expect(helpers()).toMatch(/ownSignatureNote: false,/);
+  });
+
+  it("prints original images inset 8 px, from the start side, up to 80 % of a page", () => {
+    const source = css();
+    // 28 Dec: 8 px all round inside the table (edge to edge on 22 Dec looked odd).
+    expect(source).toMatch(
+      /\.lh-items \.lh-image-row > td,\s*\.lh-items > tbody > tr\.lh-image-row \+ tr\.lh-image-row > td \{\s*padding: 8px;\s*\}/
+    );
+    expect(source).toMatch(
+      /\.lh-large-image \{\s*display: block;\s*width: 100%;[^}]*height: auto;\s*object-fit: contain;\s*object-position: left top;/
+    );
+    expect(source).toMatch(
+      /\.lh-doc\[dir="rtl"\] \.lh-large-image \{\s*object-position: right top;/
+    );
+    expect(source).toMatch(
+      /max-height: min\(\s*calc\(0\.8 \* \(100 \* var\(--lh-vh, 1vh\)/
+    );
+    expect(source).toMatch(/1400px\s*\);/);
+    expect(helpers()).toMatch(/const LARGE_IMAGE_SHARE = 0\.8;/);
+    expect(helpers()).toMatch(/const LARGE_IMAGE_CAP = 1400;/);
+  });
+
+  it("lets an original image row move to the next page apart from its item, never cut", () => {
+    const source = css();
+    const avoidBefore =
+      source.match(/([^{}]*)\{\s*break-before: avoid;\s*\}/g) || [];
+    expect(avoidBefore.some((rule) => rule.includes(".lh-image-row"))).toBe(
+      false
+    );
+    expect(source).toMatch(
+      /\.lh-items \.lh-image-row \{\s*break-inside: avoid;/
+    );
+  });
+
+  it("renders one row per original image", () => {
+    const hbs = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "template.hbs"),
+      "utf8"
+    );
+    expect(hbs).toMatch(
+      /\{\{#each originalImages\}\}\s*<tr class="lh-image-row[^"]*"[^>]*>\s*<td colspan="\{\{\.\.\/colspan\}\}"><img class="lh-large-image"/
+    );
+  });
+
+  it("places the UPI note under the caption, above the QR", () => {
+    const hbs = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "template.hbs"),
+      "utf8"
+    );
+    expect(hbs).toMatch(
+      /lh-upi-caption[^\n]*\n\s*\{\{#if view\.bank\.upi\.note\}\}<p class="lh-upi-note">[^\n]*\n\s*<img class="lh-upi-qr"/
+    );
+  });
+});
+
+describe("Letterhead Template — Professional's 28 Dec changes", () => {
+  const source = (file: string) =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, file), "utf8");
+
+  it("adds no gap between a stamped letterhead or footer and the content (24 px undone 2026-12-29)", () => {
+    expect(source("helpers.ts")).toMatch(/const STAMP_GAP = 0;/);
+    expect(source("helpers.ts")).toMatch(
+      /Math\.max\(0, \(stamp - margin\) \/ zoom \+ STAMP_GAP\)/
+    );
+  });
+
+  it("keeps both Total rules level when the figure carries its converted amount", () => {
+    expect(source("styles.css")).toMatch(
+      /\.lh-totals-table \.lh-totals \.lh-grand-row > \* \{\s*align-self: stretch;/
+    );
+  });
+
+  it("keeps an original image inside the item table's frame at every width", () => {
+    const css = source("styles.css");
+    expect(css).toMatch(
+      /\.lh-items-scroll \{[^}]*container-type: inline-size;/
+    );
+    expect(css).toMatch(
+      /\.lh-large-image \{[^}]*max-width: min\(100%, calc\(100cqw - 18px\)\);/
+    );
+    // The print rule too.
+    expect(
+      css.match(/max-width: min\(100%, calc\(100cqw - 18px\)\);/g)
+    ).toHaveLength(2);
+    expect(css).toMatch(
+      /\.is-grid > tbody > tr\.lh-image-row > td:not\(\.lh-col-serial\) \{\s*grid-column: 1 \/ -1;\s*padding: 8px;/
+    );
+    expect(source("helpers.ts")).toMatch(
+      /frame \? frame\.getBoundingClientRect\(\)\.width - 18 \* scale : Infinity/
+    );
+  });
+
+  it("lays the document out again when the PDF service prints", () => {
+    expect(source("helpers.ts")).toMatch(
+      /addEventListener\("beforeprint", \(\) => \{[\s\S]*?if \(window\.matchMedia\("print"\)\.matches && !pageless\(\)\) printLayout\(\);\s*browserPrinting = true;/
+    );
+  });
+
+  it("caps an original image in print by the page's room and the print zoom", () => {
+    expect(source("styles.css")).toMatch(
+      /max-height: min\(\s*calc\(0\.8 \* \(100 \* var\(--lh-vh, 1vh\) \/ var\(--lh-vh-scale, 1\) - var\(--lh-repeat-height, 0px\)\)\),\s*var\(--lh-image-max, 1400px\),\s*1400px\s*\);/
+    );
+  });
+});
+
+describe("Letterhead Template — exchange rate row label", () => {
+  const foreign = () =>
+    render((invoice) => {
+      invoice.currency = "USD";
+      invoice.businessCurrency = "INR";
+      invoice.conversionRates = { INR: 84.25, USD: 1 };
+      invoice.advanceOptions = {
+        ...(invoice.advanceOptions || {}),
+        showExchangeRateOnPdf: true,
+      };
+    });
+
+  it("reads Applied Exchange Rate, never Conversion Rate (user, 2026-12-28)", () => {
+    const html = foreign();
+    expect(html).toContain("Applied Exchange Rate");
+    expect(html).not.toContain("Conversion Rate");
+  });
+});
+
+describe("Letterhead Template — totals across a page break", () => {
+  it("breaks the totals between whole rows, never through one (user, 2026-12-28)", () => {
+    const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+    expect(css).toMatch(
+      /\.lh-totals-table \.lh-totals > tr,\s*\.lh-totals-table \.lh-totals > tr > \* \{\s*break-inside: avoid;/
+    );
   });
 });

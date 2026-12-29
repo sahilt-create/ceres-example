@@ -314,6 +314,33 @@ describe("Modern Template — render", () => {
     );
   });
 
+  // User (2026-12-22, as the Professional template): one row per original image, so a page
+  // breaks between pictures and none is cut.
+  it("prints each original image in a row of its own, items and groups", () => {
+    const html = render((invoice) => {
+      // eslint-disable-next-line no-param-reassign
+      invoice.items = [
+        {
+          name: "Pumps",
+          group: true,
+          originalImages: ["https://x.test/g1.png", "https://x.test/g2.png"],
+        },
+        {
+          name: "Pump A",
+          quantity: 1,
+          rate: 10,
+          amount: 10,
+          total: 10,
+          originalImages: ["https://x.test/a1.png", "https://x.test/a2.png"],
+        },
+      ];
+    });
+    const rows = Array.from(
+      html.matchAll(/<tr class="mo-image-row[^"]*"[^>]*>([\s\S]*?)<\/tr>/g)
+    ).map((match) => (match[1].match(/class="mo-large-image"/g) || []).length);
+    expect(rows).toEqual([1, 1, 1, 1]);
+  });
+
   it("prints group names as entered and numbers their items 1., 2.… from 1 again, as refrens.com", () => {
     const html = render();
     const groups = Array.from(
@@ -1127,7 +1154,7 @@ describe("Modern Template — files and CSS", () => {
       ""
     );
     expect(withoutRtl).not.toMatch(/text-align: (?:left|right)/);
-    expect(source).toMatch(/var\(--mo-script-font, "Inter"\)/);
+    expect(source).toMatch(/var\(--mo-script-font, "Ceres Inter"\)/);
   });
 
   it("uses the design's colour tokens (text colours as refrens.com, 2026-10-24)", () => {
@@ -1926,12 +1953,78 @@ describe("Modern Template — review round 6 (2026-10-24)", () => {
     expect(css()).not.toMatch(/\.mo-items[^{]*> tbody:last-child/);
   });
 
-  it("starts the e-invoice QR level with the first detail", () => {
+  it("starts the e-invoice QR level with the first detail, wrapping it under them when tight", () => {
     expect(css()).toMatch(
-      /\.mo-cards > \.mo-compliance \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/
+      /\.mo-cards > \.mo-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: flex-start;/
     );
     expect(css()).toMatch(
-      /\.mo-compliance > \.mo-compliance-text > \.mo-card-title \{\s*grid-column: 1 \/ -1;/
+      /\.mo-compliance > \.mo-compliance-text > \.mo-card-title \{\s*flex: 0 0 100%;/
+    );
+    expect(css()).toMatch(
+      /\.mo-compliance > \.mo-compliance-text > \.mo-kv \{\s*flex: 1 1 0;\s*min-width: min-content;/
+    );
+    expect(css()).toMatch(/\.mo-compliance > \.mo-qr-list \{\s*flex: none;/);
+  });
+
+  it("adds no gap between a stamped letterhead or footer and the content (24 px undone 2026-12-29)", () => {
+    const helpers = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "helpers.ts"),
+      "utf8"
+    );
+    expect(helpers).toMatch(/const STAMP_GAP = 0;/);
+    expect(helpers).toMatch(
+      /Math\.max\(0, \(stamp - margin\) \/ zoom \+ STAMP_GAP\)/
+    );
+  });
+
+  it("lays the print out again on the settled page when the PDF service fires beforeprint", () => {
+    const helpers = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "helpers.ts"),
+      "utf8"
+    );
+    expect(helpers).toMatch(
+      /addEventListener\("beforeprint", \(\) => \{[\s\S]*?if \(window\.matchMedia\("print"\)\.matches && !pageless\(\)\) printLayout\(\);\s*browserPrinting = true;/
+    );
+  });
+
+  it("insets an original image 8 px on every side, inside the item table", () => {
+    expect(css()).toMatch(
+      /\.mo-items > tbody > tr\.mo-image-row > td,\s*\.mo-items > tbody > tr\.mo-image-row \+ tr\.mo-image-row > td \{\s*padding: 8px;\s*\}/
+    );
+    expect(css()).toMatch(
+      /\.mo-items\.is-grid > tbody > tr\.mo-image-row > td:not\(\.mo-col-serial\) \{\s*grid-column: 1 \/ -1;\s*padding: 8px;/
+    );
+  });
+
+  it("keeps an original image within the item table's visible frame, on screen and in print", () => {
+    expect(css()).toMatch(
+      /\.mo-items-scroll \{[^}]*container-type: inline-size;/
+    );
+    const caps =
+      css().match(/max-width: min\(100%, calc\(100cqw - 18px\)\);/g) || [];
+    expect(caps.length).toBe(2);
+    const helpers = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "helpers.ts"),
+      "utf8"
+    );
+    expect(helpers).toMatch(
+      /frame\.getBoundingClientRect\(\)\.width - 18 \* scale/
+    );
+  });
+
+  it("prints the QRs under the document details, from the start side", () => {
+    expect(css()).toMatch(
+      /\.mo-details-row \{\s*display: flex;\s*flex-direction: column;[^}]*align-items: flex-start;/
+    );
+  });
+
+  it("prints Country and Place of Supply among the details", () => {
+    const markup = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "template.hbs"),
+      "utf8"
+    );
+    expect(markup).toMatch(
+      /class="mo-details"[\s\S]*?class="mo-supply"[\s\S]*?\{\{#each view\.supply\.rows\}\}/
     );
   });
 
@@ -1968,12 +2061,49 @@ describe("Modern Template — review round 5 (2026-10-24)", () => {
     );
   });
 
-  // Refrens' Modern (2026-11-06): the UPI note at 12 px.
-  it("sets the UPI note in 12 px", () => {
+  // User (2026-12-22, as the Professional template): the UPI note at 11 px, grey, above the
+  // QR under the "Scan to pay via UPI" caption (12 px, Refrens' Modern, 2026-11-06, before).
+  it("sets the UPI note in 11 px grey", () => {
     expect(css()).toMatch(
-      /\.mo-upi-note \{[^}]*font-size: calc\(var\(--mo-font-size-label\)/
+      /\.mo-upi-note \{[^}]*color: var\(--mo-muted\);[^}]*font-size: calc\(var\(--mo-font-size-code\)/
     );
-    expect(css()).toMatch(/--mo-font-size-label: 12px;/);
+    expect(css()).toMatch(/--mo-font-size-code: 11px;/);
+  });
+
+  // User (2026-12-22): Google's css2 Inter is a variable font, which Chrome's PDF writes as
+  // Type 3 glyphs (thick, blurred): static gstatic faces, whole weights only.
+  it("prints in static fonts only, never Google's variable Inter (Type 3 glyphs in a PDF)", () => {
+    const styles = css();
+    expect(styles).not.toMatch(/fonts\.googleapis\.com/);
+    expect(styles).not.toMatch(/font-optical-sizing/);
+    const faces = styles.match(/@font-face \{[^}]*\}/g) || [];
+    expect(faces.length).toBe(28);
+    faces.forEach((face) => {
+      expect(face).toMatch(/font-family: "Ceres Inter";/);
+      expect(face).toMatch(
+        /src: url\("https:\/\/fonts\.gstatic\.com\/[^"]+\.woff"\)/
+      );
+    });
+    (styles.match(/font-weight: *\d+/g) || []).forEach((weight) => {
+      expect(Number(weight.replace(/\D/g, "")) % 100).toBe(0);
+    });
+  });
+
+  it("places the UPI note above the QR, right under its caption", () => {
+    const hbs = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "template.hbs"),
+      "utf8"
+    );
+    const figure = hbs.slice(
+      hbs.indexOf('<figure class="mo-upi">'),
+      hbs.indexOf("</figure>", hbs.indexOf('<figure class="mo-upi">'))
+    );
+    const caption = figure.indexOf("mo-upi-caption");
+    const note = figure.indexOf("mo-upi-note");
+    const qr = figure.indexOf("mo-upi-qr");
+    expect(caption).toBeGreaterThan(-1);
+    expect(note).toBeGreaterThan(caption);
+    expect(qr).toBeGreaterThan(note);
   });
 
   it("colours the UPI caption like the Bank Details heading", () => {
@@ -2238,7 +2368,11 @@ describe("Modern Template — Modern design (2026-11-05)", () => {
     selectors.forEach((selector) =>
       expect(selector).toMatch(/caption|card-title|section-title|thead|th\b/)
     );
-    expect(sheet).not.toMatch(/font-weight: (700|800|900|bold)/);
+    // The static Inter faces include 700 (a description's bold text); the rules never ask
+    // for it.
+    expect(sheet.replace(/@font-face \{[^}]*\}/g, "")).not.toMatch(
+      /font-weight: (700|800|900|bold)/
+    );
   });
 });
 
@@ -2268,5 +2402,16 @@ describe("Modern Template — live colour contrast (Lydia)", () => {
     // Watches <html>'s style (where the renderer writes --primary-color) and new documents.
     expect(helpers).toMatch(/attributeFilter: \["style"\]/);
     expect(helpers).toMatch(/setProperty\("--mo-accent-text", INK_ON_LIGHT\)/);
+  });
+});
+
+// Nothing runs off a screen (user, 2026-12-28): a box wider than the page lets its figures
+// break (helpers fitBoxesToScreen), on screen only.
+describe("Modern Template — screen fit styles", () => {
+  const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+  it("breaks figures only in a squeezed box", () => {
+    expect(css).toMatch(
+      /\.mo-doc \.is-fit-squeezed :is\(\.mo-num, \.mo-field-value, \.mo-kv-value, \.mo-detail-value, \.mo-upi-id\) \{\s*white-space: normal;\s*overflow-wrap: anywhere;/
+    );
   });
 });

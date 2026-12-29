@@ -112,3 +112,38 @@ describe("Letterhead Template — summary tables on a phone screen", () => {
     expect(section.classList.contains("is-stacked")).toBe(false);
   });
 });
+
+// Responsive pass (user, 2026-12-28: "nothing should overlap… responsive for all devices"): at
+// 420 px and under the bank details kept their 3/5 of the foot row and the UPI ID (and a long
+// account number) ran out of the card. On screen the row now wraps: the bank details move under
+// the terms when their unbroken width needs more than their share. Print keeps the 2 : 3 grid.
+describe("Letterhead Template — terms and bank details stack when the bank rows do not fit", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+  const fs = require("fs") as typeof import("fs");
+  const css = fs.readFileSync(
+    `${__dirname}/../src/templates/letterhead-template/styles.css`,
+    "utf8"
+  );
+  const screen = css.slice(css.indexOf(".lh-foot-row:has(> *) {"));
+
+  it("wraps the foot row on screen at the same 2 : 3, the bank never under its unbroken width", () => {
+    expect(css).toMatch(
+      /@media screen \{\s*\.lh-foot-row:has\(> \*\) \{\s*display: flex;\s*flex-wrap: wrap;/
+    );
+    expect(screen).toMatch(
+      /\.lh-foot-row > \.lh-foot-terms \{\s*flex: 2 1 calc\(\(100% - 40px\) \* 0\.4\);/
+    );
+    expect(screen).toMatch(
+      /\.lh-foot-row > \.lh-bank \{\s*flex: 3 1 calc\(\(100% - 40px\) \* 0\.6\);\s*min-width: min-content;/
+    );
+  });
+
+  it("keeps print on the grid (an empty foot row still hidden)", () => {
+    expect(css).toMatch(
+      /\.lh-foot-row \{\s*display: grid;\s*grid-template-columns: minmax\(0, 2fr\) minmax\(0, 3fr\);/
+    );
+    expect(css).toMatch(
+      /\.lh-foot-row:not\(:has\(> \*\)\) \{\s*display: none;/
+    );
+  });
+});

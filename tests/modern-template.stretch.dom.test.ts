@@ -4,7 +4,11 @@
 import {
   cutCards,
   fitItemsToScreen,
+  flowAtHeight,
   flowFiller,
+  placeStampRoom,
+  setImageFrame,
+  staticInter,
   stretchItemTable,
   stretchPrintRules,
   type FlowUnit,
@@ -95,6 +99,31 @@ describe("Modern Template — the stretch's pages", () => {
     // The totals go to page 2: 100 px left under the table, 24 kept back from the page's
     // foot (an empty table never moves to a page of its own).
     expect(room(units, 0, 1000)).toBe(76);
+  });
+
+  it("sends the totals on when they fit under the table by a hair, the table running down", () => {
+    // The totals fit by 10 px: Chrome lays them out a few px off and moved them on, the table
+    // ending half way down with nothing under it (Professional, user 2026-12-22). Taken as
+    // moving on, the table running down its page short of the foot.
+    const units = [
+      { top: 0, bottom: 700 },
+      { top: 700, bottom: 990 },
+    ];
+    expect(room(units, 0, 1000)).toBe(276);
+    // With room to spare they stay, and the space goes under them.
+    expect(
+      room(
+        [
+          { top: 0, bottom: 600 },
+          { top: 600, bottom: 900 },
+        ],
+        0,
+        1000
+      )
+    ).toBe(100);
+    // The preview's one sheet keeps the totals on it.
+    const preview = flowFiller(units, 0, { ...LAYOUT, page: 1000 }, true);
+    expect(preview && preview.c + preview.k * 1000).toBe(10);
   });
 
   // The party, shipping and transport cards break between their lines in print.
@@ -243,5 +272,82 @@ describe("Modern Template — the preview's A4 sheet", () => {
     expect(document.getElementById("mo-stretch-pages")?.textContent).toMatch(
       /--mo-filler-height: max\(0px, calc\(1 \* 100vh/
     );
+  });
+});
+
+// The PDF service's every-page letterhead/footer stamp is taller than the margin it keeps for
+// it (A4 portrait width less both side margins, under the html zoom): the difference is kept
+// free on every page, A4 portrait too (Professional, user 2026-12-22); no gap beyond it (the
+// 24 px gap of 2026-12-28 undone, user 2026-12-29).
+describe("Modern Template — room for the stamped letterhead and footer", () => {
+  const mountStamp = (marginSetting: string) => {
+    document.body.innerHTML = `<div class="mo-doc" data-mo-paper-width="793.7" data-mo-margin-setting="${marginSetting}"><table class="mo-page-frame"><thead class="mo-page-frame-header"><tr><td><div class="mo-letterhead no-dibella"><img src="lh.png"></div></td></tr></thead><tfoot class="mo-page-frame-footer"><tr><td><div class="mo-footer-spacer no-dibella"><img src="ft.png"></div></td></tr></tfoot></table></div>`;
+    document.querySelectorAll("img").forEach((img, i) => {
+      Object.defineProperty(img, "complete", { value: true });
+      Object.defineProperty(img, "naturalWidth", { value: 1000 });
+      Object.defineProperty(img, "naturalHeight", {
+        value: i === 0 ? 300 : 150,
+      });
+    });
+    placeStampRoom();
+    const doc = document.querySelector<HTMLElement>(".mo-doc") as HTMLElement;
+    return {
+      top: parseFloat(doc.style.getPropertyValue("--mo-stamp-top")),
+      bottom: parseFloat(doc.style.getPropertyValue("--mo-stamp-bottom")),
+    };
+  };
+
+  it("keeps the stamp's overhang free on A4 portrait, Narrow margins when unset", () => {
+    // 793.7 × 0.3 = 238.1 stamped in (793.7 − 2 × 15) × 0.3 = 229.1: 9 px over.
+    const unset = mountStamp("");
+    expect(unset.top).toBeCloseTo(9, 0);
+    expect(unset.bottom).toBeCloseTo(4.5, 0);
+    // Margins 0: the service's margin is the paper's own width, no overhang: no room.
+    expect(mountStamp("0").top).toBeCloseTo(0, 0);
+    // Wider margins, a shorter kept margin: more room.
+    expect(mountStamp("2").top).toBeCloseTo(36, 0);
+  });
+});
+
+describe("Modern Template — a business's chosen Inter", () => {
+  it("prints in the template's static faces, any other font as chosen", () => {
+    document.body.innerHTML = `<div id="host"><div class="mo-doc"></div></div>`;
+    const host = document.getElementById("host") as HTMLElement;
+    const doc = document.querySelector<HTMLElement>(".mo-doc") as HTMLElement;
+    host.style.setProperty("--subtitle-font", "Inter, sans-serif");
+    host.style.setProperty("--title-font", "'Roboto Slab', serif");
+    staticInter();
+    expect(doc.style.getPropertyValue("--subtitle-font")).toBe(
+      "'Ceres Inter', sans-serif"
+    );
+    expect(doc.style.getPropertyValue("--title-font")).toBe("");
+    host.style.setProperty("--subtitle-font", "Lato");
+    staticInter();
+    expect(doc.style.getPropertyValue("--subtitle-font")).toBe("");
+  });
+});
+
+// Original images print up to 80 % of the page (Professional, 2026-12-22), never taller than
+// the page less its every-page letterhead, footer and the table's heading (a browser print cut
+// such an image and left empty pieces of table, 2026-12-22).
+describe("Modern Template — original images in print", () => {
+  afterEach(() => setImageFrame(0, 1));
+
+  it("sizes an image at 80 % of the page, capped by the room the page frame leaves", () => {
+    const units: FlowUnit[] = [
+      {
+        top: 0,
+        bottom: 400,
+        images: [{ top: 0, measured: 300, natural: 2000 }],
+      },
+      { top: 400, bottom: 500 },
+    ];
+    // 80 % of a 1000 px page: 800 px, 500 px taller than measured.
+    expect(flowAtHeight(units, 1000).map((unit) => unit.bottom)).toEqual([
+      900, 1000,
+    ]);
+    // A 400 px letterhead, footer and heading: 600 px left.
+    setImageFrame(400, 1);
+    expect(flowAtHeight(units, 1000)[0].bottom).toBe(700);
   });
 });

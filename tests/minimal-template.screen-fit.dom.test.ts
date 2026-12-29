@@ -112,3 +112,117 @@ describe("Minimal Template — summary tables on a phone screen", () => {
     expect(section.classList.contains("is-stacked")).toBe(false);
   });
 });
+
+// Responsive pass (user, 2026-12-28: "nothing should overlap… responsive for all devices"):
+// at 700 px a GSTIN ran 3 px out of Billed By while the details' long number held the third
+// column; the cards now wrap to fewer per row, and only when measured too tight.
+describe("Minimal Template — party and details cards wrap when tight", () => {
+  const mountBand = () => {
+    document.body.innerHTML = `<div class="mn-doc"><header class="mn-band">
+      <div class="mn-band-row mn-band-parties"><div class="mn-party mn-billed-by"><div class="mn-fields"><p class="mn-field"><span class="mn-field-label">GSTIN</span><span class="mn-field-value mn-num">36ABEFB4095M1Z2</span></p></div></div><div class="mn-party mn-doc-details"></div></div>
+      <div class="mn-band-row mn-band-logistics"><div class="mn-party mn-transport"></div></div>
+    </header></div>`;
+    return document.querySelector<HTMLElement>(".mn-band") as HTMLElement;
+  };
+  // The value needs 180 px; its cell is 150 px three across, 300 px two across, 120 px when the
+  // page is narrower than the value (one per row on a phone).
+  const layout = (band: HTMLElement, cell: (step: string) => number) => {
+    const step =
+      ["is-band-squeezed", "is-band-one", "is-band-two"].find((name) =>
+        band.classList.contains(name)
+      ) ?? "";
+    return cell(step);
+  };
+  const fake = (band: HTMLElement, cell: (step: string) => number) => {
+    document
+      .querySelectorAll<HTMLElement>(
+        ".mn-party, .mn-field-value, .mn-party-name"
+      )
+      .forEach((el) => {
+        Object.defineProperty(el, "offsetParent", {
+          configurable: true,
+          get: () => document.body,
+        });
+        Object.defineProperty(el, "clientWidth", {
+          configurable: true,
+          get: () => layout(band, cell),
+        });
+        Object.defineProperty(el, "scrollWidth", {
+          configurable: true,
+          get: () =>
+            el.classList.contains("mn-field-value") &&
+            !band.classList.contains("is-band-squeezed")
+              ? Math.max(180, layout(band, cell))
+              : layout(band, cell),
+        });
+      });
+  };
+
+  it("leaves a band that fits as it is (print of such a document unchanged)", () => {
+    media(false);
+    const band = mountBand();
+    fake(band, () => 300);
+    fitItemsToScreen();
+    expect(band.className).toBe("mn-band");
+  });
+
+  it("puts the details under the two parties when a value runs out of its third", () => {
+    media(false);
+    const band = mountBand();
+    fake(band, (step) => (step === "is-band-two" ? 300 : 150));
+    fitItemsToScreen();
+    expect(band.classList.contains("is-band-two")).toBe(true);
+    expect(band.classList.contains("is-band-one")).toBe(false);
+  });
+
+  it("goes one card per row, then breaks the value inside its card, never past its edge", () => {
+    media(false);
+    const band = mountBand();
+    fake(band, (step) => (step === "is-band-one" ? 300 : 150));
+    fitItemsToScreen();
+    expect(band.classList.contains("is-band-one")).toBe(true);
+    expect(band.classList.contains("is-band-squeezed")).toBe(false);
+
+    fake(band, () => 120);
+    fitItemsToScreen();
+    expect(band.classList.contains("is-band-one")).toBe(true);
+    expect(band.classList.contains("is-band-squeezed")).toBe(true);
+  });
+
+  it("styles each step so the third card takes the row and a squeezed value may break", () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+    const fs = require("fs") as typeof import("fs");
+    const css = fs.readFileSync(
+      `${__dirname}/../src/templates/minimal-template/styles.css`,
+      "utf8"
+    );
+    expect(css).toMatch(
+      /\.mn-band\.is-band-two > :is\(\.mn-band-parties, \.mn-band-logistics\) \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/
+    );
+    expect(css).toMatch(
+      /\.mn-band\.is-band-two > \.mn-band-logistics > \.mn-transport \{\s*grid-column: 1 \/ -1;/
+    );
+    expect(css).toMatch(
+      /\.mn-band\.is-band-one > :is\(\.mn-band-parties, \.mn-band-logistics\) \{\s*grid-template-columns: minmax\(0, 1fr\);/
+    );
+    expect(css).toMatch(
+      /\.mn-band\.is-band-squeezed \.mn-party :is\(\.mn-field-value, \.mn-detail-value\) \{[^}]*overflow-wrap: anywhere;/
+    );
+  });
+});
+
+// Closing caps in print (user, 2026-12-29: "don't miss closing cap border from anywhere").
+describe("Minimal Template — closing caps where the totals meet or open a page", () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+  const fs = require("fs") as typeof import("fs");
+  const css = fs.readFileSync(
+    `${__dirname}/../src/templates/minimal-template/styles.css`,
+    "utf8"
+  );
+
+  it("draws the item totals' top rule on the items' closing rule (one line) and keeps them whole", () => {
+    expect(css).toMatch(
+      /\.mn-items\[data-mn-totals-split\] \{\s*margin-top: calc\(-1 \* \(var\(--mn-close-room, 2px\) \+ var\(--mn-close-rule, 1px\)\)\);\s*break-inside: avoid;\s*box-shadow: inset 0 var\(--mn-close-rule, 1px\) 0 var\(--mn-line\);/
+    );
+  });
+});

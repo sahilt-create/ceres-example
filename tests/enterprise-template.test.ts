@@ -1023,21 +1023,29 @@ describe("Enterprise Template — view model", () => {
     expect(html).toMatch(/en-field-label">Reason<[\s\S]*?Product Return/);
   });
 
-  it("puts the QR at the header's end, the IRN and e-way bill among the details, one QR only", () => {
+  it("puts the QR under the document details, the IRN and e-way bill among the details, one QR only", () => {
     const withQr = render((invoice) => {
       invoice.documentQr = "doc-qr-payload";
     });
     expect(withQr).toMatch(
-      /data-section="header"[\s\S]*?en-head-qrs[\s\S]*?en-doc-qr"[^>]*><img[^>]*src="data:image\/[\s\S]*?data-section="details"/
+      /data-section="details"[\s\S]*?en-fields[\s\S]*?en-details-qrs[\s\S]*?en-doc-qr"[^>]*><img[^>]*src="data:image\//
     );
-    // Whatever the business's placement: the QR stays at the header's end (Enterprise design).
+    // Whatever the business's placement: under the document details, never in the header
+    // (user rule, 2026-12-28: "QR should always be below the document details").
     const beside = render((invoice) => {
       invoice.documentQr = "doc-qr-payload";
       invoice.owner.configuration.experimental = {
         qrCodePlacement: "BESIDE_LOGO",
       };
     });
-    expect(beside).toMatch(/en-head-qrs[\s\S]*?en-doc-qr"/);
+    expect(beside).toMatch(
+      /data-section="details"[\s\S]*?en-details-qrs[\s\S]*?en-doc-qr"/
+    );
+    const header = beside.slice(
+      beside.indexOf('data-section="header"'),
+      beside.indexOf("</header>")
+    );
+    expect(header).not.toContain("en-qr");
     const active = render((invoice) => {
       invoice.documentQr = "doc-qr-payload";
       invoice.qrCode = "irn-qr-payload";
@@ -1148,7 +1156,7 @@ describe("Enterprise Template — files and CSS", () => {
       ""
     );
     expect(withoutRtl).not.toMatch(/text-align: (?:left|right)/);
-    expect(source).toMatch(/var\(--en-script-font, "Inter"\)/);
+    expect(source).toMatch(/var\(--en-script-font, "Ceres Inter"\)/);
   });
 
   it("uses the design's colours: #22272f text, #949494 rules, white paper", () => {
@@ -1961,12 +1969,12 @@ describe("Enterprise Template — review round 6 (2026-10-24)", () => {
     expect(css()).not.toMatch(/\.en-items[^{]*> tbody:last-child/);
   });
 
-  it("starts the e-invoice QR level with the first detail", () => {
+  it("starts the e-invoice QR level with the first detail, wrapping it under them when tight", () => {
     expect(css()).toMatch(
-      /\.en-cards > \.en-compliance \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/
+      /\.en-cards > \.en-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: flex-start;/
     );
     expect(css()).toMatch(
-      /\.en-compliance > \.en-compliance-text > \.en-card-title \{\s*grid-column: 1 \/ -1;/
+      /\.en-compliance > \.en-compliance-text > \.en-card-title \{\s*flex: 0 0 100%;/
     );
   });
 
@@ -2007,7 +2015,7 @@ describe("Enterprise Template — review round 5 (2026-10-24)", () => {
     expect(css()).toMatch(
       /\.en-upi-caption \{[^}]*color: var\(--en-ink\);[^}]*font-weight: 600;/
     );
-    expect(css()).toMatch(/\.en-upi-note \{[^}]*color: var\(--en-ink\);/);
+    expect(css()).toMatch(/\.en-upi-note \{[^}]*color: var\(--en-muted\);/);
   });
 
   it("prints terms, notes and attachments as padded sections of the frame's left half", () => {
@@ -2359,7 +2367,7 @@ describe("Enterprise Template — Enterprise layout (2026-11-18)", () => {
       html.indexOf('data-section="title"')
     );
     expect(header).toMatch(
-      /en-logo-cell[\s\S]*?en-company-name[^>]*>Apex Engineering<[\s\S]*?en-company-address[\s\S]*?en-company-fields[\s\S]*?en-head-qrs/
+      /en-logo-cell[\s\S]*?en-company-name[^>]*>Apex Engineering<[\s\S]*?en-company-address[\s\S]*?en-company-fields/
     );
     expect(header).not.toContain('class="en-title"');
     expect(html).toMatch(
@@ -2563,5 +2571,195 @@ describe("Enterprise Template — Enterprise layout (2026-11-18)", () => {
       invoice.customFields = [{ label: "Site", value: "Block 1" }];
     });
     expect(lined).not.toContain("is-solo");
+  });
+});
+
+// Ported from Professional (2026-12-22).
+describe("Enterprise Template — Professional's 22 Dec changes", () => {
+  const sheet = () =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+
+  it("loads Inter as static gstatic faces ('Ceres Inter'), never the variable css2 font", () => {
+    const css = sheet();
+    expect(css).not.toMatch(/fonts\.googleapis\.com\/css2\?family=Inter/);
+    expect(css).not.toMatch(/font-optical-sizing/);
+    const faces = css.match(/@font-face \{[^}]*\}/g) || [];
+    expect(faces.length).toBeGreaterThan(0);
+    faces.forEach((face) => {
+      expect(face).toMatch(/font-family: "Ceres Inter";/);
+      expect(face).toMatch(
+        /src: url\("https:\/\/fonts\.gstatic\.com\/[^"]+\.woff"\) format\("woff"\);/
+      );
+      expect(face).toMatch(/font-weight: (400|500|600);/);
+    });
+    expect(css).toMatch(/--en-font: var\(--subtitle-font, "Ceres Inter"\)/);
+    expect(css).toMatch(/--en-title-font: var\(--title-font, "Ceres Inter"\)/);
+  });
+
+  it("prints each original image in a row of its own, 8 px inside the table, up to 80 % of a page", () => {
+    const html = render((invoice) => {
+      // eslint-disable-next-line no-param-reassign
+      invoice.items = [
+        {
+          name: "Pumps",
+          group: true,
+          originalImages: ["https://x.test/g1.png", "https://x.test/g2.png"],
+        },
+        {
+          name: "Pump A",
+          quantity: 1,
+          rate: 10,
+          amount: 10,
+          total: 10,
+          originalImages: ["https://x.test/a1.png", "https://x.test/a2.png"],
+        },
+      ];
+    });
+    expect(
+      html.match(/<tr class="en-image-row en-group-image-row/g)
+    ).toHaveLength(2);
+    expect(html.match(/<tr class="en-image-row[" ]/g)?.length).toBe(4);
+    expect(
+      html.match(/<td colspan="\d+"><img class="en-large-image"/g)
+    ).toHaveLength(4);
+    const css = sheet();
+    expect(css).toMatch(
+      /\.en-items > tbody > tr\.en-image-row > td,\s*\.en-items > tbody > tr\.en-image-row \+ tr\.en-image-row > td \{\s*padding: 8px;/
+    );
+    expect(css).toMatch(
+      /max-height: min\(\s*calc\(80 \* var\(--en-vh, 1vh\) \/ var\(--en-vh-scale, 1\)\),\s*calc\(\s*100 \* var\(--en-vh, 1vh\) \/ var\(--en-vh-scale, 1\) -\s*var\(--en-image-room, 0px\)\s*\),\s*1400px\s*\);/
+    );
+    expect(css).toMatch(
+      /max-height: min\(calc\(0\.8 \* 141\.4cqw\), 1400px\);/
+    );
+    // An image row may go on to the next page under the repeated heading.
+    expect(css).not.toMatch(
+      /\.en-items \.en-image-row,\s*\.en-items \.en-group-row \+ tr/
+    );
+  });
+
+  it("sets the UPI limit note above the QR, under its caption, 11 px grey", () => {
+    const html = render((invoice) => {
+      invoice.currency = "INR";
+      invoice.status = "UNPAID";
+      invoice.paymentOptions = { ...invoice.paymentOptions, upi: true };
+      invoice.upi = { upi: "shop@okbank" };
+      invoice.finalTotal = { ...(invoice.finalTotal || {}), total: 500000 };
+    });
+    expect(html).toMatch(
+      /en-upi-caption">[^<]*<\/figcaption>\s*<p class="en-upi-note">Maximum of 1 lakh[^<]*<\/p>\s*<img class="en-upi-qr"/
+    );
+    expect(sheet()).toMatch(
+      /\.en-upi-note \{[^}]*color: var\(--en-muted\);[^}]*font-size: calc\(var\(--en-font-size-code\) \* var\(--en-text-scale, 1\)\);/
+    );
+  });
+});
+
+describe("Enterprise Template — print and layout fixes (Professional, 2026-12-28)", () => {
+  const read = (file: string) =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, file), "utf8");
+
+  it("draws a cut table's right edge with its rows, never a wrapper rule running on under it", () => {
+    const styles = read("styles.css");
+    expect(styles).not.toMatch(
+      /\.en-items-scroll\.is-cropped \{\s*border-inline-end/
+    );
+    expect(styles).toMatch(
+      /\.en-items-scroll\.is-cropped > \.en-items > :is\(thead, tbody, tfoot\) > tr > :first-child::before \{[^}]*inset-inline-start: calc\(var\(--en-crop-edge, 100%\) - 1px\);/
+    );
+  });
+
+  it("starts the stacked header's business at the logo's edge (wrap vertically)", () => {
+    expect(read("styles.css")).toMatch(
+      /\.en-head > \.en-company \{\s*grid-row: 2;\s*grid-column: 1 \/ -1;\s*align-items: flex-start;\s*text-align: start;/
+    );
+  });
+
+  it("keeps a bottom part's top rule with its first line in print", () => {
+    expect(read("styles.css")).toMatch(
+      /\.en-lines > tbody > tr\.en-line-start \{\s*break-after: avoid;/
+    );
+  });
+
+  it("never measures the item table's text narrower than it is laid out", () => {
+    expect(read("styles.css")).toMatch(
+      /\.en-doc\.is-flow-measure \.en-items \* \{\s*letter-spacing: max\(0px, calc\(0\.02em - 0\.25px\)\);/
+    );
+  });
+
+  it("wraps the e-invoice QR under the details when the card is tight, never over them", () => {
+    const styles = read("styles.css");
+    expect(styles).toMatch(
+      /\.en-cards > \.en-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: flex-start;/
+    );
+    expect(styles).toMatch(
+      /\.en-compliance > \.en-compliance-text > \.en-card-title \{\s*flex: 0 0 100%;/
+    );
+    expect(styles).toMatch(
+      /\.en-compliance > \.en-compliance-text > \.en-kv \{\s*flex: 1 1 0;\s*min-width: min-content;/
+    );
+    expect(styles).toMatch(/\.en-compliance > \.en-qr-list \{\s*flex: none;/);
+  });
+
+  it("adds no gap between a stamped letterhead or footer and the content (24 px undone 2026-12-29)", () => {
+    const helpers = read("helpers.ts");
+    expect(helpers).toMatch(/const STAMP_GAP = 0;/);
+    expect(helpers).toMatch(/const STAMP_CLEAR = 3;/);
+    expect(helpers).toMatch(
+      /\(stamp - margin \+ \(STAMP_GAP \+ STAMP_CLEAR\) \* marginZoom\) \/ zoom/
+    );
+  });
+
+  it("insets an original image 8 px on every side, inside the item table", () => {
+    expect(read("styles.css")).toMatch(
+      /\.en-items > tbody > tr\.en-image-row > td,\s*\.en-items > tbody > tr\.en-image-row \+ tr\.en-image-row > td \{\s*padding: 8px;\s*\}/
+    );
+  });
+
+  it("keeps an original image inside the item table's frame at every width", () => {
+    const styles = read("styles.css");
+    expect(styles).toMatch(
+      /\.en-items-scroll \{[^}]*container-type: inline-size;/
+    );
+    expect(styles).toMatch(
+      /\.en-large-image \{[^}]*max-width: min\(100%, calc\(100cqw - 18px\)\);/
+    );
+    expect(styles).toMatch(
+      /\.is-grid > tbody > tr\.en-image-row > td:not\(\.en-col-serial\) \{\s*grid-column: 1 \/ -1;\s*padding: 8px;/
+    );
+    // The page model measures the same capped width.
+    expect(read("helpers.ts")).toMatch(
+      /img\.closest\("\.en-items-scroll"\)[\s\S]*?frame\.getBoundingClientRect\(\)\.width - 18 \* scale/
+    );
+  });
+
+  it("prints the e-invoice QR under the document details, at the start", () => {
+    const html = render((invoice) => {
+      // eslint-disable-next-line no-param-reassign
+      invoice.qrCode = "irn-qr-payload";
+      // eslint-disable-next-line no-param-reassign
+      invoice.irn = { Irn: "abc", qrCode: "irn-qr-payload" };
+    });
+    expect(html).toMatch(
+      /data-section="details"[\s\S]*?en-details-qrs[\s\S]*?data-ceres-field-container="qrCode"/
+    );
+    expect(
+      html.slice(
+        html.indexOf('data-section="header"'),
+        html.indexOf("</header>")
+      )
+    ).not.toContain("en-qr");
+    expect(read("styles.css")).toMatch(
+      /\.en-meta > \.en-details-qrs \{\s*justify-content: flex-start;\s*margin-top: 8px;/
+    );
+    expect(read("helpers.ts")).toMatch(
+      /hasDetailsRow:[\s\S]*?compliance\.qr\.irn \|\| compliance\.qr\.zatca \|\| compliance\.qr\.lhdn/
+    );
+  });
+
+  it("lays the document out again when the PDF service prints", () => {
+    expect(read("helpers.ts")).toMatch(
+      /addEventListener\("beforeprint", \(\) => \{[\s\S]*?if \(window\.matchMedia\("print"\)\.matches && !pageless\(\)\) printLayout\(\);\s*browserPrinting = true;/
+    );
   });
 });
