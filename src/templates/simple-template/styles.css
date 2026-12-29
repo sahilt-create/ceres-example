@@ -510,6 +510,59 @@
   grid-template-columns: repeat(3, minmax(min-content, 1fr));
 }
 
+/*
+ * A row's box: the row, and a footer that is only a rule. In print the box is a table whose
+ * <tfoot> Chrome repeats at the foot of every page a break cuts it on: the piece closes
+ * there (delivery challan A00012 landscape, parties taller than a page; user, 2026-12-29:
+ * "don't miss closing cap border"). The last piece's footer is the box's bottom rule.
+ */
+.sm-row-box,
+.sm-row-box > tbody,
+.sm-row-box > tbody > tr,
+.sm-row-box > tbody > tr > td {
+  display: block;
+  padding: 0;
+}
+
+.sm-row-box > tfoot {
+  display: none;
+}
+
+@media print {
+  .sm-row-box {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    border-bottom-width: 0;
+  }
+
+  .sm-row-box > tbody {
+    display: table-row-group;
+  }
+
+  .sm-row-box > tbody > tr,
+  .sm-row-box > tfoot > tr {
+    display: table-row;
+  }
+
+  .sm-row-box > tbody > tr > td,
+  .sm-row-box > tfoot > tr > td {
+    display: table-cell;
+    padding: 0;
+  }
+
+  .sm-row-box > tfoot {
+    display: table-footer-group;
+  }
+
+  .sm-row-box > tfoot > tr > td {
+    height: 0;
+    border-top: var(--sm-rule);
+  }
+}
+
 .sm-cell {
   min-width: 0;
   padding: var(--sm-pad);
@@ -1169,6 +1222,19 @@
   padding: 0;
 }
 
+/* Print, the bank's cell fitted to its rows (helpers.ts fitSideSpans): the right edge is drawn
+   by that cell and an empty cell beside each row after it, not by the table, whose border ran
+   on under the part's last row on a page to the page's foot. */
+@media print {
+  .sm-lines.has-side-cells {
+    border-inline-end: 0;
+  }
+
+  .sm-lines.has-side-cells > tbody > tr > :is(td.sm-bottom-side, td.sm-side-pad) {
+    border-inline-end: var(--sm-rule);
+  }
+}
+
 .sm-lines .sm-line-title > td {
   padding-top: var(--sm-pad);
   padding-bottom: 4px;
@@ -1445,7 +1511,9 @@
 /* HSN and Tax Summary: every column the same width. */
 .sm-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
   width: 100%;
-  table-layout: fixed;
+  /* Equal widths are only a wish (helpers.ts evenSummaryColumns): a fixed layout kept them
+     when an amount needed more, and on A5 "₹4,05,000.00" ran into the next cell (2026-12-29). */
+  table-layout: auto;
 }
 
 .sm-widget-table .ceres-table-heading {
@@ -1931,6 +1999,7 @@
   /* The frame's header rows, the totals and the words line print whole; a row of three cells
      never splits (on a narrow page its stacked cells may, see the container rules). */
   .sm-head,
+  .sm-row-box,
   .sm-row,
   .sm-compliance-box,
   .sm-words,

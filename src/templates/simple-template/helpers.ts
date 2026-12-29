@@ -5752,12 +5752,24 @@ const placeUnits = (
     const top = (): FlowLength => ({ c: unit.top + shift.c, k: shift.k });
     const bottom = (): FlowLength => ({ c: unit.bottom + shift.c, k: shift.k });
     let broken = false;
+    let stall = Infinity;
     for (
       let guard = 0;
       guard < 200 &&
       flowAt(bottom(), page) > flowAt(regionEnd(index, unit), page) + 0.5;
       guard += 1
     ) {
+      // Every step has to bring the unit nearer its page: on a page with no room left for it
+      // (short heights in the browser-print rules, where the letterhead room and a repeated
+      // heading fill the page) it walked 200 empty pages per unit, and printing froze
+      // (Letterhead and Minimal, invoice 0036 and quotation 01236, 2026-12-29).
+      const over =
+        flowAt(bottom(), page) - flowAt(regionEnd(index, unit), page);
+      if (over >= stall - 0.5) {
+        cutAt = Math.min(cutAt, at);
+        break;
+      }
+      stall = over;
       const begin = pageStart(index, unit);
       const firstOnPage = flowAt(top(), page) <= flowAt(begin, page) + 1;
       const near =
@@ -5773,10 +5785,18 @@ const placeUnits = (
         broken = true;
         // Cut between the cards' lines (none fits on a page of its own: cut at its foot, as
         // Chrome does): the row goes on at the next page's top with what is left of it.
+        // What joined the cards' row below them (the item table's heading and first row, kept
+        // with the transport card) goes on with the cards' rest: left out, every page after it
+        // was planned a row too high and a stretch gap printed an empty piece of table
+        // (invoice DVT-0926-98, 2026-12-29).
+        const below = Math.max(
+          0,
+          unit.bottom - Math.max(...unit.cards.map((card) => card.bottom))
+        );
         index += 1;
-        const rest =
-          cardCut?.rest ??
-          unit.bottom -
+        const rest = cardCut
+          ? cardCut.rest + below
+          : unit.bottom -
             (flowAt(regionEnd(index - 1, unit), page) - flowAt(shift, page));
         shift = { c: head + rest - unit.bottom, k: index };
       } else if (!unit.fluid && !firstOnPage) {
@@ -6558,6 +6578,66 @@ const placeFiller = (filler: HTMLElement): void => {
   if (before && before !== filler) before.before(filler);
 };
 
+/*
+ * The bank (or signature) beside a bottom part spans only the rows it needs in print, not every
+ * row (rowspan 1000 in template.hbs). Chrome 122 repeats no table footer on a page break that a
+ * spanning cell runs across: the part's piece ended open at the page's foot wherever its rows
+ * ran on past the bank (notes or terms over a page; quotation 5757663 and delivery challan
+ * A00012, browser print; user, 2026-12-29: "don't miss closing cap border").
+ */
+export const fitSideSpans = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLTableCellElement>(".sm-lines td.sm-bottom-side")
+    .forEach((side) => {
+      const row = side.parentElement;
+      const body = row?.parentElement;
+      if (!(row instanceof HTMLTableRowElement) || !body) return;
+      const table = body.parentElement;
+      body
+        .querySelectorAll(":scope > tr > td.sm-side-pad")
+        .forEach((pad) => pad.remove());
+      table?.classList.remove("has-side-cells");
+      side.rowSpan = 1000;
+      const kids = Array.from(side.children).filter(
+        (el) => getComputedStyle(el).display !== "none"
+      );
+      const { top } = side.getBoundingClientRect();
+      // An empty cell (no bank, no UPI) needs only its first row.
+      const need = !kids.length
+        ? 0
+        : Math.max(
+            ...kids.map(
+              (el) =>
+                el.getBoundingClientRect().bottom +
+                (parseFloat(getComputedStyle(el).marginBottom) || 0)
+            )
+          ) - top;
+      const rows = Array.from(body.children).filter(
+        (el): el is HTMLTableRowElement => el instanceof HTMLTableRowElement
+      );
+      const start = rows.indexOf(row);
+      let span = rows.length - start;
+      for (let at = start; at < rows.length; at += 1) {
+        if (rows[at].getBoundingClientRect().bottom - top >= need - 0.5) {
+          span = at - start + 1;
+          break;
+        }
+      }
+      side.rowSpan = span;
+      // The right half of the rows after it: an empty cell drawing the part's right edge, as
+      // the bank's cell does above. The table's own border ran on under the part's last row
+      // on a page down to the page's foot, a stub below the closing rule (2026-12-29).
+      rows.slice(start + span).forEach((next) => {
+        if (next.cells.length !== 1 || next.cells[0].colSpan > 1) return;
+        const pad = document.createElement("td");
+        pad.className = "sm-side-pad";
+        pad.setAttribute("aria-hidden", "true");
+        next.appendChild(pad);
+      });
+      table?.classList.add("has-side-cells");
+    });
+};
+
 export const stretchItemTable = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".sm-doc");
   const filler = doc?.querySelector<HTMLElement>(".sm-items .sm-filler");
@@ -6837,6 +6917,9 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
 const SUMMARY_EVEN =
   '.sm-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table';
 
+const compactSummaryShare = (share: number): number =>
+  Math.round(share * 1000) / 1000;
+
 export const evenSummaryColumns = (root: ParentNode = document): void => {
   root.querySelectorAll<HTMLTableElement>(SUMMARY_EVEN).forEach((table) => {
     const columns = Math.max(
@@ -6852,6 +6935,12 @@ export const evenSummaryColumns = (root: ParentNode = document): void => {
     if (!columns) return;
     table.querySelectorAll<HTMLTableCellElement>("td, th").forEach((cell) => {
       if (cell.colSpan > columns) cell.colSpan = columns;
+      // Each column's even share, as a width the table may still widen for an amount that
+      // needs more (never on one line over the next cell).
+      if (cell.colSpan <= 20)
+        cell.style.width = `${compactSummaryShare(
+          (100 * cell.colSpan) / columns
+        )}%`;
     });
     table.classList.add("is-even");
   });
@@ -7149,6 +7238,7 @@ export const registerSimplePrint = (): void => {
   // goes first (stretchOnScreen), so the print steps measure the document as it prints.
   const printLayout = () => {
     placeStampRoom();
+    fitSideSpans();
     if (!keepPreparedStretch()) {
       document.querySelector(".sm-doc")?.classList.remove("is-filled");
     }

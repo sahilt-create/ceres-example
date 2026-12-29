@@ -159,6 +159,44 @@ describe("Professional Template — the stretch's pages", () => {
     expect(cutCards([card(700)], 150)).toBeUndefined();
   });
 
+  // The transport card cut at page 1's foot, the item table's heading and first row joined
+  // to it: the rows after it are planned from where that first row really ends on page 2.
+  it("carries what joined a cut card's row below it onto the next page", () => {
+    const table = document.createElement("table");
+    const body = table.createTBody();
+    const rows = [0, 1].map(() => body.insertRow());
+    const units: FlowUnit[] = [
+      {
+        top: 600,
+        bottom: 1250, // card 600–1050, table heading + first row 1050–1250
+        last: rows[0],
+        cards: [
+          {
+            top: 600,
+            bottom: 1050,
+            head: 10,
+            close: 10,
+            breaks: [
+              { fit: 700, resume: 700 },
+              { fit: 800, resume: 800 },
+              { fit: 900, resume: 900 },
+            ],
+          },
+        ],
+      },
+      { top: 1250, bottom: 1450, last: rows[1] },
+    ];
+    const gaps: { unit: number; room: { c: number; k: number } }[] = [];
+    flowFiller(units, 1, { ...LAYOUT, page: 1000 }, false, gaps);
+    expect(gaps).toEqual([]);
+    // Page 2: the card's rest (10 + 1050 − 900) and the 200 px joined below it, then the second
+    // 200 px row, leaving 1000 − 160 − 200 − 200 − foot under it.
+    const pageTwo = flowFiller(units, 1, { ...LAYOUT, page: 1000 });
+    expect(pageTwo && pageTwo.c + pageTwo.k * 1000).toBe(
+      1000 - LAYOUT.head - 160 - 200 - 200 - LAYOUT.foot
+    );
+  });
+
   it("does not stretch where a page break cuts a row before the table ends", () => {
     const units: FlowUnit[] = [
       { top: 0, bottom: 1500, fluid: true, line: 20 },
