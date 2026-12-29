@@ -399,9 +399,9 @@
                   {{#if view.bank.upi.qr}}
                     <figure class="pt-upi">
                       <figcaption class="pt-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
+                      {{#if view.bank.upi.note}}<p class="pt-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                       <img class="pt-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       <p class="pt-upi-id pt-num">{{view.bank.upi.id}}</p>
-                      {{#if view.bank.upi.note}}<p class="pt-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                     </figure>
                   {{/if}}
                 </section>

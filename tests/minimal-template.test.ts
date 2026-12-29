@@ -1136,9 +1136,10 @@ describe("Minimal Template — files and CSS", () => {
       ""
     );
     expect(withoutRtl).not.toMatch(/text-align: (?:left|right)/);
-    // Refrens' default for the Minimal templates when no font is saved (2026-11-30).
-    expect(source).toMatch(/var\(--subtitle-font, "Roboto Slab"\)/);
-    expect(source).toMatch(/var\(--title-font, "Roboto Slab"\)/);
+    // Refrens' default for the Minimal templates when no font is saved (2026-11-30), as the
+    // template's own static faces (static-fonts rule, 2026-12-22).
+    expect(source).toMatch(/var\(--subtitle-font, "Ceres Roboto Slab"\)/);
+    expect(source).toMatch(/var\(--title-font, "Ceres Roboto Slab"\)/);
   });
 
   it("uses the colours measured on Refrens' Minimal (2026-11-19)", () => {
@@ -1940,10 +1941,10 @@ describe("Minimal Template — review round 6 (2026-10-24)", () => {
 
   it("starts the e-invoice QR level with the first detail", () => {
     expect(css()).toMatch(
-      /\.mn-cards > \.mn-compliance \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/
+      /\.mn-cards > \.mn-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;/
     );
     expect(css()).toMatch(
-      /\.mn-compliance > \.mn-compliance-text > \.mn-card-title \{\s*grid-column: 1 \/ -1;/
+      /\.mn-compliance > \.mn-compliance-text > \.mn-card-title \{\s*flex: 0 0 100%;/
     );
   });
 
@@ -1980,10 +1981,10 @@ describe("Minimal Template — review round 5 (2026-10-24)", () => {
     );
   });
 
-  // Refrens' Minimal (2026-11-06): the UPI note at 12 px.
-  it("sets the UPI note in 12 px", () => {
+  // The UPI note at 11 px in the muted grey (user, 2026-12-22; 12 px ink before).
+  it("sets the UPI note in 11 px grey", () => {
     expect(css()).toMatch(
-      /\.mn-upi-note \{[^}]*font-size: calc\(var\(--mn-font-size-label\)/
+      /\.mn-upi-note \{[^}]*color: var\(--mn-muted\);[^}]*font-size: calc\(11px \* var\(--mn-text-scale, 1\)\)/
     );
     expect(css()).toMatch(/--mn-font-size-label: 12px;/);
   });
@@ -2249,7 +2250,10 @@ describe("Minimal Template — Minimal design (2026-11-19)", () => {
     selectors.forEach((selector) =>
       expect(selector).toMatch(/caption|card-title|section-title|thead|th\b/)
     );
-    expect(sheet).not.toMatch(/font-weight: (700|800|900|bold)/);
+    // The static font files' own weights (@font-face) are not a weight the design sets.
+    expect(sheet.replace(/@font-face \{[^}]*\}/g, "")).not.toMatch(
+      /font-weight: (700|800|900|bold)/
+    );
   });
 });
 
@@ -2338,5 +2342,170 @@ describe("Minimal Template — blank saved labels (user, 2026-11-30)", () => {
     expect(html).toContain('mn-band-caption">Billed To<');
     expect(html).toContain('mn-band-caption">Shipped From<');
     expect(html).toContain('mn-band-caption">Shipped To<');
+  });
+});
+
+// Professional's 22 Dec changes, ported (user, 2026-12-22).
+describe("Minimal Template — Professional's 22 Dec changes", () => {
+  const sheet = () =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+  const hbs = () =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, "template.hbs"), "utf8");
+
+  it("prints its text font as static faces, never Google's variable font (Type 3 glyphs in a PDF)", () => {
+    const styles = sheet();
+    expect(styles).not.toMatch(/css2\?family=Roboto/);
+    expect(styles).not.toMatch(/font-optical-sizing/);
+    // An @import is valid only before every other rule: the Noto import comes first.
+    expect(styles.indexOf("@import")).toBeLessThan(
+      styles.indexOf("@font-face")
+    );
+    expect(styles.match(/@import/g)).toHaveLength(1);
+    const faces = styles.match(/@font-face \{[^}]*\}/g) || [];
+    expect(faces.length).toBeGreaterThan(0);
+    faces.forEach((face) => {
+      expect(face).toMatch(
+        /font-family: "Ceres (Roboto Slab|Inter|Noto Sans)";/
+      );
+      expect(face).toMatch(
+        /src: url\("https:\/\/fonts\.gstatic\.com\/[^"]+\.woff"\) format\("woff"\)/
+      );
+    });
+    ["Ceres Roboto Slab", "Ceres Inter", "Ceres Noto Sans"].forEach((family) =>
+      [400, 500, 600].forEach((weight) =>
+        expect(
+          faces.some(
+            (face) =>
+              face.includes(`"${family}"`) &&
+              face.includes(`font-weight: ${weight};`)
+          )
+        ).toBe(true)
+      )
+    );
+    (styles.match(/font-weight: *\d+/g) || []).forEach((weight) => {
+      expect(Number(weight.replace(/\D/g, "")) % 100).toBe(0);
+    });
+    // ₹ and the other symbols Roboto Slab lacks: the static Noto faces first.
+    expect(styles).toMatch(/--mn-symbol-fonts: "Ceres Noto Sans", "Noto Sans"/);
+  });
+
+  it("puts the UPI note above the QR, under the caption, 11 px grey", () => {
+    expect(hbs()).toMatch(
+      /mn-upi-caption[\s\S]*?mn-upi-note[\s\S]*?mn-upi-qr[\s\S]*?mn-upi-id/
+    );
+    expect(sheet()).toMatch(
+      /\.mn-upi-note \{\s*color: var\(--mn-muted\);\s*font-size: calc\(11px \* var\(--mn-text-scale, 1\)\);/
+    );
+  });
+
+  it("gives every original image a row of its own, edge to edge, that may go on to the next page", () => {
+    const html = render((invoice) => {
+      // eslint-disable-next-line no-param-reassign
+      invoice.items = [
+        {
+          name: "Pump",
+          quantity: 1,
+          rate: 10,
+          amount: 10,
+          total: 10,
+          originalImages: ["https://x.test/a.png", "https://x.test/b.png"],
+        },
+        {
+          name: "Pumps",
+          group: true,
+          originalImages: ["https://x.test/g1.png", "https://x.test/g2.png"],
+        },
+        { name: "Pump A", quantity: 1, rate: 10, amount: 10, total: 10 },
+      ];
+    });
+    const rows =
+      html.match(/<tr class="mn-image-row[^"]*"[\s\S]*?<\/tr>/g) || [];
+    expect(rows).toHaveLength(4);
+    rows.forEach((row) =>
+      expect(row.match(/class="mn-large-image"/g)).toHaveLength(1)
+    );
+    const styles = sheet();
+    expect(styles).toMatch(
+      /\.mn-items \.mn-image-row > td,\s*\.mn-items > tbody > tr\.mn-image-row \+ tr\.mn-image-row > td \{\s*padding: 8px;\s*\}/
+    );
+    // An item's own rows keep together; its images may move on (no break-before: avoid).
+    const avoid = styles.match(/[^{}]*\{\s*break-before: avoid;\s*\}/g) || [];
+    avoid.forEach((block) => expect(block).not.toMatch(/mn-image-row/));
+    // 80 % of a page in print, never wider than the table.
+    expect(styles).toMatch(
+      /max-height: min\(\s*calc\(0\.8 \* \(100 \* var\(--mn-vh, 1vh\) \/ var\(--mn-vh-scale, 1\) - var\(--mn-repeat-height, 0px\)\)\),\s*var\(--mn-image-max, 1400px\),\s*1400px\s*\);/
+    );
+  });
+
+  it("drops the bottom cards' inline-size containment when they stack (A5: hundreds of blank pages)", () => {
+    expect(sheet()).toMatch(
+      /@container mn-doc \(width < 600px\) \{[\s\S]*?\.mn-bottom-main > \.mn-card:not\(\.mn-bank\) \{\s*contain: none;/
+    );
+  });
+});
+
+describe("Minimal Template — Professional port (2026-12-28)", () => {
+  const sheet = () =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+  const helpers = () =>
+    fs.readFileSync(path.join(TEMPLATE_DIR, "helpers.ts"), "utf8");
+
+  it("starts the e-invoice QR level with the first detail, wrapping it under them when tight", () => {
+    expect(sheet()).toMatch(
+      /\.mn-cards > \.mn-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: flex-start;/
+    );
+    expect(sheet()).toMatch(
+      /\.mn-compliance > \.mn-compliance-text > \.mn-card-title \{\s*flex: 0 0 100%;/
+    );
+    expect(sheet()).toMatch(
+      /\.mn-compliance > \.mn-compliance-text > \.mn-kv \{\s*flex: 1 1 0;\s*min-width: min-content;/
+    );
+    expect(sheet()).toMatch(/\.mn-compliance > \.mn-qr-list \{\s*flex: none;/);
+  });
+
+  it("adds no gap between a stamped letterhead or footer and the content (24 px undone 2026-12-29)", () => {
+    expect(helpers()).toMatch(/const STAMP_GAP = 0;/);
+    expect(helpers()).toMatch(
+      /Math\.max\(0, \(stamp - margin\) \/ zoom \+ STAMP_GAP\)/
+    );
+  });
+
+  it("lays the print out again on beforeprint when already in print media (no empty table piece)", () => {
+    expect(helpers()).toMatch(
+      /addEventListener\("beforeprint", \(\) => \{[\s\S]*?if \(window\.matchMedia\("print"\)\.matches && !pageless\(\)\) printLayout\(\);\s*browserPrinting = true;/
+    );
+  });
+
+  it("keeps an original image within the frame's visible width, on screen and in print", () => {
+    expect(sheet()).toMatch(
+      /\.mn-items-scroll \{[^}]*container-type: inline-size;/
+    );
+    const caps =
+      sheet().match(/max-width: min\(100%, calc\(100cqw - 18px\)\);/g) || [];
+    expect(caps.length).toBeGreaterThanOrEqual(2);
+    expect(sheet()).toMatch(
+      /\.mn-items\.is-grid > tbody > tr\.mn-image-row > td:not\(\.mn-col-serial\) \{\s*grid-column: 1 \/ -1;\s*padding: 8px;/
+    );
+    expect(helpers()).toMatch(
+      /frame\.getBoundingClientRect\(\)\.width - 18 \* scale/
+    );
+  });
+
+  it("caps an original image in print by the page's room (placeImageRoom)", () => {
+    expect(helpers()).toMatch(/const placeImageRoom = \(/);
+    expect(helpers()).toMatch(/"--mn-image-max",/);
+    expect(helpers()).toMatch(/doc\.style\.setProperty\("--mn-vh-scale"/);
+  });
+});
+
+describe("Minimal Template — totals rows never split (2026-12-28)", () => {
+  it("breaks the totals between whole rows in print", () => {
+    const css = fs.readFileSync(
+      path.join(__dirname, "../src/templates/minimal-template/styles.css"),
+      "utf8"
+    );
+    expect(css).toMatch(
+      /\.mn-totals-table \.mn-totals > tr,\s*\.mn-totals-table \.mn-totals > tr > \* \{\s*break-inside: avoid;/
+    );
   });
 });

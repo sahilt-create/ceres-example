@@ -2068,12 +2068,33 @@ describe("Professional Template — review round 6 (2026-10-24)", () => {
     expect(css()).not.toMatch(/\.pt-items[^{]*> tbody:last-child/);
   });
 
-  it("starts the e-invoice QR level with the first detail", () => {
+  it("starts the e-invoice QR level with the first detail, wrapping it under them when tight", () => {
     expect(css()).toMatch(
-      /\.pt-cards > \.pt-compliance \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/
+      /\.pt-cards > \.pt-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;[^}]*align-items: flex-start;/
     );
     expect(css()).toMatch(
-      /\.pt-compliance > \.pt-compliance-text > \.pt-card-title \{\s*grid-column: 1 \/ -1;/
+      /\.pt-compliance > \.pt-compliance-text > \.pt-card-title \{\s*flex: 0 0 100%;/
+    );
+    expect(css()).toMatch(
+      /\.pt-compliance > \.pt-compliance-text > \.pt-kv \{\s*flex: 1 1 0;\s*min-width: min-content;/
+    );
+    expect(css()).toMatch(/\.pt-compliance > \.pt-qr-list \{\s*flex: none;/);
+  });
+
+  it("adds no gap between a stamped letterhead or footer and the content (24 px undone 2026-12-29)", () => {
+    const helpers = fs.readFileSync(
+      path.join(__dirname, "../src/templates/professional-template/helpers.ts"),
+      "utf8"
+    );
+    expect(helpers).toMatch(/const STAMP_GAP = 0;/);
+    expect(helpers).toMatch(
+      /Math\.max\(0, \(stamp - margin\) \/ zoom \+ STAMP_GAP\)/
+    );
+  });
+
+  it("keeps both Total rules level when the figure carries its converted amount", () => {
+    expect(css()).toMatch(
+      /\.pt-totals-table \.pt-totals > tr\.pt-grand-row \{\s*align-items: stretch;/
     );
   });
 
@@ -2235,6 +2256,52 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
     );
   });
 
+  // Never cut by a page break (2026-12-26): within what a page leaves under its letterhead,
+  // footer and the table's heading, and the renderer's html zoom taken out of the vh.
+  it("insets an original image 8 px on every side, inside the item table", () => {
+    expect(css()).toMatch(
+      /\.pt-items \.pt-image-row > td,\s*\.pt-items > tbody > tr\.pt-image-row \+ tr\.pt-image-row > td \{\s*padding: 8px;\s*\}/
+    );
+  });
+
+  it("keeps an original image inside the item table's frame at every width", () => {
+    expect(css()).toMatch(
+      /\.pt-items-scroll \{[^}]*container-type: inline-size;/
+    );
+    expect(css()).toMatch(
+      /\.pt-large-image \{[^}]*max-width: min\(100%, calc\(100cqw - 18px\)\);/
+    );
+    expect(css()).toMatch(
+      /\.is-grid > tbody > tr\.pt-image-row > td:not\(\.pt-col-serial\) \{\s*grid-column: 1 \/ -1;\s*padding: 8px;/
+    );
+  });
+
+  it('labels the exchange-rate totals row "Applied Exchange Rate"', () => {
+    const helpers = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "helpers.ts"),
+      "utf8"
+    );
+    expect(helpers).toMatch(
+      /row\.label === "Conversion Rate"\s*\?\s*"Applied Exchange Rate"/
+    );
+  });
+
+  it("lays the document out again when the PDF service prints", () => {
+    const helpers = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "helpers.ts"),
+      "utf8"
+    );
+    expect(helpers).toMatch(
+      /addEventListener\("beforeprint", \(\) => \{[\s\S]*?if \(window\.matchMedia\("print"\)\.matches && !pageless\(\)\) printLayout\(\);\s*browserPrinting = true;/
+    );
+  });
+
+  it("caps an original image in print by the page's room and the print zoom", () => {
+    expect(css()).toMatch(
+      /\.pt-large-image \{[^}]*max-height: min\(\s*calc\(80 \* var\(--pt-vh, 1vh\) \/ var\(--pt-vh-scale, 1\)\),\s*var\(--pt-image-max, 1400px\),\s*1400px\s*\);/
+    );
+  });
+
   it("sets each card's content 8 px under its heading", () => {
     expect(css()).toMatch(
       /\.pt-cards > \.pt-card \{\s*gap: 8px;\s*padding: 16px;/
@@ -2263,6 +2330,20 @@ describe("Professional Template — review round 5 (2026-10-24)", () => {
       /\.pt-upi-note \{[^}]*font-size: calc\(var\(--pt-font-size-code\)/
     );
     expect(css()).toMatch(/--pt-font-size-code: 11px;/);
+    expect(css()).toMatch(/\.pt-upi-note \{[^}]*color: var\(--pt-muted\);/);
+  });
+
+  it("puts the UPI note above the QR, under the caption", () => {
+    const hbs = fs.readFileSync(
+      path.join(
+        __dirname,
+        "../src/templates/professional-template/template.hbs"
+      ),
+      "utf8"
+    );
+    expect(hbs).toMatch(
+      /pt-upi-caption[\s\S]*?pt-upi-note[\s\S]*?pt-upi-qr[\s\S]*?pt-upi-id/
+    );
   });
 
   it("colours the UPI caption like the Bank Details heading", () => {
@@ -2412,6 +2493,39 @@ describe("Professional Template — print size (2026-11-02)", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
     expect(css).toMatch(
       /body:not\(\[class~="isDibella"\]\) \.pt-doc:not\(\.is-pageless\) \.pt-page-frame > \* > tr\.pt-page-margin \{\s*display: table-row;/
+    );
+  });
+});
+
+// Nothing overlaps or runs off a screen (user, 2026-12-28): a card too narrow for its figures
+// takes the row, a box wider than the page lets them break (helpers fitBoxesToScreen).
+describe("Professional Template — split card caps", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/templates/professional-template/styles.css"),
+    "utf8"
+  );
+  // A white hairline showed between a cut card's cap and its tinted body (A5, 2026-12-28).
+  it("covers the seam under a cut card's cap with the card's tint", () => {
+    expect(css).toMatch(
+      /\.pt-card-flow \.pt-split-edge\.is-top \.pt-split-cap \{\s*box-shadow: 0 1px 0 var\(--pt-tint\);/
+    );
+    expect(css).toMatch(
+      /\.pt-card-flow \.pt-split-edge\.is-bottom \.pt-split-cap \{\s*box-shadow: 0 -1px 0 var\(--pt-tint\);/
+    );
+  });
+});
+
+describe("Professional Template — screen fit styles", () => {
+  const css = fs.readFileSync(
+    path.join(__dirname, "../src/templates/professional-template/styles.css"),
+    "utf8"
+  );
+  it("spans a wide card across the row and breaks figures only when squeezed", () => {
+    expect(css).toMatch(
+      /\.pt-doc \.pt-cards > \.pt-card\.is-wide \{\s*grid-column: 1 \/ -1;/
+    );
+    expect(css).toMatch(
+      /\.pt-doc \.is-squeezed :is\(\.pt-num, \.pt-meta-value, \.pt-kv-value, \.pt-upi-id\) \{\s*white-space: normal;\s*overflow-wrap: anywhere;/
     );
   });
 });

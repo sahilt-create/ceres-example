@@ -82,8 +82,8 @@
         <td class="sm-page-frame-cell">
           <div class="sm-page-body">
           {{!--
-            Simple design: one ruled frame. Row 1 the logo | the title, status and subtitle | the
-            QR; row 2 the document details | Billed By | Billed To; row 3 Shipped From | Shipped To
+            Simple design: one ruled frame. Row 1 the logo | the title, status and subtitle; row 2
+            the document details (the QR under them) | Billed By | Billed To; row 3 Shipped From | Shipped To
             | Transport Details, each a third of the width so the rules line up. Each row prints
             whole; rows meet on one rule.
           --}}
@@ -107,16 +107,6 @@
                 {{#if view.copy}}<p class="sm-copy" data-role="tag">{{view.copy}}</p>{{/if}}
               </div>
             {{/if}}
-            {{!-- One QR: the e-invoice QR while the IRN is active, else the document QR; ZATCA /
-                  LHDN beside it. --}}
-            <div class="sm-qr-list sm-head-qrs">
-              <div class="sm-qr sm-doc-qr{{#unless view.documentQr}} is-empty{{/unless}}" data-ceres-field-container="documentQr"><img data-ceres-field="documentQr"{{#if view.documentQr}} src="{{view.documentQr}}"{{/if}} alt="Document QR Code" /></div>
-              {{#unless view.compliance.isBelowItems}}
-                <div class="sm-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
-                <div class="sm-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
-                <div class="sm-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
-              {{/unless}}
-            </div>
           </header>
 
           <div class="sm-box sm-row sm-row-parties" data-testid="section" data-section="parties">
@@ -134,6 +124,17 @@
                     {{/each}}
                   </span>
                 {{/unless}}{{/if}}
+              </div>
+              {{!-- Under the document details, at the start (user rule, 2026-12-28: "QR should always
+                    be below the document details"). One QR: the e-invoice QR while the IRN is
+                    active, else the document QR; ZATCA / LHDN beside it. --}}
+              <div class="sm-qr-list sm-details-qrs">
+                <div class="sm-qr sm-doc-qr{{#unless view.documentQr}} is-empty{{/unless}}" data-ceres-field-container="documentQr"><img data-ceres-field="documentQr"{{#if view.documentQr}} src="{{view.documentQr}}"{{/if}} alt="Document QR Code" /></div>
+                {{#unless view.compliance.isBelowItems}}
+                  <div class="sm-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
+                  <div class="sm-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
+                  <div class="sm-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
+                {{/unless}}
               </div>
             </div>
             {{#with view.seller as |party|}}
@@ -223,7 +224,7 @@
               <table class="sm-items{{#if view.printTight}} is-print-tight{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}{{#if view.table.smallNumbers}} has-small-numbers{{/if}}{{#if view.table.manyFigures}} has-many-figures{{/if}}" data-testid="items-table" style="--sm-figures: {{view.table.figureCount}}; --sm-serial-width: {{view.table.serialWidth}}px;">
                 <thead>
                   <tr data-testid="items-header">
-                    {{!-- "#" over the serial numbers, as the Simple design heads them. --}}
+                    {{!-- "S.No." over the serial numbers (user, 2026-11-18; the Simple design had "#"). --}}
                     <th class="sm-col-serial" data-col="sr" style="width: {{view.table.serialShare}}%">{{view.table.serialLabel}}</th>
                     {{#each view.table.header}}
                       <th class="{{className}}" data-col="{{col}}"{{#if share}} style="width: {{share}}%"{{/if}}>
@@ -242,11 +243,13 @@
                         </td>
                       </tr>
                       {{#if originalImages.length}}
-                        <tr class="sm-image-row sm-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="sm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{!-- One row per original image: a row taller than a page was cut through a picture
+                              at the page break (Professional, user 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="sm-image-row sm-group-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{../colspan}}"><img class="sm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{else}}
                       {{#if nameRow}}
@@ -304,11 +307,11 @@
                       {{/if}}
                       {{#if imageRow}}
                         {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="sm-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="sm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{#each originalImages}}
+                        <tr class="sm-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}"><img class="sm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
@@ -437,8 +440,8 @@
                   {{#if view.bank.upi.qr}}
                     <figure class="sm-upi">
                       <figcaption class="sm-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
-                      <img class="sm-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       {{#if view.bank.upi.note}}<p class="sm-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                      <img class="sm-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                     </figure>
                   {{/if}}
                 </section>
@@ -509,40 +512,42 @@
             </section>
           {{/if}}
 
-          {{!-- The document closes with Additional Information | the signature, after the summaries
-                (user, 2026-11-13). --}}
+          {{!-- The document closes with Additional Information across the frame, then the signature
+                in a row of its own at the end (user, 2026-12-28: beside the signature the rows spread
+                down a tall cell and half the frame stayed empty). --}}
           <div class="sm-bottom sm-closing" data-testid="section" data-section="closing">
             <table class="sm-lines" role="presentation">
               <colgroup><col class="sm-lines-main" /><col class="sm-lines-side" /></colgroup>
               <tfoot class="sm-lines-foot" aria-hidden="true"><tr><td colspan="2"></td></tr></tfoot>
               <tbody>
-                <tr class="sm-line sm-line-start"><td class="sm-line-cell"></td><td class="sm-bottom-side" rowspan="1000">
-              {{!-- Only for a signature the document has (an image or a digital request). --}}
-              {{#if view.signature.show}}
-                <section class="sm-signature" data-testid="signature">
-                  <div class="sm-signature-mark">
-                    {{#if view.signature.image}}
-                      {{> CeresImage src=view.signature.image alt=view.signature.label class="sm-signature-image"}}
-                    {{else if view.signature.awaitingDigital}}
-                      <p class="sm-signature-banner">Awaiting Digital Signature</p>
-                    {{else if view.signature.signedDigital}}
-                      <p class="sm-signature-banner">
-                        Digitally signed{{#if view.signature.signerName}} by {{view.signature.signerName}}{{/if}}
-                        {{#if view.signature.verifyUrl}}<a href="{{view.signature.verifyUrl}}" target="_blank" rel="noopener noreferrer">Verify</a>{{/if}}
-                      </p>
-                    {{/if}}
-                  </div>
-                  {{#if view.signature.label}}<p class="sm-signature-label">{{view.signature.label}}</p>{{/if}}
-                </section>
-              {{/if}}
-                </td></tr>
+                <tr class="sm-line sm-line-start"><td class="sm-line-cell is-full" colspan="2"></td></tr>
                 {{#if view.additional}}
-                  <tr class="sm-line sm-line-title sm-additional" data-testid="section" data-section="additional"><td class="sm-line-cell">{{#if view.additional.title}}<h2 class="sm-card-title" data-role="title">{{view.additional.title}}</h2>{{/if}}</td></tr>
+                  <tr class="sm-line sm-line-title sm-additional" data-testid="section" data-section="additional"><td class="sm-line-cell is-full" colspan="2">{{#if view.additional.title}}<h2 class="sm-card-title" data-role="title">{{view.additional.title}}</h2>{{/if}}</td></tr>
                   {{#each view.additional.rows}}
-                    <tr class="sm-line sm-kv-row"><td class="sm-line-cell"><div class="sm-kv-line"><span class="sm-kv-label" data-role="ai-label">{{label}}</span><span class="sm-kv-value{{#if isDate}} sm-num{{/if}}" data-role="ai-value">{{#if isDate}}{{smDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span></div></td></tr>
+                    <tr class="sm-line sm-kv-row"><td class="sm-line-cell is-full" colspan="2"><div class="sm-kv-line"><span class="sm-kv-label" data-role="ai-label">{{label}}</span><span class="sm-kv-value{{#if isDate}} sm-num{{/if}}" data-role="ai-value">{{#if isDate}}{{smDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span></div></td></tr>
                   {{/each}}
                 {{/if}}
-                <tr class="sm-line sm-line-end"><td class="sm-line-cell"></td></tr>
+                {{!-- Only for a signature the document has (an image or a digital request). --}}
+                {{#if view.signature.show}}
+                  <tr class="sm-line sm-signature-row"><td class="sm-line-cell is-full" colspan="2">
+                    <section class="sm-signature" data-testid="signature">
+                      <div class="sm-signature-mark">
+                        {{#if view.signature.image}}
+                          {{> CeresImage src=view.signature.image alt=view.signature.label class="sm-signature-image"}}
+                        {{else if view.signature.awaitingDigital}}
+                          <p class="sm-signature-banner">Awaiting Digital Signature</p>
+                        {{else if view.signature.signedDigital}}
+                          <p class="sm-signature-banner">
+                            Digitally signed{{#if view.signature.signerName}} by {{view.signature.signerName}}{{/if}}
+                            {{#if view.signature.verifyUrl}}<a href="{{view.signature.verifyUrl}}" target="_blank" rel="noopener noreferrer">Verify</a>{{/if}}
+                          </p>
+                        {{/if}}
+                      </div>
+                      {{#if view.signature.label}}<p class="sm-signature-label">{{view.signature.label}}</p>{{/if}}
+                    </section>
+                  </td></tr>
+                {{/if}}
+                <tr class="sm-line sm-line-end"><td class="sm-line-cell is-full" colspan="2"></td></tr>
               </tbody>
             </table>
           </div>

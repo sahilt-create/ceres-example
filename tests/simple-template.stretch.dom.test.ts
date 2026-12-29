@@ -4,7 +4,11 @@
 import {
   cutCards,
   fitItemsToScreen,
+  flowAtHeight,
+  flowBreakFills,
   flowFiller,
+  placeStampRoom,
+  staticInter,
   stretchItemTable,
   stretchPrintRules,
   type FlowUnit,
@@ -244,5 +248,142 @@ describe("Simple Template — the preview's A4 sheet", () => {
     expect(document.getElementById("sm-stretch-pages")?.textContent).toMatch(
       /--sm-filler-height: max\(0px, calc\(1 \* 100vh/
     );
+  });
+});
+
+// Ported from Professional (2026-12-22).
+describe("Simple Template — Professional's 22 Dec print fixes", () => {
+  it("runs the table down its page when the block under it fits only by a hair (NEAR_FIT)", () => {
+    // The totals end 10 px short of the page's foot: Chrome may move them on all the same, so
+    // they are taken to move, the table running down this page short of NEXT_PAGE_KEEP.
+    const units = [
+      { top: 0, bottom: 900 },
+      { top: 900, bottom: 990 },
+    ];
+    expect(room(units, 0, 1000)).toBe(76);
+    // With room to spare under them the totals stay, and that room is filled.
+    expect(
+      room(
+        [
+          { top: 0, bottom: 800 },
+          { top: 800, bottom: 900 },
+        ],
+        0,
+        1000
+      )
+    ).toBe(100);
+  });
+
+  it("never sends the item table's own Total row on alone (NEAR_FIT)", () => {
+    const units: FlowUnit[] = [
+      { top: 0, bottom: 900, group: 0 },
+      { top: 900, bottom: 990, group: 0 },
+    ];
+    expect(room(units, 0, 1000)).toBe(10);
+  });
+
+  it("caps an original image at 80 % of a page, and at the page less its repeated parts", () => {
+    const units: FlowUnit[] = [
+      {
+        top: 0,
+        bottom: 300,
+        images: [{ top: 0, measured: 200, natural: 2000 }],
+      },
+      { top: 300, bottom: 400 },
+    ];
+    // 80 % of a 1000 px page: 800 px.
+    expect(flowAtHeight(units, 1000)[0].bottom).toBe(900);
+    // A 300 px letterhead, footer and heading on every page: 700 px left for it.
+    const [image, next] = flowAtHeight(units, 1000, 300);
+    expect(image.bottom).toBe(800);
+    expect(next.top).toBe(800);
+  });
+
+  it("keeps a stamped letterhead off the content on A4 portrait too", () => {
+    document.body.innerHTML = `<div class="sm-doc" data-sm-paper-width="794" data-sm-side-margin="15"><table class="sm-page-frame"><thead class="sm-page-frame-header"><tr><td><div class="sm-letterhead no-dibella"><img alt="" /></div></td></tr></thead><tfoot class="sm-page-frame-footer"><tr><td><div class="sm-footer-spacer no-dibella"><img alt="" /></div></td></tr></tfoot></table></div>`;
+    const [lh, ft] = Array.from(document.querySelectorAll("img"));
+    const size = (img: HTMLImageElement, w: number, h: number) => {
+      Object.defineProperty(img, "complete", { value: true });
+      Object.defineProperty(img, "naturalWidth", { value: w });
+      Object.defineProperty(img, "naturalHeight", { value: h });
+    };
+    size(lh, 1000, 300);
+    size(ft, 1000, 150);
+    placeStampRoom();
+    const doc = document.querySelector<HTMLElement>(".sm-doc") as HTMLElement;
+    // Stamped 794 × 0.3 = 238.2 px in a margin of (793.7 − 2 × 15) × 0.3 = 229.1 px: the
+    // difference (no gap since 2026-12-29; the 24 px of 2026-12-28 undone) (it was 0.09 px, only paper wider than A4 counted).
+    const top = parseFloat(doc.style.getPropertyValue("--sm-stamp-top"));
+    const bottom = parseFloat(doc.style.getPropertyValue("--sm-stamp-bottom"));
+    expect(top).toBeCloseTo(238.2 - 763.7 * 0.3 + 3, 0);
+    expect(bottom).toBeCloseTo(119.1 - 763.7 * 0.15 + 3, 0);
+  });
+
+  it("prints a business's chosen Inter with the template's static faces", () => {
+    document.body.innerHTML = `<div id="host"><div class="sm-doc"></div></div>`;
+    const host = document.getElementById("host") as HTMLElement;
+    host.style.setProperty("--subtitle-font", "Inter, sans-serif");
+    host.style.setProperty("--title-font", "'Roboto Slab'");
+    staticInter();
+    const doc = document.querySelector<HTMLElement>(".sm-doc") as HTMLElement;
+    expect(doc.style.getPropertyValue("--subtitle-font")).toBe(
+      "'Ceres Inter', sans-serif"
+    );
+    expect(doc.style.getPropertyValue("--title-font")).toBe("");
+    host.style.setProperty("--subtitle-font", "Lato");
+    staticInter();
+    expect(doc.style.getPropertyValue("--subtitle-font")).toBe("");
+  });
+});
+
+describe("Simple Template — every page of the item table filled (26 Dec)", () => {
+  const layout = { page: 1000, head: 0, foot: 0, start: 0 };
+  const rows = (count: number, height: number, from = 0): FlowUnit[] =>
+    Array.from({ length: count }, (_, n) => ({
+      top: from + n * height,
+      bottom: from + (n + 1) * height,
+      group: 0,
+      row: document.createElement("tr"),
+    }));
+
+  it("fills a break between two item rows though the row above fits by a hair", () => {
+    // Four 245 px rows a page, 20 px to spare (under FLOW_DOUBT): only the first page was
+    // filled before (Enterprise qq p7, Crisp every page). Both measures agree: each is filled.
+    const units = rows(12, 245);
+    const fills = flowBreakFills(units, 11, layout, 4);
+    expect(fills.map((fill) => fill.unit)).toEqual([3, 7]);
+  });
+
+  it("keeps the doubt where the two measures part on an item row", () => {
+    const units = rows(12, 245);
+    const fills = flowBreakFills(units, 11, layout, 4, (upTo) => upTo < 3);
+    expect(fills.map((fill) => fill.unit)).toEqual([]);
+  });
+
+  it("keeps the doubt for a block that is not a row of the table", () => {
+    // The details above the table end 10 px short of the page's foot: where the rows after
+    // them fall is not known, so no break after them is filled.
+    const units: FlowUnit[] = [{ top: 0, bottom: 990 }, ...rows(8, 245, 990)];
+    expect(flowBreakFills(units, 8, layout, 4)).toEqual([]);
+  });
+
+  it("fills the table's pages after a block known to move to the next page (28 Dec)", () => {
+    // The details miss page 1 by 9 px: by the narrower measure too, so they move whatever
+    // the print (moveSure), and the pages of the table after them are filled.
+    const units: FlowUnit[] = [
+      { top: 0, bottom: 500 },
+      { top: 500, bottom: 1009 },
+      ...rows(8, 160, 1009),
+    ];
+    expect(flowBreakFills(units, 9, layout, 4)).toEqual([]);
+    const fills = flowBreakFills(
+      units,
+      9,
+      layout,
+      4,
+      () => true,
+      (at) => at === 1
+    );
+    expect(fills.map((fill) => fill.unit)).toEqual([4]);
   });
 });

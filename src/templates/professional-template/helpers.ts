@@ -3741,10 +3741,16 @@ export const mapTotals = (
   );
   const ctx = formatContext(invoice);
   // "BGN 1 = ₹57.22": the unit side stays a whole 1, whatever the decimal places.
+  // Its label reads "Applied Exchange Rate" (applied-exchange-rate-label rule, every template),
+  // unless the business named the row itself.
   const unitRate = (row: SubtotalRow): SubtotalRow =>
     row.key === "conversionRate"
       ? {
           ...row,
+          label:
+            row.label === "Conversion Rate"
+              ? "Applied Exchange Rate"
+              : row.label,
           value: row.value.replace(
             /^.*? = /,
             `${formatCurrency(
@@ -5290,8 +5296,15 @@ export const prepareBrowserPrint = (
     withPrintRules(width, () => {
       // Laid out wider by the 75 % print base, so it still fills the page (styles.css).
       doc.style.width = `calc(${width}px / var(--pt-print-scale, 1))`;
+      /*
+       * The image caps divide the page's vh by the renderer's html zoom (--pt-vh-scale,
+       * styles.css), a vh being drawn that much taller under it in print; the page's height here
+       * is in layout px (divided by that zoom), so the vh is taken that much taller to match.
+       */
+      const vhScale = drawnPrintZoom();
+      doc.style.setProperty("--pt-vh-scale", compactDecimal(vhScale));
       if (pageHeight > 0)
-        doc.style.setProperty("--pt-vh", `${pageHeight / 100}px`);
+        doc.style.setProperty("--pt-vh", `${(pageHeight * vhScale) / 100}px`);
       withPrintMedia(() => {
         preparingBrowserPrint = true;
         try {
@@ -5457,11 +5470,33 @@ const LARGE_IMAGE_SHARE = 0.8;
 const LARGE_IMAGE_CAP = 1400;
 
 /*
+ * What a page holds besides an original image in print: the page frame's repeated header and
+ * footer (a browser print's every-page letterhead and footer, the PDF service's stamp room),
+ * the item table's repeated heading and closing corners, the image row's padding. At 80 % of
+ * the page the picture ran past the page's foot under an every-page letterhead: Chrome cut it
+ * at the break, its rest on the next page, empty pieces of table between (browser print,
+ * 2026-12-26, as the Modern template found). Never taller than the page less these (styles.css
+ * --pt-image-max).
+ *
+ * And the renderer's html zoom (Text Scale 1.1/1.2, the template's own at 0.8): a vh under it
+ * is drawn that much taller, so an 80vh picture printed at 96 % of the page at 1.2 and was cut
+ * (2026-12-26, as the Simple template found). The caps divide the page's vh by it (styles.css
+ * --pt-vh-scale). Both set by stretchItemTable in print; none on screen.
+ */
+const IMAGE_ROOM_SLACK = 40;
+let imageFrame = { room: 0, zoom: 1 };
+
+export const setImageFrame = (room: number, zoom: number): void => {
+  imageFrame = { room, zoom: zoom > 0 ? zoom : 1 };
+};
+
+/*
  * An item's original images are capped by the page's height, so their height is the page's,
  * not the window's the layout was measured in. Each unit is resized for a page `vh` px tall
  * (100vh), images on one line taking the tallest's height, and every unit after it moved.
  */
 export const flowAtHeight = (units: FlowUnit[], vh: number): FlowUnit[] => {
+  const page = vh / imageFrame.zoom;
   let moved = 0;
   return units.map((unit) => {
     const top = unit.top + moved;
@@ -5472,7 +5507,12 @@ export const flowAtHeight = (units: FlowUnit[], vh: number): FlowUnit[] => {
       line.measured = Math.max(line.measured, image.measured);
       line.now = Math.max(
         line.now,
-        Math.min(image.natural, LARGE_IMAGE_SHARE * vh, LARGE_IMAGE_CAP)
+        Math.min(
+          image.natural,
+          LARGE_IMAGE_SHARE * page,
+          imageFrame.room > 0 ? Math.max(0, page - imageFrame.room) : Infinity,
+          LARGE_IMAGE_CAP
+        )
       );
       lines.set(key, line);
     });
@@ -5671,11 +5711,21 @@ const flowUnits = (
         el.querySelectorAll<HTMLImageElement>("img.pt-large-image")
       ).map((img) => {
         const at = box(img);
+        // The cell's width, or the frame's visible width where the table runs wider than its
+        // frame (styles.css .pt-large-image, 100cqw less the padding and the side rules).
+        const frame = img.closest(".pt-items-scroll");
         const room =
-          (img.parentElement?.getBoundingClientRect().width || 0) / scale;
+          Math.min(
+            img.parentElement?.getBoundingClientRect().width || 0,
+            frame ? frame.getBoundingClientRect().width - 18 * scale : Infinity
+          ) / scale;
+        // At the row's width, a small photo scaled up too (styles.css .pt-large-image, width
+        // 100 %): a 600 px portrait in a wider row is taller than its 1000 px, and where the cap
+        // let it be (Text Scale 0.8, --pt-vh-scale) the page simulation took it shorter and left
+        // an empty piece of table (2026-12-26).
         const natural =
           img.naturalWidth > 0
-            ? img.naturalHeight * Math.min(1, room / img.naturalWidth)
+            ? img.naturalHeight * (room / img.naturalWidth)
             : at.bottom - at.top;
         return { top: at.top, measured: at.bottom - at.top, natural };
       })
@@ -6018,6 +6068,11 @@ export const stretchPrintRules = (
     number,
     { from: number; to: number; room: FlowLength }
   >();
+  // Where a gap row closes a page's piece, the wrapper's rule (drawn on every piece) is
+  // hidden so it cannot double the gap's. With no totals table under the items (Total row
+  // off) nothing else closed the last piece: the last row's own rule lay under the wrapper's
+  // hidden one, outside its clip (user, 2026-12-28: "don't miss closing cap border from
+  // anywhere"). There the wrapper drops its rule and the table its -1 px, the same height.
   const closeGap = (unit: number) => {
     const span = gapOpen.get(unit);
     if (!span) return;
@@ -6031,7 +6086,7 @@ export const stretchPrintRules = (
         room.k
       )} * 100vh / ${compactDecimal(zoom)} ${c < 0 ? "-" : "+"} ${Math.abs(
         c
-      )}px)); } .pt-doc.is-stretch .pt-items > tbody > tr:has(+ .pt-gap[data-pt-gap="${unit}"]) > td { border-bottom: 0; } .pt-doc.is-stretch .pt-items-scroll { border-bottom-color: transparent; } }`
+      )}px)); } .pt-doc.is-stretch .pt-items > tbody > tr:has(+ .pt-gap[data-pt-gap="${unit}"]) > td { border-bottom: 0; } .pt-doc.is-stretch .pt-items-scroll { border-bottom-color: transparent; } .pt-doc.is-stretch .pt-items-scroll:not(:has(> [data-pt-totals-split])) { border-bottom-width: 0; } .pt-doc.is-stretch .pt-items-scroll:not(:has(> [data-pt-totals-split])) > :last-child { margin-bottom: 0; } }`
     );
     gapOpen.delete(unit);
   };
@@ -6141,6 +6196,40 @@ const placeFiller = (filler: HTMLElement): void => {
   if (before && before !== filler) before.before(filler);
 };
 
+/*
+ * The original images' room on a page in print (setImageFrame, styles.css --pt-image-max): the
+ * page less its repeated header and footer, the item table's repeated heading and closing
+ * corners, and IMAGE_ROOM_SLACK; `zoom` is the renderer's html zoom the page's vh is divided by.
+ */
+const placeImageRoom = (
+  doc: HTMLElement,
+  table: HTMLTableElement | null,
+  flow: { layout: Omit<FlowLayout, "page">; scale: number } | undefined,
+  zoom: number
+): void => {
+  if (!flow || !table?.querySelector(".pt-large-image")) {
+    setImageFrame(0, zoom);
+    doc.style.removeProperty("--pt-image-max");
+    return;
+  }
+  const height = (el: Element | null | undefined) =>
+    el && getComputedStyle(el).display !== "none"
+      ? el.getBoundingClientRect().height / flow.scale
+      : 0;
+  const room = Math.ceil(
+    flow.layout.head +
+      flow.layout.foot +
+      height(table.tHead) +
+      height(table.querySelector(":scope > tfoot.pt-items-corners")) +
+      IMAGE_ROOM_SLACK
+  );
+  setImageFrame(room, zoom);
+  doc.style.setProperty(
+    "--pt-image-max",
+    `max(0px, calc(100 * var(--pt-vh, 1vh) / var(--pt-vh-scale, 1) - ${room}px))`
+  );
+};
+
 export const stretchItemTable = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".pt-doc");
   const filler = doc?.querySelector<HTMLElement>(".pt-items .pt-filler");
@@ -6159,12 +6248,19 @@ export const stretchItemTable = (root: ParentNode = document): void => {
   wrap?.style.removeProperty("--pt-column-rules");
   wrap?.style.removeProperty("--pt-column-rule-color");
   if (!printing) {
+    setImageFrame(0, 1);
     stretchOnScreen(doc, filler);
     return;
   }
-  if (!doc.classList.contains("is-stretch")) return;
+  const htmlZoom = printZoom();
+  doc.style.setProperty("--pt-vh-scale", compactDecimal(htmlZoom));
+  if (!doc.classList.contains("is-stretch")) {
+    placeImageRoom(doc, table, measureFlow(doc, filler, true), htmlZoom);
+    return;
+  }
   // Measured without the filler (is-filled off), then shown with the rules' height.
   const flow = measureFlow(doc, filler, true);
+  placeImageRoom(doc, table, flow, htmlZoom);
   if (flow) placeGapRows(doc, filler, flow.units, flow.anchor);
   doc.classList.add("is-filled");
   remarkJointCorners(doc);
@@ -6173,7 +6269,6 @@ export const stretchItemTable = (root: ParentNode = document): void => {
     wrap.style.setProperty("--pt-column-rules", rules.layers);
     wrap.style.setProperty("--pt-column-rule-color", rules.color);
   }
-  const htmlZoom = printZoom();
   // The filler sits inside the document's 75 % print base too: a page is 100vh over both.
   const zoom =
     htmlZoom *
@@ -6318,6 +6413,61 @@ const refitSoon = (): void => {
   fitTimer = window.setTimeout(() => fitItemsToScreen(), 0);
 };
 
+/*
+ * Nothing overlaps or runs past the page on any screen (user, 2026-12-28: "nothing should
+ * overlap ... make the templates responsive for all devices"). Figures and IDs never wrap, so a
+ * long one (a challan or account number, an IBAN, a long document number) made its box wider
+ * than its column: a Transport card ran under the E-Invoice card beside it, the header and the
+ * bank rows ran off a phone screen. On screen, a card whose content does not fit its column
+ * takes the whole row (is-wide; the cards after it move down), and a box still wider than the
+ * page lets its figures break (is-squeezed), the last resort. Print never takes either: its
+ * layout stays as designed (run again on the print change, it clears them first).
+ */
+const SCREEN_FIT_BOXES =
+  ".pt-header, .pt-supply, .pt-card, .pt-bottom-main, .pt-bottom-side, .pt-words";
+
+export const fitBoxesToScreen = (
+  root: ParentNode = document,
+  printing = false
+): void => {
+  root.querySelectorAll<HTMLElement>(".pt-doc").forEach((doc) => {
+    doc
+      .querySelectorAll<HTMLElement>(".pt-card.is-wide")
+      .forEach((card) => card.classList.remove("is-wide"));
+    doc
+      .querySelectorAll<HTMLElement>(".is-squeezed")
+      .forEach((box) => box.classList.remove("is-squeezed"));
+    if (printing || doc.offsetParent === null) return;
+    const style = getComputedStyle(doc);
+    const page = doc.getBoundingClientRect();
+    const left = page.left + (parseFloat(style.paddingLeft) || 0);
+    const right = page.right - (parseFloat(style.paddingRight) || 0);
+    const over = (box: HTMLElement): number => {
+      const rect = box.getBoundingClientRect();
+      return Math.max(
+        box.scrollWidth - box.clientWidth,
+        rect.right - right,
+        left - rect.left
+      );
+    };
+    doc
+      .querySelectorAll<HTMLElement>(".pt-cards > .pt-card:not(.is-empty)")
+      .forEach((card) => {
+        const grid =
+          card.closest<HTMLElement>(".pt-card-flow") ?? card.parentElement;
+        const columns = grid
+          ? getComputedStyle(grid).gridTemplateColumns.split(" ").length
+          : 1;
+        if (columns > 1 && over(card) > 1) card.classList.add("is-wide");
+      });
+    doc.querySelectorAll<HTMLElement>(SCREEN_FIT_BOXES).forEach((box) => {
+      if (box.closest(".pt-items-section, .pt-widget-table")) return;
+      if (box.offsetParent !== null && over(box) > 1)
+        box.classList.add("is-squeezed");
+    });
+  });
+};
+
 export const fitItemsToScreen = (root: ParentNode = document): void => {
   const printing =
     typeof window.matchMedia === "function" &&
@@ -6337,6 +6487,7 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
       table.classList.toggle(name, name === layout)
     );
   });
+  fitBoxesToScreen(root, printing);
   // The preview's A4 sheet, on the layout just chosen (print sets its own stretch). Measured
   // without the filler and set to the same height again, so the table's resize does not loop.
   if (!printing) stretchItemTable(root);
@@ -6413,7 +6564,7 @@ const runPrintLayoutIfPrinting = (): void => {
  * the stamp always came out taller than its margin and covered the top of every page: on a
  * wider page (real PDF 2026-11-02, A4 landscape: 169 pt stamped in a 135 pt margin), a tall
  * letterhead on A4 portrait (user, 2026-12-22, a letterhead over the item table's heading), and
- * more at text scale 0.8. The difference, and 4 px, is kept free at the top and foot of every
+ * more at text scale 0.8. The difference, and the standard 24 px gap, is kept free at the top and foot of every
  * page (a row in the page frame's header and footer, styles.css .pt-stamp-room), as the
  * Letterhead template does (real PDF of quotation LTG3443: margin 110 pt, stamp 119 pt).
  */
@@ -6421,7 +6572,9 @@ const A4_PORTRAIT_WIDTH = (210 / 25.4) * 96;
 // The service's side margin: xMargins steps of 30 px of the paper at either side, Narrow (0.5)
 // when unset.
 const SERVICE_MARGIN_STEP_PX = 30;
-const STAMP_SLACK = 4;
+// No extra room between a stamped letterhead/footer and the content (user, 2026-12-29: the
+// 24 px gap asked for on 2026-12-28 undone, not needed).
+const STAMP_GAP = 0;
 
 export const placeStampRoom = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".pt-doc");
@@ -6453,7 +6606,9 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     const stamp = paper * aspect;
     const margin =
       Math.max(0, A4_PORTRAIT_WIDTH - 2 * side) * aspect * marginZoom;
-    return stamp > margin ? (stamp - margin + STAMP_SLACK) / zoom : 0;
+    // The stamp's reach past its margin, and then the standard 24 px between the letterhead or
+    // footer and the content (user, 2026-12-28: "too much connected"), in the document's own px.
+    return Math.max(0, (stamp - margin) / zoom + STAMP_GAP);
   };
   const top = room(
     doc.querySelector<HTMLImageElement>(
@@ -6696,6 +6851,13 @@ export const registerProfessionalPrint = (): void => {
   // A browser's own print counts its pages before the listener above runs: the same layout is
   // prepared first (prepareBrowserPrint), so the count is the printed one.
   window.addEventListener("beforeprint", () => {
+    /*
+     * Refrens' PDF service is in print media already and its PDF fires beforeprint: laid out
+     * once more here, on the settled page. The stretch kept what a refit measured while the
+     * table was still changing (2981 px of a 3846 px table): a space row too tall moved whole
+     * to the next page, an empty piece of table there (2026-12-28, 2 runs in 5 alike).
+     */
+    if (window.matchMedia("print").matches && !pageless()) printLayout();
     browserPrinting = true;
     prepareBrowserPrint(pageless() ? pagelessLayout : printLayout);
   });

@@ -70,12 +70,15 @@ describe("Enterprise Template — totals in print", () => {
     });
     markCroppedTable();
     expect(wrap.classList.contains("is-cropped")).toBe(true);
+    // The rows draw the edge at the wrapper's width (2026-12-28).
+    expect(wrap.style.getPropertyValue("--en-crop-edge")).toBe("500px");
     Object.defineProperty(table, "scrollWidth", {
       configurable: true,
       value: 500,
     });
     markCroppedTable();
     expect(wrap.classList.contains("is-cropped")).toBe(false);
+    expect(wrap.style.getPropertyValue("--en-crop-edge")).toBe("");
     printing(false);
     Object.defineProperty(table, "scrollWidth", {
       configurable: true,

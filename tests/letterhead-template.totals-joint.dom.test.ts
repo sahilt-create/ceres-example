@@ -78,3 +78,46 @@ describe("Letterhead Template — the totals' joint on a cut-off table", () => {
     expect(split.classList.contains("is-joint-right")).toBe(false);
   });
 });
+
+// User (2026-12-28: "don't miss closing cap border from anywhere"): the Total row alone at a page
+// top printed with no top rule (tz8 p15, tz18 p17), and the corner pieces hung from the totals'
+// top would print there as a stub of side rule.
+describe("Letterhead Template — the totals' top edge where they open a page", () => {
+  it("hangs the corner pieces from the items' last row's edge cells, not the totals' table", () => {
+    printing();
+    const row = mount([
+      [0, 300],
+      [300, 714],
+    ]);
+    const table = document.querySelector(".lh-items") as HTMLElement;
+    table.getBoundingClientRect = () => rect(0, 714);
+    splitTotals();
+    const [first, last] = Array.from(row.cells);
+    expect(first.classList.contains("is-joint-start")).toBe(true);
+    expect(last.classList.contains("is-joint-end")).toBe(true);
+    expect(first.style.getPropertyValue("--lh-joint-rule")).not.toBe("");
+    expect(last.style.getPropertyValue("--lh-joint-side")).not.toBe("");
+  });
+
+  it("keeps the totals' table whole and draws its top rule under a ground cover", () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+    const fs = require("fs") as typeof import("fs");
+    const css = fs.readFileSync(
+      `${__dirname}/../src/templates/letterhead-template/styles.css`,
+      "utf8"
+    );
+    expect(css).toMatch(
+      /\.lh-items\[data-lh-totals-split\] \{\s*break-inside: avoid;/
+    );
+    expect(css).toMatch(
+      /box-shadow:\s*inset 0 var\(--lh-joint-rule, 1px\) 0 var\(--lh-joint-bg, var\(--lh-zebra\)\),\s*inset 0 calc\(2 \* var\(--lh-joint-rule, 1px\)\) 0 var\(--lh-sep-color\);/
+    );
+    // Nothing positioned hangs from the totals' own table any more.
+    expect(css).not.toMatch(
+      /\.lh-items\[data-lh-totals-split\][^{,]*::(before|after)/
+    );
+    expect(css).toMatch(
+      /td\.is-joint-end::before \{[^}]*bottom: calc\(-1 \* var\(--lh-joint-bottom, 0px\)\);/
+    );
+  });
+});
