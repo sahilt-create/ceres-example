@@ -311,8 +311,7 @@
   border-top: 1px solid var(--fk-border-light);
   border-right: 1px solid var(--fk-border-light);
   padding: 4px 8px;
-  overflow-wrap: break-word;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .fk-details-table td:last-child {
@@ -412,6 +411,11 @@
 
 .fk-item-table tbody tr:last-child td {
   border-bottom: 1px solid var(--fk-border);
+}
+
+/* Closes the table where a split row leaves a page; print only. */
+.fk-item-foot {
+  display: none;
 }
 
 /* Column Widths
@@ -901,24 +905,44 @@ body[class~="isDibella"]
   margin: 0 0 4px;
 }
 
+/* A long value wraps in its own column, never under its label. */
+.fk-bank-kv p,
+.fk-additional-notes-content p {
+  display: flex;
+  column-gap: 4px;
+}
+
 .fk-bank-key {
   color: var(--fk-text-muted);
-  display: inline-block;
+  flex: 0 0 auto;
   min-width: 90px;
+  max-width: 50%;
 }
 
 .fk-bank-val {
+  flex: 1 1 0;
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The QR drops below only when the values would have under 12 characters. */
+.fk-bank-kv {
+  flex: 1 1 calc(94px + 12ch);
+  min-width: 0;
 }
 
 .fk-bank-content {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   align-items: flex-start;
   margin-top: 8px;
 }
 
 .fk-upi-qr-block {
+  flex: none;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1054,7 +1078,17 @@ body[class~="isDibella"]
     box-shadow: none;
   }
 
+  /* The side lines are the table's own in print: the wrapper's ran on to the page foot
+     below the last row that fitted. */
+  .fk-table-wrap {
+    border-color: transparent;
+  }
+
   .fk-item-table {
+    width: calc(100% + 2px);
+    margin: 0 -1px;
+    border-right: 1px solid var(--fk-border);
+    border-left: 1px solid var(--fk-border);
     break-inside: auto;
   }
 
@@ -1066,11 +1100,39 @@ body[class~="isDibella"]
     break-inside: avoid;
   }
 
+  /* A long description runs on over the page break; moved whole, it left most of a page
+     empty. Its figures stand at the top, on the page the item starts on. */
+  .fk-item-table tbody tr.fk-tall-row {
+    break-inside: auto;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .fk-item-table tbody tr.fk-tall-row > td {
+    vertical-align: top !important;
+  }
+
+  .fk-tall-row :is(img, tr) {
+    break-inside: avoid;
+  }
+
+  .fk-item-table:has(.fk-tall-row) .fk-item-foot {
+    display: table-footer-group;
+    break-inside: avoid;
+  }
+
+  .fk-item-foot td {
+    height: 0;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--fk-border);
+    line-height: 0;
+  }
+
   /* Terms run on line by line over a page break, the box closed on each page. Moved
      whole, they left most of a page empty. The totals stay together. */
   .fk-bottom-section {
     border-bottom: 1px solid var(--fk-border);
-    box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
@@ -1080,7 +1142,6 @@ body[class~="isDibella"]
   }
 
   .fk-bottom-left {
-    box-decoration-break: clone;
     box-decoration-break: clone;
   }
 

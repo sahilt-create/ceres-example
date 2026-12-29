@@ -1541,3 +1541,21 @@ describe("letterhead in the PDF service", () => {
     expect(classes({ footerOnLastPage: true })).toEqual([true, false]);
   });
 });
+
+describe("long item descriptions", () => {
+  const rows = (lines: number) =>
+    (
+      render({
+        items: [
+          {
+            name: "Rack",
+            description: Array(lines).fill("Line").join("\n"),
+          },
+        ],
+      }).match(/class="[^"]*fk-tall-row/g) ?? []
+    ).length;
+
+  it("lets only a long one split over two pages", () => {
+    expect([rows(3), rows(14), rows(15), rows(40)]).toEqual([0, 0, 1, 1]);
+  });
+});

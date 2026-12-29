@@ -183,6 +183,15 @@ export function registerFitkingTemplateHelpers(HB: any): void {
   // — shows up as dead space at the bottom of the row, bounded by the row's
   // own borders like an extra blank row. Only trailing emptiness is removed;
   // a `<br>` anywhere else in the text is a deliberate line break.
+  // A description of about 15 lines or more: its row may split over two pages.
+  HB.registerHelper(
+    "isTallText",
+    (text: unknown) =>
+      String(text ?? "")
+        .split(/\r?\n|<br\s*\/?>|<\/(?:p|li|tr)>/i)
+        .reduce((lines, line) => lines + Math.ceil(line.length / 60), 0) >= 15
+  );
+
   HB.registerHelper("trimTrailingBlankLines", function (text: any) {
     if (typeof text !== "string") return text;
     return text.replace(/(?:\s*<br\s*\/?>\s*)+$/gi, "").replace(/\s+$/, "");
