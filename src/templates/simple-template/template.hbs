@@ -109,7 +109,10 @@
             {{/if}}
           </header>
 
-          <div class="sm-box sm-row sm-row-parties" data-testid="section" data-section="parties">
+          {{!-- The box holds the row and a footer that repeats where a page break cuts it (print:
+                a real table's <tfoot>, styles.css sm-row-foot): the piece closes at the page's foot. --}}
+          <table class="sm-box sm-row-box sm-row-box-parties" role="presentation" data-testid="section" data-section="parties"><tbody><tr><td>
+          <div class="sm-row sm-row-parties">
             {{!-- The document details: label | bold value; Country / Place of Supply here only when
                   there is no Shipped To. --}}
             <div class="sm-cell sm-meta{{#unless view.hasDetailsRow}} is-empty{{/unless}}" data-testid="section" data-section="details">
@@ -166,9 +169,11 @@
               </div>
             {{/with}}
           </div>
+          </td></tr></tbody><tfoot class="sm-row-foot" aria-hidden="true"><tr><td></td></tr></tfoot></table>
 
           {{#if view.hasLogistics}}
-          <div class="sm-box sm-row sm-row-logistics" data-testid="section" data-section="logistics">
+          <table class="sm-box sm-row-box sm-row-box-logistics" role="presentation" data-testid="section" data-section="logistics"><tbody><tr><td>
+          <div class="sm-row sm-row-logistics">
             {{#each view.dispatchParties}}
               <div class="sm-cell sm-party sm-ship" data-role="{{role}}">
                 {{#if title}}<h2 class="sm-caption">{{title}}</h2>{{/if}}
@@ -201,6 +206,7 @@
               </div>
             {{/if}}
           </div>
+          </td></tr></tbody><tfoot class="sm-row-foot" aria-hidden="true"><tr><td></td></tr></tfoot></table>
           {{/if}}
 
           {{!-- The e-invoice and e-way bill details (IRN, Ack No., Ack Date, E-way Bill, …): a

@@ -2035,7 +2035,7 @@ describe("Professional Template — HSN and Tax Summary columns", () => {
   it("spreads their columns equally", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
     expect(css).toMatch(
-      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;\s*table-layout: fixed;/
+      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;[\s\S]*?table-layout: auto;/
     );
   });
 });

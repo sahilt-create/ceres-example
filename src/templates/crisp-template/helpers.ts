@@ -5831,12 +5831,24 @@ const placeUnits = (
     const top = (): FlowLength => ({ c: unit.top + shift.c, k: shift.k });
     const bottom = (): FlowLength => ({ c: unit.bottom + shift.c, k: shift.k });
     let broken = false;
+    let stall = Infinity;
     for (
       let guard = 0;
       guard < 200 &&
       flowAt(bottom(), page) > flowAt(regionEnd(index, unit), page) + 0.5;
       guard += 1
     ) {
+      // Every step has to bring the unit nearer its page: on a page with no room left for it
+      // (short heights in the browser-print rules, where the letterhead room and a repeated
+      // heading fill the page) it walked 200 empty pages per unit, and printing froze
+      // (Letterhead and Minimal, invoice 0036 and quotation 01236, 2026-12-29).
+      const over =
+        flowAt(bottom(), page) - flowAt(regionEnd(index, unit), page);
+      if (over >= stall - 0.5) {
+        cutAt = Math.min(cutAt, at);
+        break;
+      }
+      stall = over;
       const begin = pageStart(index, unit);
       const firstOnPage = flowAt(top(), page) <= flowAt(begin, page) + 1;
       const near =
@@ -5852,10 +5864,18 @@ const placeUnits = (
         broken = true;
         // Cut between the cards' lines (none fits on a page of its own: cut at its foot, as
         // Chrome does): the row goes on at the next page's top with what is left of it.
+        // What joined the cards' row below them (the item table's heading and first row, kept
+        // with the transport card) goes on with the cards' rest: left out, every page after it
+        // was planned a row too high and a stretch gap printed an empty piece of table
+        // (invoice DVT-0926-98, 2026-12-29).
+        const below = Math.max(
+          0,
+          unit.bottom - Math.max(...unit.cards.map((card) => card.bottom))
+        );
         index += 1;
-        const rest =
-          cardCut?.rest ??
-          unit.bottom -
+        const rest = cardCut
+          ? cardCut.rest + below
+          : unit.bottom -
             (flowAt(regionEnd(index - 1, unit), page) - flowAt(shift, page));
         shift = { c: head + rest - unit.bottom, k: index };
       } else if (!unit.fluid && !firstOnPage) {
@@ -6900,6 +6920,9 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
 const SUMMARY_EVEN =
   '.cr-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table';
 
+const compactSummaryShare = (share: number): number =>
+  Math.round(share * 1000) / 1000;
+
 export const evenSummaryColumns = (root: ParentNode = document): void => {
   root.querySelectorAll<HTMLTableElement>(SUMMARY_EVEN).forEach((table) => {
     const columns = Math.max(
@@ -6915,6 +6938,12 @@ export const evenSummaryColumns = (root: ParentNode = document): void => {
     if (!columns) return;
     table.querySelectorAll<HTMLTableCellElement>("td, th").forEach((cell) => {
       if (cell.colSpan > columns) cell.colSpan = columns;
+      // Each column's even share, as a width the table may still widen for an amount that
+      // needs more (never on one line over the next cell).
+      if (cell.colSpan <= 20)
+        cell.style.width = `${compactSummaryShare(
+          (100 * cell.colSpan) / columns
+        )}%`;
     });
     table.classList.add("is-even");
   });
@@ -7246,6 +7275,34 @@ export const registerCrispWords = (): void => {
  * Lydia too (isLydiaMode is the editor's preview, not the Pageless PDF); only a Pageless
  * document (.is-pageless: one page as tall as the content) needs no placing.
  */
+/*
+ * A row of three cells (details | seller | buyer, ship from | transport) prints whole, but one
+ * taller than most of a page (a long custom field squeezed into a third of the width) moved
+ * whole to the next page, left an empty frame there and ran off the page anyway (delivery
+ * challan A00012, 2026-12-29). Such a row prints stacked, as on a narrow page (styles.css
+ * is-print-stack): each cell full width and whole, the row breaking between them. Measured
+ * three across; "most of a page" is 70 % of the page's height in a browser's print.
+ */
+const TALL_ROW_SHARE = 0.7;
+export const stackTallRows = (root: ParentNode = document): void => {
+  const doc = root.querySelector<HTMLElement>(".cr-doc");
+  if (!doc) return;
+  const rows = Array.from(doc.querySelectorAll<HTMLElement>(".cr-row"));
+  rows.forEach((row) => row.classList.remove("is-print-stack"));
+  const printing =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("print").matches;
+  if (!printing || doc.classList.contains("is-pageless")) return;
+  const style = getComputedStyle(doc);
+  const page = parseFloat(style.getPropertyValue("--cr-browser-print-height"));
+  if (!(page > 0)) return;
+  const scale = parseFloat(style.getPropertyValue("--cr-print-scale")) || 1;
+  rows.forEach((row) => {
+    if (row.offsetHeight * scale > page * TALL_ROW_SHARE)
+      row.classList.add("is-print-stack");
+  });
+};
+
 export const registerCrispPrint = (): void => {
   const state = window as typeof window & { crPrintRegistered?: boolean };
   if (state.crPrintRegistered || typeof window.matchMedia !== "function") {
@@ -7272,6 +7329,7 @@ export const registerCrispPrint = (): void => {
   // The totals are lined up last, on the fitted and split item columns. The preview's filler
   // goes first (stretchOnScreen), so the print steps measure the document as it prints.
   const printLayout = () => {
+    stackTallRows();
     syncHairline();
     placeStampRoom();
     markCutCells();
@@ -7301,6 +7359,7 @@ export const registerCrispPrint = (): void => {
       printLayout();
       placeFootersOnPageEdge();
     } else {
+      stackTallRows();
       markCutCells();
       joinTotals();
       stretchItemTable();
@@ -7329,6 +7388,7 @@ export const registerCrispPrint = (): void => {
       .querySelectorAll(".cr-doc.is-browser-print")
       .forEach((doc) => doc.classList.remove("is-browser-print"));
     resetFootersOnPageEdge();
+    stackTallRows();
     markCutCells();
     stretchItemTable();
   });

@@ -1926,7 +1926,7 @@ describe("Modern Template — HSN and Tax Summary columns", () => {
   it("spreads their columns equally", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
     expect(css).toMatch(
-      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;\s*table-layout: fixed;/
+      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;[\s\S]*?table-layout: auto;/
     );
   });
 });
@@ -2418,6 +2418,16 @@ describe("Modern Template — screen fit styles", () => {
   it("breaks figures only in a squeezed box", () => {
     expect(css).toMatch(
       /\.mo-doc \.is-fit-squeezed :is\(\.mo-num, \.mo-field-value, \.mo-kv-value, \.mo-detail-value, \.mo-upi-id\) \{\s*white-space: normal;\s*overflow-wrap: anywhere;/
+    );
+  });
+
+  it("never wraps the bottom column on a narrow page (A5 printed 411 pages)", () => {
+    const styles = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "styles.css"),
+      "utf8"
+    );
+    expect(styles).toMatch(
+      /@container mo-doc \(width < 600px\) \{[\s\S]*?\.mo-bottom \{\s*flex-direction: column;\s*align-items: stretch;[\s\S]*?flex-wrap: nowrap;/
     );
   });
 });

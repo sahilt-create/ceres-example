@@ -1764,7 +1764,9 @@
 /* HSN and Tax Summary: every column the same width (user request, 2026-10-23). */
 .mo-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
   width: 100%;
-  table-layout: fixed;
+  /* Equal widths are only a wish (helpers.ts evenSummaryColumns): a fixed layout kept them
+     when an amount needed more, and on A5 "₹4,05,000.00" ran into the next cell (2026-12-29). */
+  table-layout: auto;
 }
 
 .mo-widget-table .ceres-table-heading {
@@ -2041,6 +2043,10 @@
   .mo-bottom {
     flex-direction: column;
     align-items: stretch;
+    /* No wrap in a column: Chrome sized the wrapping column from its text laid out in one
+       narrow line and an A5 delivery challan printed 411 pages, 400 of them blank
+       (2026-12-29). */
+    flex-wrap: nowrap;
   }
 
   .mo-bottom-side {

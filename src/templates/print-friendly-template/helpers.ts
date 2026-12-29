@@ -5904,12 +5904,24 @@ const placeUnits = (
       return;
     }
     let broken = false;
+    let stall = Infinity;
     for (
       let guard = 0;
       guard < 200 &&
       flowAt(bottom(), page) > flowAt(regionEnd(index, unit), page) + 0.5;
       guard += 1
     ) {
+      // Every step has to bring the unit nearer its page: on a page with no room left for it
+      // (short heights in the browser-print rules, where the letterhead room and a repeated
+      // heading fill the page) it walked 200 empty pages per unit, and printing froze
+      // (Letterhead and Minimal, invoice 0036 and quotation 01236, 2026-12-29).
+      const over =
+        flowAt(bottom(), page) - flowAt(regionEnd(index, unit), page);
+      if (over >= stall - 0.5) {
+        cutAt = Math.min(cutAt, at);
+        break;
+      }
+      stall = over;
       const begin = pageStart(index, unit);
       const firstOnPage = flowAt(top(), page) <= flowAt(begin, page) + 1;
       const near =
@@ -5925,10 +5937,18 @@ const placeUnits = (
         broken = true;
         // Cut between the cards' lines (none fits on a page of its own: cut at its foot, as
         // Chrome does): the row goes on at the next page's top with what is left of it.
+        // What joined the cards' row below them (the item table's heading and first row, kept
+        // with the transport card) goes on with the cards' rest: left out, every page after it
+        // was planned a row too high and a stretch gap printed an empty piece of table
+        // (invoice DVT-0926-98, 2026-12-29).
+        const below = Math.max(
+          0,
+          unit.bottom - Math.max(...unit.cards.map((card) => card.bottom))
+        );
         index += 1;
-        const rest =
-          cardCut?.rest ??
-          unit.bottom -
+        const rest = cardCut
+          ? cardCut.rest + below
+          : unit.bottom -
             (flowAt(regionEnd(index - 1, unit), page) - flowAt(shift, page));
         shift = { c: head + rest - unit.bottom, k: index };
       } else if (!unit.fluid && !firstOnPage) {
@@ -7219,6 +7239,9 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
 const SUMMARY_EVEN =
   '.pf-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table';
 
+const compactSummaryShare = (share: number): number =>
+  Math.round(share * 1000) / 1000;
+
 export const evenSummaryColumns = (root: ParentNode = document): void => {
   root.querySelectorAll<HTMLTableElement>(SUMMARY_EVEN).forEach((table) => {
     const columns = Math.max(
@@ -7234,6 +7257,12 @@ export const evenSummaryColumns = (root: ParentNode = document): void => {
     if (!columns) return;
     table.querySelectorAll<HTMLTableCellElement>("td, th").forEach((cell) => {
       if (cell.colSpan > columns) cell.colSpan = columns;
+      // Each column's even share, as a width the table may still widen for an amount that
+      // needs more (never on one line over the next cell).
+      if (cell.colSpan <= 20)
+        cell.style.width = `${compactSummaryShare(
+          (100 * cell.colSpan) / columns
+        )}%`;
     });
     table.classList.add("is-even");
   });

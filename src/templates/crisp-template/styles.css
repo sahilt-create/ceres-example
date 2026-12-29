@@ -1574,7 +1574,9 @@
 /* HSN and Tax Summary: every column the same width. */
 .cr-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
   width: 100%;
-  table-layout: fixed;
+  /* Equal widths are only a wish (helpers.ts evenSummaryColumns): a fixed layout kept them
+     when an amount needed more, and on A5 "₹4,05,000.00" ran into the next cell (2026-12-29). */
+  table-layout: auto;
 }
 
 .cr-widget-table .ceres-table-heading {
@@ -1855,11 +1857,21 @@
 }
 
 /* Printed narrow (A5, or a large text scale): the stacked cells may break between each other,
-   each whole, so a row never takes a page of its own. */
+   each whole, so a row never takes a page of its own. Print stacks below 700 px, not 600: at
+   text scale 1.1/1.2 the three cells (607-694 px) ran wider than the page (the buyer cut off
+   at the right edge) and taller than a page, which left an empty frame page before the row
+   (delivery challan A00012, 2026-12-29). */
 @media print {
-  @container cr-doc (width < 600px) {
-    .cr-row {
+  @container cr-doc (width < 700px) {
+    /* .cr-doc: outranks the later "a row never splits" print rule (same specificity, later in
+       the file), which kept the stacked row whole and pushed it to a page of its own. */
+    .cr-doc .cr-row {
+      grid-template-columns: minmax(0, 1fr);
       break-inside: auto;
+    }
+
+    .cr-cell + .cr-cell {
+      border-inline-start: 0;
     }
 
     .cr-row > .cr-cell {
@@ -1895,6 +1907,55 @@
       content: "";
       pointer-events: none;
     }
+  }
+}
+
+/* A row taller than most of a page prints stacked whatever the width (helpers.ts
+   stackTallRows): the same rules. */
+@media print {
+  /* .cr-doc: outranks the later "a row never splits" print rule (same specificity, later in
+     the file), which kept the stacked row whole and pushed it to a page of its own. */
+  .cr-doc .cr-row.is-print-stack {
+    grid-template-columns: minmax(0, 1fr);
+    break-inside: auto;
+  }
+
+  .cr-doc .cr-row.is-print-stack > .cr-cell + .cr-cell {
+    border-inline-start: 0;
+  }
+
+  .cr-doc .cr-row.is-print-stack > .cr-cell {
+    break-inside: avoid;
+  }
+
+  /* A stacked row broken across pages drew its side rules down to the page's foot and no
+     bottom rule there, and its line under the last cell landed at the next page's top (an
+     empty strip, A5, 2026-12-28). Each cell, whole, draws its own rules instead: its sides,
+     its top and a line 1 px under its edge, on the next cell's top rule (or the next part's),
+     so every page's piece is closed and a joint is one line. */
+  .cr-doc .cr-page-body > .cr-box.cr-row.is-print-stack {
+    border-width: 0;
+  }
+
+  .cr-doc .cr-page-body > .cr-box.cr-row.is-print-stack::after {
+    content: none;
+  }
+
+  .cr-doc .cr-row.is-print-stack > .cr-cell {
+    position: relative;
+    border: var(--cr-rule);
+    border-bottom-width: 0;
+  }
+
+  .cr-doc .cr-row.is-print-stack > .cr-cell::after {
+    position: absolute;
+    top: 100%;
+    right: calc(-1 * var(--cr-hair, 1px));
+    left: calc(-1 * var(--cr-hair, 1px));
+    height: var(--cr-hair, 1px);
+    background: var(--cr-line);
+    content: "";
+    pointer-events: none;
   }
 }
 
@@ -2317,8 +2378,11 @@
   }
 
 
+  /* One px more than the gap: the fixed footer, its image a fraction taller once zoomed, covered
+     the page's last pixel and with it the closing rule of a part broken there (browser print,
+     text scale 1.2, delivery challan A00012, 2026-12-29). */
   .cr-footer-spacer {
-    padding-top: var(--cr-section-gap);
+    padding-top: calc(var(--cr-section-gap) + 1px);
     visibility: hidden;
   }
 
@@ -2634,6 +2698,13 @@ body[class~="isDibella"]
      row's cell keeping its edges on each page. */
   .cr-lines > tbody > tr.cr-notes {
     break-inside: auto;
+  }
+
+  /* Its 2 px bottom padding stopped the cell's side rules 2 px short of a page break, above the
+     part's repeated closing rule (open corners, browser print at text scale 1.2, delivery
+     challan A00012, 2026-12-29); the end row under the part gives the room instead. */
+  .cr-lines > tbody > tr.cr-notes > td {
+    padding-bottom: 0;
   }
 
   .cr-lines .cr-line-title {
@@ -3060,6 +3131,7 @@ body[class~="isDibella"]
   .cr-doc .cr-page-frame > * > tr.cr-page-rule {
     display: none;
   }
+
 }
 
 @container cr-doc (width >= 600px) {

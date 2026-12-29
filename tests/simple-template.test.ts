@@ -1923,7 +1923,26 @@ describe("Simple Template — header rows in print", () => {
   it("prints the header, each row of three cells and the words line whole", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
     expect(css).toMatch(
-      /\.sm-head,\s*\.sm-row,\s*\.sm-compliance-box,\s*\.sm-words,\s*\.sm-row > \.sm-cell \{\s*break-inside: avoid;/
+      /\.sm-head,\s*\.sm-row-box,\s*\.sm-row,\s*\.sm-compliance-box,\s*\.sm-words,\s*\.sm-row > \.sm-cell \{\s*break-inside: avoid;/
+    );
+  });
+
+  it("closes a row cut by a page break with a repeated table footer rule", () => {
+    const html = render();
+    const parties = html.slice(
+      html.indexOf('data-section="parties"'),
+      html.indexOf("</table>", html.indexOf('data-section="parties"'))
+    );
+    expect(html).toMatch(
+      /<table class="sm-box sm-row-box sm-row-box-parties" role="presentation"/
+    );
+    expect(parties).toContain(
+      '<tfoot class="sm-row-foot" aria-hidden="true"><tr><td></td></tr></tfoot>'
+    );
+    const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+    expect(css).toMatch(/\.sm-row-box > tfoot \{\s*display: none;/);
+    expect(css).toMatch(
+      /\.sm-row-box > tfoot > tr > td \{\s*height: 0;\s*border-top: var\(--sm-rule\);/
     );
   });
 });
@@ -1932,7 +1951,7 @@ describe("Simple Template — HSN and Tax Summary columns", () => {
   it("spreads their columns equally", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
     expect(css).toMatch(
-      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;\s*table-layout: fixed;/
+      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;[\s\S]*?table-layout: auto;/
     );
   });
 });

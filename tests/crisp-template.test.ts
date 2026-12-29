@@ -1931,7 +1931,7 @@ describe("Crisp Template — HSN and Tax Summary columns", () => {
   it("spreads their columns equally", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
     expect(css).toMatch(
-      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;\s*table-layout: fixed;/
+      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;[\s\S]*?table-layout: auto;/
     );
   });
 });
@@ -2569,10 +2569,21 @@ describe("Crisp Template — Professional's 28 Dec print fixes", () => {
     expect(css()).toMatch(/\.cr-doc \.cr-lines \{\s*border-inline-end: 0;/);
   });
 
+  it("prints a row of three cells stacked when it is taller than most of a page or the page is narrow", () => {
+    expect(helpers()).toMatch(/export const stackTallRows = /);
+    expect(helpers()).toMatch(/row\.classList\.add\("is-print-stack"\)/);
+    expect(css()).toMatch(
+      /@container cr-doc \(width < 700px\) \{\s*\/\*[\s\S]*?\*\/\s*\.cr-doc \.cr-row \{\s*grid-template-columns: minmax\(0, 1fr\);\s*break-inside: auto;/
+    );
+    expect(css()).toMatch(
+      /\.cr-doc \.cr-row\.is-print-stack \{\s*grid-template-columns: minmax\(0, 1fr\);\s*break-inside: auto;/
+    );
+  });
+
   it("closes the frame of a row across a table cropped in print, on the last whole column", () => {
     expect(helpers()).toMatch(/export const markCutCells = /);
     expect(helpers()).toMatch(
-      /const printLayout = \(\) => \{\s*syncHairline\(\);\s*placeStampRoom\(\);\s*markCutCells\(\);/
+      /const printLayout = \(\) => \{\s*stackTallRows\(\);\s*syncHairline\(\);\s*placeStampRoom\(\);\s*markCutCells\(\);/
     );
     expect(css()).toMatch(
       /\.cr-items > tbody > tr > td\.is-cut \{[^}]*background-image: linear-gradient\(var\(--cr-line\), var\(--cr-line\)\);[^}]*background-position: left calc\(var\(--cr-cut-at\) - 1px\) top 0;/
