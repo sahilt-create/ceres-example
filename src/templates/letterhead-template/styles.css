@@ -2321,7 +2321,12 @@
    * empty (invoice 0011, 2026-12-01); painted on the band, a part that moved on left an empty
    * tinted box behind (invoice 2253). Each part split by a page keeps its padding (clone).
    */
+  /* A block, not a column flex box, in print: Chrome 148+ (the PDF service's) placed a
+     cloned-decoration flex item continued on a new page at the page margin, under the repeated
+     page-frame header, so its first line went under the stamped letterhead (real PDF invoice
+     0036 p27, 2026-12-29). Gap 0 and no wrap, so the layout is the same. */
   .lh-doc .lh-page-body > .lh-foot-band {
+    display: block;
     gap: 0;
     padding: 0;
     background: none;
