@@ -136,13 +136,13 @@ describe("Business Template — stamped letterhead room (Professional's port)", 
   it("keeps the stamp's overhang free on A4 portrait too: margin = image at A4 less both side margins", () => {
     // 794 px paper, 0.3 letterhead: stamp 238.2, margin 0.3 × (793.7 − 30) = 229.1; + 4 px.
     const [top, bottom] = mount(793.7);
-    expect(top).toBeCloseTo(0.3 * 30 + 4, 1);
-    expect(bottom).toBeCloseTo(0.15 * 30 + 4, 1);
+    expect(top).toBeCloseTo(0.3 * 60 + 4, 1);
+    expect(bottom).toBeCloseTo(0.15 * 60 + 4, 1);
   });
 
   it("keeps more on a wider page, and more with wider side margins", () => {
     const [wide] = mount(1122.5);
-    expect(wide).toBeCloseTo(0.3 * (1122.5 - 793.7 + 30) + 4, 1);
+    expect(wide).toBeCloseTo(0.3 * (1122.5 - 793.7 + 60) + 4, 1);
     const [margins] = mount(793.7, 60);
     expect(margins).toBeCloseTo(0.3 * 120 + 4, 1);
   });

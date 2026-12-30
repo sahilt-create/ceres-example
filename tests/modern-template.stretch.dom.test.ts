@@ -298,12 +298,13 @@ describe("Modern Template — room for the stamped letterhead and footer", () =>
   };
 
   it("keeps the stamp's overhang free on A4 portrait, Narrow margins when unset", () => {
-    // 793.7 × 0.3 = 238.1 stamped in (793.7 − 2 × 15) × 0.3 = 229.1: 9 px over.
+    // 793.7 × 0.3 = 238.1 stamped in (793.7 − 2 × 30) × 0.3 = 220.1: 18 px over (the service
+    // sizes the margin as if each side were at least 30 px, real PDFs 30 Dec).
     const unset = mountStamp("");
-    expect(unset.top).toBeCloseTo(9, 0);
-    expect(unset.bottom).toBeCloseTo(4.5, 0);
-    // Margins 0: the service's margin is the paper's own width, no overhang: no room.
-    expect(mountStamp("0").top).toBeCloseTo(0, 0);
+    expect(unset.top).toBeCloseTo(18, 0);
+    expect(unset.bottom).toBeCloseTo(9, 0);
+    // Margins 0: treated as 30 px sides too.
+    expect(mountStamp("0").top).toBeCloseTo(18, 0);
     // Wider margins, a shorter kept margin: more room.
     expect(mountStamp("2").top).toBeCloseTo(36, 0);
   });

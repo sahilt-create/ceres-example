@@ -315,8 +315,8 @@ describe("Enterprise Template — Professional's 22 Dec print fixes", () => {
     // difference (no gap since 2026-12-29; the 24 px of 2026-12-28 undone) (it was 0.09 px, only paper wider than A4 counted).
     const top = parseFloat(doc.style.getPropertyValue("--en-stamp-top"));
     const bottom = parseFloat(doc.style.getPropertyValue("--en-stamp-bottom"));
-    expect(top).toBeCloseTo(238.2 - 763.7 * 0.3 + 3, 0);
-    expect(bottom).toBeCloseTo(119.1 - 763.7 * 0.15 + 3, 0);
+    expect(top).toBeCloseTo(238.2 - 733.7 * 0.3 + 3, 0);
+    expect(bottom).toBeCloseTo(119.1 - 733.7 * 0.15 + 3, 0);
   });
 
   it("prints a business's chosen Inter with the template's static faces", () => {
