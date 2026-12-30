@@ -4124,8 +4124,12 @@ body[class~="isDibella"] .bz-doc.is-pageless:has(.bz-letterhead-footer.no-dibell
   gap: 12px;
   align-items: flex-start;
   min-width: 0;
+  max-width: 50%;
   margin-inline-start: auto;
 }
+
+/* The details stay a block at the right, at most half the row: a long value (the 64-character
+   IRN) wraps inside it instead of pulling the block across the page (user, 2026-12-30). */
 
 /* The QR under the document details, at their start, 120 px (user, 2026-12-28: "QR should
    always be below the document details"; beside them the IRN ran into it), as Professional. */
@@ -4320,6 +4324,7 @@ body[class~="isDibella"] .bz-doc.is-pageless:has(.bz-letterhead-footer.no-dibell
   }
 
   .bz-head-row > .bz-doc-details {
+    max-width: 100%;
     margin-inline-start: 0;
   }
 }
