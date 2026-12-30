@@ -6949,6 +6949,10 @@ const SERVICE_MARGIN_STEP_PX = 30;
 // 24 px gap asked for on 2026-12-28 undone, not needed).
 const STAMP_GAP = 0;
 
+// The service sizes the stamp margin as if each side margin were at least 30 px (Narrow 0.5
+// included): DVT-0926-98 and A00052-A real PDFs, margin 147.5 px for a 0.2 letterhead.
+const SERVICE_MIN_STAMP_SIDE = 30;
+
 export const placeStampRoom = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".mo-doc");
   if (!doc) return;
@@ -6957,7 +6961,9 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     printZoom() *
     (parseFloat(getComputedStyle(doc).getPropertyValue("--mo-print-scale")) ||
       1);
-  const marginZoom = printZoom();
+  // Real cerespdf PDFs (Chrome 148, 30 Dec 2026): the stamp margin shrinks with a text scale
+  // under 1 but never grows past 1 (A00052-A at 1.1: margin 148 px, not 163).
+  const marginZoom = Math.min(1, printZoom());
   const setting = parseFloat(doc.dataset.moMarginSetting ?? "");
   const side =
     (Number.isFinite(setting) && setting >= 0 ? setting : 0.5) *
@@ -6978,7 +6984,7 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     const aspect = img.naturalHeight / img.naturalWidth;
     const stamp = paper * aspect;
     const margin =
-      Math.max(0, A4_PORTRAIT_WIDTH - 2 * side) * aspect * marginZoom;
+      Math.max(0, A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)) * aspect * marginZoom;
     // The stamp's reach past its margin, and then the standard 24 px between the letterhead or
     // footer and the content (user, 2026-12-28: "too much connected"), in the document's own px.
     return Math.max(0, (stamp - margin) / zoom + STAMP_GAP);
