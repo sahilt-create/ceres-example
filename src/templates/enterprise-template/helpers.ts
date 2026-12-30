@@ -7182,7 +7182,12 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     const aspect = img.naturalHeight / img.naturalWidth;
     const stamp = paper * aspect;
     const margin =
-      Math.max(0, A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)) * aspect * marginZoom;
+      Math.max(
+        0,
+        A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)
+      ) *
+      aspect *
+      marginZoom;
     // The stamp's reach past its margin, then the standard 24 px between the letterhead or
     // footer and the content: 24 px printed (at the text scale), so taken back out of the 75 %
     // print base too (at 24 document px it printed 17 px, 2026-12-28).

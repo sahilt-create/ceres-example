@@ -6640,7 +6640,12 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     const aspect = img.naturalHeight / img.naturalWidth;
     const stamp = paper * aspect;
     const margin =
-      Math.max(0, A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)) * aspect * marginZoom;
+      Math.max(
+        0,
+        A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)
+      ) *
+      aspect *
+      marginZoom;
     // The stamp's reach past its margin, and then the standard 24 px between the letterhead or
     // footer and the content (user, 2026-12-28: "too much connected"), in the document's own px.
     return Math.max(0, (stamp - margin) / zoom + STAMP_GAP);

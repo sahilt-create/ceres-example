@@ -7246,7 +7246,12 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     const aspect = img.naturalHeight / img.naturalWidth;
     const stamp = paper * aspect;
     const margin =
-      Math.max(0, A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)) * aspect * marginZoom;
+      Math.max(
+        0,
+        A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)
+      ) *
+      aspect *
+      marginZoom;
     return stamp > margin ? (stamp - margin + STAMP_SLACK) / zoom : 0;
   };
   const top = room(
