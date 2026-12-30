@@ -1681,8 +1681,12 @@ describe("Crisp Template — boxes split by a page break", () => {
     );
     // Chrome 122 drops a cloned box's side rules: the page frame draws a rule at the top of
     // every page's content, and the planner a closing rule under the last line of a part a page
-    // break cuts (user, 2026-11-13).
-    expect(source).not.toMatch(/box-decoration-break: clone/);
+    // break cuts (user, 2026-11-13). Only a stacked cell taller than a page, which breaks
+    // anyway, clones its rules (Chrome 148 draws them on each piece; 2026-12-30).
+    expect(source.match(/box-decoration-break: clone/g)).toHaveLength(2);
+    expect(source).toMatch(
+      /\.cr-doc \.cr-row\.is-print-stack > \.cr-cell \{\s*margin-bottom: calc\(-1 \* var\(--cr-hair, 1px\)\);\s*border-bottom: var\(--cr-rule\);\s*box-decoration-break: clone;/
+    );
     const hbs = fs.readFileSync(
       path.join(TEMPLATE_DIR, "template.hbs"),
       "utf8"
@@ -2520,8 +2524,10 @@ describe("Crisp Template — Professional's 28 Dec print fixes", () => {
 
   it("adds no gap between a stamped letterhead or footer and the content (24 px undone 2026-12-29)", () => {
     expect(helpers()).toMatch(/const STAMP_GAP = 0;/);
+    // 3 px of the paper clear of the stamp (2026-12-30, as Simple).
+    expect(helpers()).toMatch(/const STAMP_CLEAR = 3;/);
     expect(helpers()).toMatch(
-      /Math\.max\(0, \(stamp - margin\) \/ zoom \+ STAMP_GAP\)/
+      /\(stamp - margin \+ STAMP_CLEAR \* marginZoom\) \/ zoom \+ STAMP_GAP/
     );
   });
 
@@ -2583,7 +2589,7 @@ describe("Crisp Template — Professional's 28 Dec print fixes", () => {
   it("closes the frame of a row across a table cropped in print, on the last whole column", () => {
     expect(helpers()).toMatch(/export const markCutCells = /);
     expect(helpers()).toMatch(
-      /const printLayout = \(\) => \{\s*stackTallRows\(\);\s*syncHairline\(\);\s*placeStampRoom\(\);\s*markCutCells\(\);/
+      /const printLayout = \(\) => \{\s*stackTallRows\(\);\s*syncHairline\(\);\s*placeStampRoom\(\);\s*fitSideSpans\(\);\s*markCutCells\(\);/
     );
     expect(css()).toMatch(
       /\.cr-items > tbody > tr > td\.is-cut \{[^}]*background-image: linear-gradient\(var\(--cr-line\), var\(--cr-line\)\);[^}]*background-position: left calc\(var\(--cr-cut-at\) - 1px\) top 0;/

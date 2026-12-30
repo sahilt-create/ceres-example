@@ -6,6 +6,7 @@ import { normalizeInvoiceTemplateState } from "../src/main/invoiceTemplateNormal
 import template from "../src/templates/classic-template/template.hbs";
 import {
   buildClassicView,
+  detailsTitle,
   formatContext,
   formatDocumentDate,
   formatFigure,
@@ -1000,9 +1001,17 @@ describe("Classic Template — native Classic placement (2026-11-25)", () => {
       /<tr class="cl-image-row[^"]*"[^>]*>\s*<td colspan="\d+">\s*<img class="cl-large-image"[^>]*orig\.png/
     );
     expect(html).not.toMatch(/cl-item-originals/);
+    // User (2026-11-26): the row above the images closes with a rule from edge to edge — no
+    // rule-less selector may name the image row.
+    expect(source).not.toMatch(
+      /:has\(\+ [^{]*\.cl-image-row[^{]*\{\s*--cl-sep: 0 0 transparent;\s*border-bottom: 0;/
+    );
+    expect(source).toMatch(
+      /\.cl-items \.cl-image-row:not\(\.cl-group-image-row\) > td \{\s*padding-top: 8px;/
+    );
     expect(source).not.toMatch(/width: 186px/);
     expect(source).toMatch(
-      /\.cl-large-image \{\s*display: block;\s*width: 100%;\s*height: auto;\s*max-height: min\(calc\(0\.55 \* 141\.4cqw\), 600px\);\s*object-fit: contain;/
+      /\.cl-large-image \{\s*display: block;\s*width: 100%;[^}]*max-width: min\(100%, calc\(100cqw - 18px\)\);[^}]*max-height: min\(calc\(0\.8 \* 141\.4cqw\), 1400px\);\s*object-fit: contain;/
     );
   });
 
@@ -1256,7 +1265,7 @@ describe("Classic Template — files and CSS", () => {
       ""
     );
     expect(withoutRtl).not.toMatch(/text-align: (?:left|right)/);
-    expect(source).toMatch(/var\(--cl-script-font, "Open Sans"\)/);
+    expect(source).toMatch(/var\(--cl-script-font, "Ceres Open Sans"\)/);
   });
 
   it("uses the colours measured on Refrens' native Classic (2026-11-25)", () => {
@@ -2026,7 +2035,7 @@ describe("Classic Template — HSN and Tax Summary columns", () => {
   it("spreads their columns equally", () => {
     const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
     expect(css).toMatch(
-      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;\s*table-layout: fixed;/
+      /\[data-section="hsn"\], \[data-section="tax-summary"\]\) \.ceres-table\.is-even \{\s*width: 100%;[^}]*table-layout: auto;/
     );
   });
 });
@@ -2061,10 +2070,10 @@ describe("Classic Template — review round 6 (2026-10-24)", () => {
 
   it("starts the e-invoice QR level with the first detail", () => {
     expect(css()).toMatch(
-      /\.cl-cards > \.cl-compliance \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/
+      /\.cl-cards > \.cl-compliance \{[^}]*display: flex;[^}]*flex-wrap: wrap;/
     );
     expect(css()).toMatch(
-      /\.cl-compliance > \.cl-compliance-text > \.cl-card-title \{\s*grid-column: 1 \/ -1;/
+      /\.cl-compliance > \.cl-compliance-text > \.cl-card-title \{\s*flex: 0 0 100%;/
     );
   });
 
@@ -2426,7 +2435,9 @@ describe("Classic Template — Classic design (2026-11-19)", () => {
       (m) => m[1].trim().split("\n").pop()
     );
     bold.forEach((selector) =>
-      expect(selector).toMatch(/cl-party-name|cl-billed-by .cl-field-label/)
+      expect(selector).toMatch(
+        /cl-party-name|cl-billed-by .cl-field-label|@font-face/
+      )
     );
   });
 });
@@ -2457,5 +2468,70 @@ describe("Classic Template — live colour contrast (Lydia)", () => {
     // Watches <html>'s style (where the renderer writes --primary-color) and new documents.
     expect(helpers).toMatch(/attributeFilter: \["style"\]/);
     expect(helpers).toMatch(/setProperty\("--cl-accent-text", INK_ON_LIGHT\)/);
+  });
+});
+
+describe("Classic Template — Dec 2026 cross-template ports", () => {
+  it("prints the default caption for a blank saved label", () => {
+    const html = render((invoice) => {
+      invoice.customLabels = {
+        ...((invoice.customLabels as Json) || {}),
+        billedTo: "",
+      };
+    });
+    expect(html).toMatch(/Billed To/);
+  });
+
+  it("prints items Refrens marks hidden and names expenditure details", () => {
+    const html = render((invoice) => {
+      const items = invoice.items as Json[];
+      items[0].hidden = true;
+      items[0].name = "Hidden expenditure line";
+    });
+    expect(html).toMatch(/Hidden expenditure line/);
+    expect(detailsTitle({ billType: "INVOICE", isExpenditure: true })).toBe(
+      "Expenditure Details"
+    );
+  });
+
+  it("gives each original image its own row", () => {
+    const html = render((invoice) => {
+      (invoice.items as Json[])[1].originalImages = [
+        "https://x.test/a.png",
+        "https://x.test/b.png",
+      ];
+    });
+    expect(html.match(/<tr class="cl-image-row/g)?.length).toBe(2);
+  });
+
+  it("uses static Open Sans faces, the QR wrap, image room and totals rows kept whole", () => {
+    const sheet = fs.readFileSync(
+      path.join(TEMPLATE_DIR, "styles.css"),
+      "utf8"
+    );
+    expect(sheet).not.toMatch(
+      /fonts\.googleapis\.com\/css2\?family=Open\+Sans/
+    );
+    expect(sheet).toMatch(/font-family: "Ceres Open Sans";/);
+    expect(sheet).toMatch(/var\(--cl-image-max, 1400px\)/);
+    expect(sheet).toMatch(
+      /\.cl-totals-table \.cl-totals > tr,\s*\.cl-totals-table \.cl-totals > tr > \* \{\s*break-inside: avoid;/
+    );
+    expect(sheet).toMatch(/\.cl-band\.is-band-two/);
+  });
+
+  it("keeps the planner guards, stamp formula and beforeprint relayout", () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, "../src/templates/classic-template/helpers.ts"),
+      "utf8"
+    );
+    expect(source).toMatch(/if \(over >= stall - 0\.5\)/);
+    expect(source).toMatch(/cardCut\.rest \+ below/);
+    expect(source).toMatch(/const STAMP_GAP = 0;/);
+    expect(source).toMatch(/const BREAK_SLACK = 40;/);
+    expect(source).toMatch(/"Applied Exchange Rate"/);
+    expect(source).toMatch(
+      /matchMedia\("print"\)\.matches && !pageless\(\)\) printLayout\(\)/
+    );
   });
 });
