@@ -2390,9 +2390,12 @@
     display: none;
   }
 
+  /* A pixel past the paper's foot: the fixed image painted over the content can come out a
+     pixel taller than its spacer and hid a part's closing rule at the page's foot (Simple,
+     delivery challan A00012 browser print; 2026-12-30). */
   .cr-letterhead-footer.cr-footer-fixed {
     position: fixed;
-    bottom: 0;
+    bottom: -1px;
     left: 0;
     width: 100%;
   }
@@ -3332,4 +3335,61 @@ body[class~="isDibella"]
 
 .cr-doc .cr-words-value {
   font-weight: 400;
+}
+
+/*
+ * A stacked cell taller than a page (the document details on a landscape or A5 page) breaks
+ * anyway, and its piece at the page's foot ended open: the line under the cell (::after) closes
+ * only its last piece (delivery challan A00012; 2026-12-30). The cell draws its bottom rule
+ * itself, repeated on every piece (a cloned box decoration: its top rule and padding too),
+ * and sits one rule higher on the next cell's (or the next part's) top rule, so a joint is
+ * still one line.
+ */
+@media print {
+  @container cr-doc (width < 700px) {
+    .cr-doc .cr-row > .cr-cell {
+      margin-bottom: calc(-1 * var(--cr-hair, 1px));
+      border-bottom: var(--cr-rule);
+      box-decoration-break: clone;
+    }
+
+    .cr-doc .cr-row > .cr-cell::after {
+      content: none;
+    }
+  }
+
+  .cr-doc .cr-row.is-print-stack > .cr-cell {
+    margin-bottom: calc(-1 * var(--cr-hair, 1px));
+    border-bottom: var(--cr-rule);
+    box-decoration-break: clone;
+  }
+
+  .cr-doc .cr-row.is-print-stack > .cr-cell::after {
+    content: none;
+  }
+}
+
+/* Print, side by side, the bank's cell fitted to its rows (helpers.ts fitSideSpans): the right
+   edge is drawn by that cell and an empty cell beside each row after it, not by the table,
+   whose border ran on under the part's last row on a page down to the page's foot (delivery
+   challan A00012 landscape; 2026-12-30, as Simple). */
+@media print {
+  .cr-doc .cr-lines.has-side-cells {
+    border-inline-end: 0;
+  }
+
+  .cr-lines.has-side-cells > tbody > tr > td.cr-bottom-side {
+    border-inline-end: var(--cr-rule);
+  }
+
+  /* The empty cells' edge as an inset shadow, not a border: Chrome left out the border on the
+     last page's piece of a row broken across pages (the notes ending page 18, landscape PDF;
+     2026-12-30), the shadow it paints on every piece. */
+  .cr-lines.has-side-cells > tbody > tr > td.cr-side-pad {
+    box-shadow: inset calc(-1 * var(--cr-hair, 1px)) 0 0 var(--cr-line);
+  }
+
+  .cr-doc[dir="rtl"] .cr-lines.has-side-cells > tbody > tr > td.cr-side-pad {
+    box-shadow: inset var(--cr-hair, 1px) 0 0 var(--cr-line);
+  }
 }

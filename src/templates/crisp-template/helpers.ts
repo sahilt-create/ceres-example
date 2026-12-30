@@ -6641,6 +6641,71 @@ const placeFiller = (filler: HTMLElement): void => {
   if (before && before !== filler) before.before(filler);
 };
 
+/*
+ * The bank (or signature) beside a bottom part spans only the rows it needs in print, not every
+ * row (rowspan 1000 in template.hbs). Chrome 122 repeats no table footer on a page break that a
+ * spanning cell runs across: the part's piece ended open at the page's foot wherever its rows
+ * ran on past the bank (notes or terms over a page; quotation 5757663 and delivery challan
+ * A00012, browser print; user, 2026-12-29: "don't miss closing cap border"). Ported from
+ * Simple (2026-12-30): the table's right edge ran on below the part's last row on a page down
+ * to its foot (delivery challan A00012 landscape, page 10).
+ */
+export const fitSideSpans = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLTableCellElement>(".cr-lines td.cr-bottom-side")
+    .forEach((side) => {
+      const row = side.parentElement;
+      const body = row?.parentElement;
+      if (!(row instanceof HTMLTableRowElement) || !body) return;
+      const table = body.parentElement;
+      body
+        .querySelectorAll(":scope > tr > td.cr-side-pad")
+        .forEach((pad) => pad.remove());
+      table?.classList.remove("has-side-cells");
+      side.rowSpan = 1000;
+      // Stacked (under 600 px) the side cell's row is a row group of its own, above the lines,
+      // and each cell draws both its sides (styles.css): nothing to fit.
+      if (getComputedStyle(row).display !== "table-row") return;
+      const kids = Array.from(side.children).filter(
+        (el) => getComputedStyle(el).display !== "none"
+      );
+      const { top } = side.getBoundingClientRect();
+      // An empty cell (no bank, no UPI) needs only its first row.
+      const need = !kids.length
+        ? 0
+        : Math.max(
+            ...kids.map(
+              (el) =>
+                el.getBoundingClientRect().bottom +
+                (parseFloat(getComputedStyle(el).marginBottom) || 0)
+            )
+          ) - top;
+      const rows = Array.from(body.children).filter(
+        (el): el is HTMLTableRowElement => el instanceof HTMLTableRowElement
+      );
+      const start = rows.indexOf(row);
+      let span = rows.length - start;
+      for (let at = start; at < rows.length; at += 1) {
+        if (rows[at].getBoundingClientRect().bottom - top >= need - 0.5) {
+          span = at - start + 1;
+          break;
+        }
+      }
+      side.rowSpan = span;
+      // The right half of the rows after it: an empty cell drawing the part's right edge, as
+      // the bank's cell does above. The table's own border ran on under the part's last row
+      // on a page down to the page's foot, a stub below the closing rule (2026-12-29).
+      rows.slice(start + span).forEach((next) => {
+        if (next.cells.length !== 1 || next.cells[0].colSpan > 1) return;
+        const pad = document.createElement("td");
+        pad.className = "cr-side-pad";
+        pad.setAttribute("aria-hidden", "true");
+        next.appendChild(pad);
+      });
+      table?.classList.add("has-side-cells");
+    });
+};
+
 export const stretchItemTable = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".cr-doc");
   const filler = doc?.querySelector<HTMLElement>(".cr-items .cr-filler");
@@ -7058,6 +7123,11 @@ const A4_PORTRAIT_WIDTH = (210 / 25.4) * 96;
 // No extra room between a stamped letterhead/footer and the content (user, 2026-12-29: the
 // 24 px gap asked for on 2026-12-28 undone, not needed).
 const STAMP_GAP = 0;
+// With no gap, the content's edge fell on the stamp's last row of pixels and under it: a split
+// cell's bottom rule at a landscape page's foot lay under the stamped footer (delivery challan
+// A00012, 2026-12-30). It keeps 3 px of the paper clear of the stamp, no visible gap (as Simple,
+// 2026-12-29).
+const STAMP_CLEAR = 3;
 
 export const placeStampRoom = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".cr-doc");
@@ -7088,8 +7158,12 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     const stamp = paper * aspect;
     const margin =
       Math.max(0, A4_PORTRAIT_WIDTH - 2 * side) * aspect * marginZoom;
-    // The stamp's reach past its margin, and then the standard 24 px, in the document's own px.
-    return Math.max(0, (stamp - margin) / zoom + STAMP_GAP);
+    // The stamp's reach past its margin and a few px clear of it (STAMP_CLEAR), in the
+    // document's own px.
+    return Math.max(
+      0,
+      (stamp - margin + STAMP_CLEAR * marginZoom) / zoom + STAMP_GAP
+    );
   };
   const top = room(
     doc.querySelector<HTMLImageElement>(
@@ -7332,6 +7406,7 @@ export const registerCrispPrint = (): void => {
     stackTallRows();
     syncHairline();
     placeStampRoom();
+    fitSideSpans();
     markCutCells();
     if (!keepPreparedStretch()) {
       document.querySelector(".cr-doc")?.classList.remove("is-filled");

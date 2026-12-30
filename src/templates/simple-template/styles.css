@@ -2214,9 +2214,14 @@
     display: none;
   }
 
+  /* 2 px past the paper's foot: the spacer standing for it in the frame's <tfoot> comes out up
+     to 1 px shorter than the fixed image (145.8 against 146.8 px), and the image, painted over
+     the content, hid the closing rule of a part cut at each page's foot (delivery challan
+     A00012 long notes, browser print A4 / A5; 2026-12-30). A pixel more keeps it clear of the
+     rule. */
   .sm-letterhead-footer.sm-footer-fixed {
     position: fixed;
-    bottom: 0;
+    bottom: -2px;
     left: 0;
     width: 100%;
   }
@@ -2893,3 +2898,32 @@ body[class~="isDibella"]
   }
 }
 
+/*
+ * Additional Information | the signature prints whole when it fits a page (as Crisp's closing):
+ * to keep the last-page footer off a page of its own Chrome broke the part before its empty last
+ * row, and the repeated footer row (the part's bottom rule) went down to the page's foot, the
+ * part's sides ending above it, open (invoice MMS/IN/26-27/082 landscape, page 17; 2026-12-30).
+ * Taller than a page it still breaks between its rows. On the part's block, not its table, so the
+ * page planner (flowUnits) takes it as one unit too.
+ */
+@media print {
+  .sm-bottom.sm-closing {
+    break-inside: avoid;
+  }
+}
+
+/*
+ * The title row never stays alone on page 1: under a very tall letterhead the details row (whole
+ * in print) did not fit below it and went to page 2, leaving page 1 with the title only (delivery
+ * challan A00012, letterhead 0.7 of the page width; 2026-12-30). With the break after the title
+ * avoided as well, Chrome takes the later of two such breaks: the details row starts on page 1
+ * and splits, each piece closed (sm-row-box). A row that fits under the title is unchanged.
+ */
+@media print {
+  /* A first-page letterhead in the flow goes with the title too: else the page broke under the
+     letterhead, a page holding the letterhead alone (invoice MMS/IN/26-27/082, A5). */
+  .sm-doc > .sm-letterhead,
+  .sm-page-body > .sm-head {
+    break-after: avoid;
+  }
+}

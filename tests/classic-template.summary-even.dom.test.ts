@@ -26,5 +26,12 @@ describe("Classic Template — HSN / Tax Summary even columns", () => {
     expect((payments.querySelector("td") as HTMLTableCellElement).colSpan).toBe(
       99
     );
+    // Each column's even share as a width the table may still widen (2026-12-29).
+    expect((hsn.querySelector("td") as HTMLTableCellElement).style.width).toBe(
+      "20%"
+    );
+    expect(
+      (hsn.querySelector("th[colspan='2']") as HTMLTableCellElement).style.width
+    ).toBe("40%");
   });
 });

@@ -2588,3 +2588,23 @@ describe("Simple Template — print and layout fixes (Professional, 2026-12-28)"
     );
   });
 });
+
+describe("Simple Template — closing rules at a page's foot (2026-12-30)", () => {
+  const styles = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+
+  it("keeps the every-page footer image clear of a part's closing rule", () => {
+    expect(styles).toMatch(
+      /\.sm-letterhead-footer\.sm-footer-fixed \{\s*position: fixed;\s*bottom: -2px;/
+    );
+  });
+
+  it("prints Additional Information and the signature whole, as one planner unit", () => {
+    expect(styles).toMatch(/\.sm-bottom\.sm-closing \{\s*break-inside: avoid;/);
+  });
+
+  it("never leaves the title row alone on page 1", () => {
+    expect(styles).toMatch(
+      /\.sm-doc > \.sm-letterhead,\s*\.sm-page-body > \.sm-head \{\s*break-after: avoid;/
+    );
+  });
+});

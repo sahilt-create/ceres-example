@@ -315,8 +315,9 @@ describe("Crisp Template — Professional's 22 Dec print fixes", () => {
     // only paper wider than A4 counted).
     const top = parseFloat(doc.style.getPropertyValue("--cr-stamp-top"));
     const bottom = parseFloat(doc.style.getPropertyValue("--cr-stamp-bottom"));
-    expect(top).toBeCloseTo(238.2 - 763.7 * 0.3, 0);
-    expect(bottom).toBeCloseTo(119.1 - 763.7 * 0.15, 0);
+    // And 3 px of the paper clear of the stamp (STAMP_CLEAR, 2026-12-30, as Simple).
+    expect(top).toBeCloseTo(238.2 - 763.7 * 0.3 + 3, 0);
+    expect(bottom).toBeCloseTo(119.1 - 763.7 * 0.15 + 3, 0);
   });
 
   it("prints a business's chosen Roboto with the template's static faces", () => {
