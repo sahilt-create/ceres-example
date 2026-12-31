@@ -131,6 +131,30 @@ describe("Crisp Template — the stretch's pages", () => {
     expect(flowFiller(units, 0, { ...LAYOUT, page: 1000 })).toBeUndefined();
   });
 
+  it("prints no sliver of space under the last item: one rule, not two", () => {
+    const css = stretchPrintRules(
+      [
+        { top: 0, bottom: 400 },
+        { top: 400, bottom: 600, fluid: true, line: 20 },
+      ],
+      0,
+      LAYOUT,
+      1,
+      16
+    );
+    const at = (height: number) =>
+      css.split("\n").find((rule) => {
+        const m = /min-height: (\d+)px\) and \(max-height: ([\d.]+)px/.exec(
+          rule
+        );
+        return m && Number(m[1]) <= height && height <= Number(m[2]);
+      }) || "";
+    // 620 px: 20 px left, 4 px of space after the slack — no space row.
+    expect(at(620)).toContain(".cr-filler { display: none; }");
+    // 640 px: 24 px of space.
+    expect(at(640)).toContain("--cr-filler-height");
+  });
+
   it("writes one print rule per range of page heights, in 100vh", () => {
     const css = stretchPrintRules(
       [
