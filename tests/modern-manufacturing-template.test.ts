@@ -643,7 +643,7 @@ describe("Modern Manufacturing template — render", () => {
       invoice.template = { languageScript: "Arabic", enableRtl: true };
     });
     expect(html).toContain(
-      '<div class="mm-doc" data-testid="invoice-root" data-mm-stretch-table data-mm-paper-height="1122" data-mm-paper-size="210mm 297mm" data-mm-side-margin="15" dir="rtl" lang="ar" style="--mm-text-scale: 1; --mm-print-zoom: 0.8; --mm-print-width: 950px; --mm-browser-print-width: 950px; --mm-photo-cap: 600px; --mm-band-cap: 307px; --mm-stamp-width: 0px; --mm-script-font: \'Noto Sans Arabic\';'
+      '<div class="mm-doc" data-testid="invoice-root" data-mm-stretch-table data-mm-paper-height="1122" data-mm-paper-size="210mm 297mm" data-mm-side-margin="15" dir="rtl" lang="ar" style="--mm-text-scale: 1; --mm-print-zoom: 0.8; --mm-print-width: 950px; --mm-browser-print-width: 950px; --mm-photo-cap: 1084px; --mm-band-cap: 283px; --mm-stamp-width: 258.4252px; --mm-script-font: \'Noto Sans Arabic\';'
     );
     expect(render()).toContain(
       'data-testid="invoice-root" data-mm-stretch-table data-mm-paper-height="1122" data-mm-paper-size="210mm 297mm" data-mm-side-margin="15" dir="ltr" style='
@@ -653,10 +653,10 @@ describe("Modern Manufacturing template — render", () => {
       "utf8"
     );
     expect(styles).toMatch(
-      /--mm-font: var\(--subtitle-font, "Inter", sans-serif\), var\(--mm-script-font, sans-serif\);/
+      /--mm-font: var\(--subtitle-font, "Ceres Inter", sans-serif\), var\(--mm-script-font, sans-serif\);/
     );
     // The riyal sign is drawn (drawRiyalSigns), not set in a font: the renderer blocks data: fonts.
-    expect(styles).not.toContain("@font-face");
+    expect(styles).not.toContain("data:font");
     expect(styles).toMatch(
       /\.mm-riyal \{\s*display: inline-block;\s*width: 0\.67em;\s*height: 0\.75em;\s*vertical-align: -0\.04em;\s*fill: currentcolor;/
     );
@@ -2280,7 +2280,10 @@ describe("Modern Manufacturing template — view model", () => {
       originalImages: ["https://cdn.example/big.png"],
       imageRow: true,
     });
-    const groupTotal = rows[rows.length - 1];
+    // An item saved hidden prints, as on refrens.com (user, 2026-11-30); a charge does not.
+    expect(rows[rows.length - 1].name).toBe("Hidden");
+    expect(rows.some((row) => row.name === "Freight")).toBe(false);
+    const groupTotal = rows[rows.length - 2];
     expect(groupTotal.isGroupTotal).toBe(true);
     expect(groupTotal.serial).toBe("");
     expect(
@@ -2295,6 +2298,7 @@ describe("Modern Manufacturing template — view model", () => {
       "6",
       "7",
       "8",
+      "9",
     ]);
     expect(table.columns.some((col) => col.key === "unit")).toBe(false);
 
@@ -3032,7 +3036,8 @@ describe("Modern Manufacturing template — view model", () => {
     );
     expect(notes.notes?.title).toBe("Notes");
     expect(notes.terms).toEqual([{ title: "Conditions", items: ["One"] }]);
-    expect(notes.attachments?.title).toBe("");
+    // A label saved blank prints the default caption (user, 2026-11-30).
+    expect(notes.attachments?.title).toBe("Attachments");
     expect(notes.attachments?.files.map((file) => file.name)).toEqual([
       "Drawing Rev C.pdf",
       "%E0%A4%A.pdf",
@@ -3353,10 +3358,10 @@ describe("Modern Manufacturing template — view model", () => {
       paperSize: "210mm 297mm",
       printZoom: "0.8",
       ownPrintZoom: "0.8",
-      photoCap: 600,
-      bandCap: 307,
-      // A4 portrait: the PDF service's stamps fit their margins (stamp room 0).
-      stampWidth: "0",
+      photoCap: 1084,
+      bandCap: 283,
+      // The PDF service's stamps, as wide as the paper, reach past their margins on A4 too.
+      stampWidth: "258.4252",
       stretchTable: true,
       pageless: false,
     });
@@ -3408,12 +3413,12 @@ describe("Modern Manufacturing template — view model", () => {
       1022
     );
     expect(printWidth({ zoomSize: "0.8" })).toBe(950);
-    // A large photo is at most 55 % of the page from the paper itself, never the window (vh).
-    expect(photoCap({ zoomSize: 1 })).toBe(596);
-    expect(photoCap({ zoomSize: 1, format: "a5" })).toBe(415);
-    expect(photoCap({ zoomSize: 1, landscape: true })).toBe(415);
-    expect(photoCap({ zoomSize: "1.2" })).toBe(496);
-    expect(photoCap({ zoomSize: "1" })).toBe(596);
+    // A large photo is at most 80 % of the page from the paper itself, never the window (vh).
+    expect(photoCap({ zoomSize: 1 })).toBe(867);
+    expect(photoCap({ zoomSize: 1, format: "a5" })).toBe(604);
+    expect(photoCap({ zoomSize: 1, landscape: true })).toBe(604);
+    expect(photoCap({ zoomSize: "1.2" })).toBe(722);
+    expect(photoCap({ zoomSize: "1" })).toBe(867);
     // The side margins come off the paper before the print zoom: they keep their size at
     // every text scale (real PDFs: they grew to ~33/36 pt at 1.1/1.2 when taken off after).
     expect(printWidth({ zoomSize: "1.1", format: "unknown" })).toBe(690);
@@ -3422,13 +3427,13 @@ describe("Modern Manufacturing template — view model", () => {
     // The letterhead and footer repeated on every page stay under a quarter of a browser
     // print's page (1 cm margins), less their 16 px gap and 4 px: Chrome stops repeating a
     // taller table header or footer, and the fixed footer then covered the content.
-    expect(repeatedBandCap({})).toBe(307);
-    expect(repeatedBandCap({ zoomSize: "1" })).toBe(241);
-    expect(repeatedBandCap({ zoomSize: "1", landscape: true })).toBe(159);
+    expect(repeatedBandCap({})).toBe(283);
+    expect(repeatedBandCap({ zoomSize: "1" })).toBe(222);
+    expect(repeatedBandCap({ zoomSize: "1", landscape: true })).toBe(140);
     expect(
       repeatedBandCap({ zoomSize: "1", format: "a5", landscape: true })
-    ).toBe(100);
-    expect(repeatedBandCap({ zoomSize: "1.2" })).toBe(198);
+    ).toBe(81);
+    expect(repeatedBandCap({ zoomSize: "1.2" })).toBe(182);
     // The table fills the page always (user, 2026-11-02): neither the business's setting
     // (experimental.stretchInvoiceTable) nor the document's own toggle changes it.
     const allowed = {
@@ -3465,7 +3470,7 @@ describe("Modern Manufacturing template — view model", () => {
       invoice.template = { pdfOptions: { format: "a5", textScale: 1.1 } };
     });
     expect(html).toContain(
-      'style="--mm-text-scale: 1.1; --mm-print-zoom: 0.8; --mm-print-width: 657px; --mm-browser-print-width: 657px; --mm-photo-cap: 519px; --mm-band-cap: 204px; --mm-stamp-width: 0px;"'
+      'style="--mm-text-scale: 1.1; --mm-print-zoom: 0.8; --mm-print-width: 657px; --mm-browser-print-width: 657px; --mm-photo-cap: 755px; --mm-band-cap: 180px; --mm-stamp-width: 0px;"'
     );
     // Smaller (unset here): the template zooms the printed page itself.
     expect(html).toContain(
@@ -3648,11 +3653,9 @@ describe("Modern Manufacturing template — CSS (spec tokens and scope)", () => 
   });
 
   it("follows the type scale on Inter (body text 13 px, user request)", () => {
-    expect(
-      css.startsWith(
-        '@import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800'
-      )
-    ).toBe(true);
+    // Static faces only: Google's css2 Inter is a variable font, Type 3 glyphs in the PDF.
+    expect(css).not.toContain("fonts.googleapis.com/css2");
+    expect(css.match(/@font-face/g)).toHaveLength(28);
     expect(rule(".mm-doc")).toMatch(/font-size: 13px;/);
     // No logo, no monogram stand-in (user request).
     expect(css).not.toContain("mm-monogram");
@@ -3679,7 +3682,10 @@ describe("Modern Manufacturing template — CSS (spec tokens and scope)", () => 
     );
     // No weight above 600 but the grand total amount (user request): not even text the
     // browser or the notes library makes bold, and the box titles are 600 too.
-    expect(css).not.toMatch(/font-weight: 700;/);
+    // (The bold face is there for **bold** in notes and descriptions only.)
+    expect(css.replace(/@font-face \{[^}]*\}/g, "")).not.toMatch(
+      /font-weight: 700;/
+    );
     expect(css).toMatch(
       /\.mm-doc :is\(strong, b, th\),\s*\.mm-doc \.toastui-editor-contents :is\(strong, b\) \{\s*font-weight: 600;/
     );
@@ -3704,8 +3710,8 @@ describe("Modern Manufacturing template — CSS (spec tokens and scope)", () => 
     expect(rule(".mm-party-name")).toMatch(
       /font-size: 13px;\s*line-height: [\d.]+;\s*font-weight: 600;/
     );
-    // UPI note 12 px (user request; the spec had 11 px).
-    expect(rule(".mm-upi-note")).toMatch(/font-size: 13px;/);
+    // UPI note 11 px grey (user, 2026-12-22, as the Professional template).
+    expect(rule(".mm-upi-note")).toMatch(/font-size: 11px;/);
     // Rows after the grand total are ruled off from the words line.
     expect(css).toMatch(
       /\.mm-totals:has\(\.ceres-subtotal-table-extra, \.ceres-subtotal-table-due\) \.mm-words \{\s*padding-top: 8px;\s*border-top: 1px solid var\(--mm-line\);/
@@ -4163,7 +4169,7 @@ describe("Modern Manufacturing template — CSS (spec tokens and scope)", () => 
     // Party fields: one a line, never split onto stacked rows.
     expect(css).not.toMatch(/\.mm-id-line\.is-stacked/);
     expect(rule(".mm-large-image")).toMatch(
-      /width: 100%;\s*max-width: 100%;\s*height: auto;/
+      /width: 100%;\s*max-width: min\(100%, calc\(100cqw - 14px\)\);\s*height: auto;/
     );
     // The full-width description row has no divider after its empty Sr cell.
     expect(rule(".mm-items .mm-detail-row > td.mm-col-serial")).toMatch(

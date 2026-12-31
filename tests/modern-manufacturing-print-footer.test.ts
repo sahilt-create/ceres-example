@@ -340,12 +340,26 @@ describe("Modern Manufacturing — the table fills every page it prints on", () 
     expect(fills.get(1)).toEqual({ c: -930, k: 1 });
   });
 
-  it("fills nothing past an item cut by a page break, nor on a page that ends in cut text", () => {
+  it("goes on filling after an item cut by a page break, short of where the cut may end", () => {
     const tall: PageUnit[] = [
       { top: 0, bottom: 1500, solid: true, fill: 0, head: 40 },
       { top: 1500, bottom: 1600, solid: true, fill: 1, head: 40 },
     ];
-    expect(fillPages(tall, 1000, { head: 0, foot: 0 }).size).toBe(0);
+    const after = fillPages(tall, 1000, { head: 0, foot: 0 });
+    // Page 2: 40 + 500 px of the first item, 100 px of the second, 120 px kept back.
+    expect([...after.keys()]).toEqual([1]);
+    expect(after.get(1)!.c + after.get(1)!.k * 1000).toBe(240);
+    // An item that may or may not fit under the rest starts the next page by a rule of its own.
+    const pushed = new Set<number>();
+    const close = tall.map((unit, i) => ({
+      ...unit,
+      bottom: i === 1 ? 1900 : unit.bottom,
+      push: i,
+    }));
+    const sent = fillPages(close, 1000, { head: 0, foot: 0 }, pushed);
+    expect([...pushed]).toEqual([1]);
+    expect(sent.get(0)!.c + sent.get(0)!.k * 1000).toBe(340);
+    expect(sent.get(1)!.c + sent.get(1)!.k * 1000).toBe(560);
     const text: PageUnit[] = [
       { top: 0, bottom: 500, solid: true, fill: 0, head: 40 },
       { top: 510, bottom: 1400, solid: false },
@@ -400,7 +414,7 @@ describe("Modern Manufacturing — the table fills every page it prints on", () 
       /tr\[data-mm-fill="1"\] \{ height: calc\(200px \+ 1 \* 100vh \/ 0\.8 \+ -908px\); \}/
     );
     expect(zoomedOut).toMatch(
-      /is-browser-print[^{]*tr\[data-mm-fill="1"\] \{ height: calc\(200px \+ 1 \* 100vh \/ 0\.8 \+ -901px\); \}/
+      /is-browser-print[^{]*tr\[data-mm-fill="1"\] \{ height: calc\(200px \+ 1 \* 100vh \/ 0\.8 \+ -904px\); \}/
     );
   });
 

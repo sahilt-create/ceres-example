@@ -217,11 +217,11 @@
                           </div></td>
                         </tr>
                         {{#if originalImages.length}}
-                          <tr class="ec-image-row" data-testid="group-image-row">
-                            <td colspan="{{colspan}}"><div class="ec-span">
-                              {{#each originalImages}}<img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                          {{#each originalImages}}<tr class="ec-image-row" data-testid="group-image-row">
+                            <td colspan="{{../colspan}}"><div class="ec-span">
+                              <img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />
                             </div></td>
-                          </tr>
+                          </tr>{{/each}}
                         {{/if}}
                       {{else}}
                         {{#if nameRow}}
@@ -281,11 +281,11 @@
                         {{/if}}
                         {{#if imageRow}}
                           {{!-- Original images: their own row under the item, across the whole table. --}}
-                          <tr class="ec-image-row" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                            <td colspan="{{colspan}}"><div class="ec-span">
-                              {{#each originalImages}}<img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                          {{#each originalImages}}<tr class="ec-image-row" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                            <td colspan="{{../colspan}}"><div class="ec-span">
+                              <img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />
                             </div></td>
-                          </tr>
+                          </tr>{{/each}}
                         {{/if}}
                       {{/if}}
                     {{/each}}
@@ -459,8 +459,8 @@
                 {{#if view.bank.upi.qr}}
                   <figure class="ec-upi{{#if view.bank.upiSmall}} is-small{{/if}}">
                     <figcaption class="ec-upi-caption"><span class="ec-text">{{view.bank.upi.scanLabel}}</span></figcaption>
-                    <img class="ec-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                     {{#if view.bank.upi.note}}<p class="ec-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                    <img class="ec-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                   </figure>
                 {{/if}}
               </section>

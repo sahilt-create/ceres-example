@@ -21,6 +21,7 @@ import {
   mapPrint,
   collapseBlankLines,
   hasMarkdownTable,
+  isInvisibleSymbol,
 } from "../src/templates/Ecommerce-Template/helpers";
 import taxSummaryPartial from "../src/widgets/tax-summary/TaxSummaryTable.hbs";
 import hsnSummaryPartial from "../src/widgets/hsn-summary/HsnSummaryTable.hbs";
@@ -728,12 +729,12 @@ describe("Ecommerce template — bank details and UPI", () => {
     );
     expect(plain(details)).toContain("UPI: samplestore@upi");
     expect(plain(details)).not.toContain("Maximum of 1 lakh");
-    // Scan to Pay heads the QR column; the limit note sits under the QR.
+    // Scan to Pay heads the QR column; the limit note sits above the QR (user, 2026-12-22).
     expect(qr.indexOf("Scan to Pay")).toBeLessThan(
       qr.indexOf('data-testid="upi-qr"')
     );
-    expect(qr.indexOf('data-testid="upi-qr"')).toBeLessThan(
-      qr.indexOf("Maximum of 1 lakh")
+    expect(qr.indexOf("Maximum of 1 lakh")).toBeLessThan(
+      qr.indexOf('data-testid="upi-qr"')
     );
     expect(css).toMatch(/\.ec-bank \{[^}]*gap: 16px 24px;/);
   });
@@ -1346,23 +1347,24 @@ describe("Ecommerce template — files and CSS", () => {
     // At Normal text scale (1); unset is Smaller (0.8), whose zoom widens the page in CSS px.
     const width = (pdfOptions: Record<string, unknown>) =>
       mapPrint({ pdfOptions: { zoomSize: 1, ...pdfOptions } }).printWidth;
-    // A4 at 1 cm side margins: 794 - 76 - 4 px kept back.
-    expect(width({})).toBe(714);
-    expect(mapPrint({ pdfOptions: {} }).printWidth).toBe(893);
-    expect(width({ xMargins: "0.5" })).toBe(751);
-    // 0 cm runs to the paper's edges; it is not "unset" (1 cm).
+    // Refrens' margin steps, 30 px a side each, Narrow (0.5) when unset: 794 - 30 - 4 kept back.
+    expect(width({})).toBe(759);
+    expect(mapPrint({ pdfOptions: {} }).printWidth).toBe(950);
+    expect(width({ xMargins: "0.5" })).toBe(759);
+    expect(width({ xMargins: "1" })).toBe(729);
+    // 0 runs to the paper's edges; it is not "unset".
     expect(width({ xMargins: "0" })).toBe(789);
     expect(width({ xMargins: 0 })).toBe(789);
-    // The zoom divides the width between the margins, which keep their size (793.7 - 75.6) / 0.9 - 4.
-    expect(width({ zoomSize: "0.9" })).toBe(793);
-    expect(width({ zoomSize: "1.2" })).toBe(594);
-    expect(width({ landscape: true })).toBe(1042);
+    // The zoom divides the width between the margins, which keep their size (793.7 - 30) / 0.9 - 4.
+    expect(width({ zoomSize: "0.9" })).toBe(844);
+    expect(width({ zoomSize: "1.2" })).toBe(632);
+    expect(width({ landscape: true })).toBe(1088);
     // Tabloid (11 × 17 in) is a paper of its own, not A4.
-    expect(width({ format: "tabloid" })).toBe(976);
-    expect(width({ format: "Tabloid", landscape: true })).toBe(1552);
+    expect(width({ format: "tabloid" })).toBe(1022);
+    expect(width({ format: "Tabloid", landscape: true })).toBe(1598);
     const print = css.slice(css.indexOf("@media print"));
     expect(print).toMatch(/max-width: var\(--ec-print-width, none\);/);
-    expect(render()).toContain("--ec-print-width: 893px;");
+    expect(render()).toContain("--ec-print-width: 950px;");
   });
 
   it("prints every table at the document's text scale, never shrunk to fit the page", () => {
@@ -1391,10 +1393,10 @@ describe("Ecommerce template — files and CSS", () => {
     );
     expect(css).toContain("--ec-gutter: 32px;");
     expect(mapPrint({ pdfOptions: { xMargins: "1" } }).marginShare).toBe(
-      "0.0476"
+      "0.0378"
     );
     expect(mapPrint({ pdfOptions: { xMargins: "2" } }).marginShare).toBe(
-      "0.0952"
+      "0.0756"
     );
     const print = css.slice(css.indexOf("@media print"));
     // No print rule sets a table's text by a fit factor, a floor or a zoom.
@@ -1404,12 +1406,12 @@ describe("Ecommerce template — files and CSS", () => {
     expect(print).not.toMatch(/\bzoom:/);
     // A browser print fills the paper either way the dialog turns it: the turned width too.
     const a4 = mapPrint({ pdfOptions: { format: "a4", zoomSize: 1 } });
-    expect(a4.browserPrintWidth).toBe(714);
-    expect(a4.browserTurnedWidth).toBe(1042);
+    expect(a4.browserPrintWidth).toBe(759);
+    expect(a4.browserTurnedWidth).toBe(1088);
     expect(
       mapPrint({ pdfOptions: { format: "a4", landscape: true, zoomSize: 1 } })
         .browserTurnedWidth
-    ).toBe(714);
+    ).toBe(759);
     expect(print).toMatch(/\.ec-doc\.is-browser-print \{\s*max-width: none;/);
     // A wide A5 table only tightens its padding.
     const a5 = mapPrint({ pdfOptions: { format: "a5" } }, 900);
@@ -1465,9 +1467,37 @@ describe("Ecommerce template — files and CSS", () => {
     expect(heads(false)).not.toContain("Expiry Date");
   });
 
+  it("ports the December fixes: static fonts, whole items, stamp room, UPI note, RTL lists", () => {
+    // Static faces only: Google's css2 Inter is a variable font, Type 3 glyphs in the PDF.
+    expect(css).not.toContain("fonts.googleapis.com/css2");
+    expect(css.match(/@font-face/g)).toHaveLength(28);
+    expect(css).toMatch(/--ec-font: var\(--subtitle-font, "Ceres Inter"\)/);
+    // A quick expenditure's only item is saved hidden; it still prints.
+    const html = render((invoice) => {
+      invoice.items = [
+        { ...invoice.items[0], name: "Only item", hidden: true },
+      ];
+      invoice.customLabels = { ...invoice.customLabels, bankDetails: "" };
+    });
+    expect(html).toContain("Only item");
+    // The PDF service's letterhead reaches past its margin on A4 portrait too, less on wide margins.
+    const stamp = (pdfOptions: Record<string, unknown>) =>
+      mapPrint({ pdfOptions }).stampWidth;
+    expect(Number(stamp({ zoomSize: 1 }))).toBeCloseTo(60, 1);
+    expect(Number(stamp({ zoomSize: 1, xMargins: 2 }))).toBeCloseTo(120, 1);
+    expect(Number(stamp({ zoomSize: 0.8 }))).toBeCloseTo(258.4, 0);
+    expect(stamp({ zoomSize: 1, format: "a5" })).toBe("0");
+    // An invisible currency symbol prints nothing, never a box.
+    expect(isInvisibleSymbol("\u3164")).toBe(true);
+    expect(isInvisibleSymbol("Rs")).toBe(false);
+    expect(css).toMatch(
+      /\.ec-doc\[dir="rtl"\][^{]*li::before \{\s*inset-inline-end: auto;/
+    );
+  });
+
   it("caps a Long PDF's original images at a fixed height, not one read off the window", () => {
     expect(css).toMatch(
-      /\.ec-doc\.is-pageless \.ec-large-image \{\s*max-height: 490px;/
+      /\.ec-doc\.is-pageless \.ec-large-image \{\s*max-height: 1400px;/
     );
   });
 
@@ -1547,8 +1577,8 @@ describe("Ecommerce template — files and CSS", () => {
     );
     expect(css).toMatch(/\.ec-items \.ec-group-row \{\s*break-after: avoid;/);
     const image = print.slice(print.indexOf(".ec-large-image {"));
-    expect(image.slice(0, image.indexOf("}"))).toContain(
-      "max-height: min(45vh, 490px);"
+    expect(image.slice(0, image.indexOf("}"))).toMatch(
+      /max-height: min\(\s*calc\(80vh \/ var\(--ec-print-zoom, 1\)\),\s*var\(--ec-image-max, 1400px\),\s*1400px\s*\);/
     );
   });
 

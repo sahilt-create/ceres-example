@@ -11,8 +11,11 @@ import {
   registerEcommerceLogo,
   respellTaxWords,
   flowAtHeight,
+  setImageFrame,
   flowFiller,
   flowBreakFills,
+  layoutAtHeight,
+  planPages,
   prepareBrowserPrint,
   endBrowserPrint,
   stretchPrintRules,
@@ -200,7 +203,7 @@ describe("Ecommerce template — after the render, in the browser", () => {
       expect(tall && tall.c + tall.k * 2500).toBe(499);
     });
 
-    it("gives up the stretch from a unit that ends right at a page's end, either side", () => {
+    it("sends an item that ends right at a page's end to the next page, the one above filled", () => {
       const layout = { head: 13, foot: 1, start: 0 };
       // Item 2 measured 11 px over page 1's end: it may print on page 1 (invoice A000136, the
       // space sized for page 2 went over there alone, an empty piece of table).
@@ -211,7 +214,21 @@ describe("Ecommerce template — after the render, in the browser", () => {
         { top: 1010, bottom: 1200 },
       ];
       expect(flowFiller(units, 2, { ...layout, page: 1000 })).toBeUndefined();
-      expect(flowBreakFills(units, 2, { ...layout, page: 1000 })).toEqual([]);
+      // Item 1 runs to page 1's foot, so item 2 starts page 2 whichever way it measured.
+      expect(
+        flowBreakFills(units, 2, { ...layout, page: 1000 }).map((fill) => [
+          fill.unit,
+          fill.room.c + fill.room.k * 1000,
+        ])
+      ).toEqual([[1, 299]]);
+      // Nothing above it to lengthen (the table's first item): not known, no fill.
+      const alone = units.slice(1).map((unit, i) => ({
+        ...unit,
+        group: i === 1 ? 1 : undefined,
+      }));
+      expect(
+        flowBreakFills(alone, 1, { ...layout, start: 500, page: 1000 })
+      ).toEqual([]);
       // Clear of the end: the page break is known, item 1 runs on to page 1's foot.
       const clear = units.map((unit, i) =>
         i === 2 ? { ...unit, bottom: 1100 } : unit
@@ -219,6 +236,99 @@ describe("Ecommerce template — after the render, in the browser", () => {
       expect(
         flowBreakFills(clear, 2, { ...layout, page: 1000 }).map((f) => f.unit)
       ).toContain(1);
+    });
+
+    it("starts a section that fits by a hair on the next page for sure, the pages after it known", () => {
+      const layout = { head: 13, foot: 1, start: 0, page: 1000 };
+      const units = [
+        { top: 0, bottom: 900 },
+        { top: 916, bottom: 1003 }, // 4 px over page 1's end: may print on it
+        { top: 1019, bottom: 1700, group: 1, first: true },
+        { top: 1700, bottom: 2100, group: 1 }, // page 3
+        { top: 2100, bottom: 3000 },
+      ];
+      const plan = planPages(units, 3, layout);
+      expect(plan.startsNext).toEqual([1]);
+      // The section keeps its 16 px above it after a page break set by the template.
+      expect(plan.fills.map((fill) => [fill.unit, fill.room.c + 1000])).toEqual(
+        [
+          [2, 999 - (13 + 16 + 87 + 16 + 681)],
+          [3, 999 - 413],
+        ]
+      );
+    });
+
+    it("sizes a repeated letterhead for the page that prints, not the window", () => {
+      const layout = {
+        head: 291,
+        foot: 285,
+        start: 291,
+        bands: [
+          { at: "head" as const, measured: 259, natural: 300, trim: 41 },
+          { at: "foot" as const, measured: 264, natural: 100, trim: 29 },
+        ],
+      };
+      // 25 % of a 794 px page less 41: 157.5 px; the footer image is shorter than its cap.
+      expect(layoutAtHeight(layout, 794)).toEqual({
+        head: 291 - 259 + 157.5,
+        start: 291 - 259 + 157.5,
+        foot: 285 - 264 + 100,
+      });
+    });
+
+    it("runs the row above a picture to the page's foot when the picture goes over by itself", () => {
+      const layout = { head: 13, foot: 1, start: 0, page: 1000 };
+      const row = document.createElement("tr");
+      const units = [
+        { top: 0, bottom: 900 },
+        // A group's name (200 px) and its original image: 990 px, more than a page has.
+        {
+          top: 900,
+          bottom: 1890,
+          group: 1,
+          first: true,
+          row,
+          images: [{ top: 1100, measured: 790, natural: 790 }],
+          lead: { row, height: 200 },
+        },
+        { top: 1890, bottom: 2190, group: 1, row },
+        { top: 2190, bottom: 3100 },
+      ];
+      const roomsOf = (list: { unit: number; room: { c: number } }[]) =>
+        list.map((fill) => [fill.unit, fill.room.c + 1000]);
+      const plan = planPages(units, 2, layout);
+      expect(roomsOf(plan.leads)).toEqual([[1, 999 - 213]]);
+      // The picture's page and the item's after it are known too.
+      expect(plan.fills.map((fill) => fill.unit)).toEqual([1, 2]);
+      // Name and picture fit one page together: nothing parts, the name is not lengthened.
+      const fits = units.map((unit, at) => ({
+        ...unit,
+        top: at > 1 ? unit.top - 100 : unit.top,
+        bottom: at > 0 ? unit.bottom - 100 : unit.bottom,
+      }));
+      expect(planPages(fits, 2, layout).leads).toEqual([]);
+    });
+
+    it("goes on stretching after a row a page break cuts, from the next page that starts whole", () => {
+      const layout = { head: 13, foot: 1, start: 0 };
+      const row = document.createElement("tr");
+      const units = [
+        { top: 0, bottom: 900 },
+        // Too tall for a page: cut, and ends somewhere at the top of page 2 or a little lower.
+        { top: 900, bottom: 1500, group: 1, first: true, fluid: true, row },
+        { top: 1500, bottom: 2200, group: 1, row }, // page 3, whole
+        { top: 2200, bottom: 2900, group: 1, row }, // page 4, whole
+        { top: 2900, bottom: 3700 }, // the totals: page 5
+      ];
+      const fills = flowBreakFills(units, 3, { ...layout, page: 1000 });
+      expect(
+        fills.map((fill) => [fill.unit, fill.room.c + fill.room.k * 1000])
+      ).toEqual([
+        // The cut row's page, by where its rest may end at the lowest (120 px down).
+        [1, 365],
+        [2, 286],
+        [3, 286],
+      ]);
     });
 
     it("lengthens the last item on every page the item table runs over", () => {
@@ -255,7 +365,7 @@ describe("Ecommerce template — after the render, in the browser", () => {
       ).toBeGreaterThan(0);
       // Printed only with the wider measure, and only where both measures agree on the pages.
       expect(stretchPrintRules(units, 4, layout, 1, 16)).not.toContain(
-        "data-ec-break"
+        "td::after"
       );
       const printed = stretchPrintRules(
         units,
@@ -284,7 +394,7 @@ describe("Ecommerce template — after the render, in the browser", () => {
       expect(forPage(printed)).toContain('tr[data-ec-break="1"]');
       expect(
         forPage(stretchPrintRules(units, 4, layout, 1, 16, undefined, wider))
-      ).not.toContain('tr[data-ec-break="1"]');
+      ).not.toContain('tr[data-ec-break="1"] > td::after');
     });
 
     it("zeroes a browser print's top and bottom page margins, and only for its run", () => {
@@ -313,16 +423,20 @@ describe("Ecommerce template — after the render, in the browser", () => {
         {
           top: 0,
           bottom: 300,
-          images: [{ top: 10, measured: 270, natural: 600 }],
+          images: [{ top: 10, measured: 270, natural: 900 }],
         },
         { top: 300, bottom: 400 },
       ];
-      // 45% of a 1000 px page: 450 px, 180 px taller than the window's 270.
+      // 80% of a 1000 px page: 800 px, 530 px taller than the window's 270.
       const sized = flowAtHeight(units, 1000);
-      expect(sized[0].bottom).toBe(480);
-      expect(sized[1].top).toBe(480);
-      // Never over 490 px, nor over the image's own height.
-      expect(flowAtHeight(units, 2000)[0].bottom).toBe(520);
+      expect(sized[0].bottom).toBe(830);
+      expect(sized[1].top).toBe(830);
+      // Never over the image's own height.
+      expect(flowAtHeight(units, 2000)[0].bottom).toBe(930);
+      // Nor taller than the page leaves under its letterhead, footer and headings.
+      setImageFrame(300, 1);
+      expect(flowAtHeight(units, 1000)[0].bottom).toBe(730);
+      setImageFrame(0, 1);
     });
 
     const realMatchMedia = window.matchMedia;
