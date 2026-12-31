@@ -127,6 +127,30 @@ describe("Classic Template — the stretch's pages", () => {
     expect(flowFiller(units, 0, { ...LAYOUT, page: 1000 })).toBeUndefined();
   });
 
+  it("plans the PDF service's page by its 100vh, not its media height (vhOf)", () => {
+    const units: FlowUnit[] = [
+      { top: 0, bottom: 400 },
+      { top: 400, bottom: 600 },
+    ];
+    const starts = (css: string) =>
+      Array.from(css.matchAll(/min-height: (\d+)px/g), (m) => Number(m[1]));
+    const plain = starts(stretchPrintRules(units, 0, LAYOUT, 1, 16));
+    // Margins printed under a 0.8 zoom: the page is 100 px taller than its media height.
+    const taller = starts(
+      stretchPrintRules(
+        units,
+        0,
+        LAYOUT,
+        1,
+        16,
+        undefined,
+        undefined,
+        (h) => h + 100
+      )
+    );
+    expect(taller.slice(1)).toEqual(plain.slice(1).map((h) => h - 100));
+  });
+
   it("writes one print rule per range of page heights, in 100vh", () => {
     const css = stretchPrintRules(
       [

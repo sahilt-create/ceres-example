@@ -4096,6 +4096,8 @@ export const mapPrint = (state: UnknownRecord) => {
     sideMargin: compactDecimal(sideMarginPx),
     // The paper's width in px, as printed (placeStampRoom).
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
+    // The paper's height in px, as printed (stretchPrintRules: the PDF service's page height).
+    paperHeight: compactDecimal((paperHeightMm / 25.4) * 96),
     // The paper as a browser's own print must take it (applyBrowserPrintPage): the document's
     // size and orientation, A4 portrait by default. Without it Chrome printed on its dialog's
     // default paper (Letter) and the table stretched for A4 stopped short (user, 2026-11-28).
@@ -6650,7 +6652,15 @@ export const stretchPrintRules = (
    * measures. A page break inside the table is filled only where both put the units on the
    * same pages up to it, by the wider measure's room (the smaller). Without it, none.
    */
-  wide?: FlowUnit[]
+  wide?: FlowUnit[],
+  /*
+   * The page's own height (its 100vh) for a print media height. The PDF service's page margins
+   * print under the html zoom while the media query's height is the paper less the margins as
+   * given (Chrome 153, 2026-12-31: margin 147 px printed 117 at text scale 0.8, media height
+   * 829 px, 100vh 889 px): at a text scale under 1 the page holds more than the media
+   * height says, and rows planned onto the next page fitted the one before.
+   */
+  vhOf: (height: number) => number = (height) => height
 ): string => {
   const widthQuery = pageWidth
     ? ` and (min-width: ${Math.floor(
@@ -6682,9 +6692,10 @@ export const stretchPrintRules = (
           unit.group === units[at].group && unit.row === units[at].row
       );
   const body = (height: number): string => {
-    const page = height / zoom;
+    const vh = vhOf(height);
+    const page = vh / zoom;
     const pageLayout = { ...layout, page };
-    const sized = flowAtHeight(units, height);
+    const sized = flowAtHeight(units, vh);
     const parts: string[] = [];
     /*
      * The space under the last item by the smaller of the two measures (as the E-commerce
@@ -6692,7 +6703,7 @@ export const stretchPrintRules = (
      * terms went over to the next page, and a tall last-page footer then took a page of its
      * own (quotation A00052-D, landscape, 2026-11-12).
      */
-    const wideSized = wide ? flowAtHeight(wide, height) : undefined;
+    const wideSized = wide ? flowAtHeight(wide, vh) : undefined;
     const agreeWith = (sent: Set<number>) => {
       const narrowPages = placeUnits(sized, pageLayout, sent).placed.map(
         (unit) => unit.page
@@ -6961,6 +6972,17 @@ export const stretchItemTable = (root: ParentNode = document): void => {
           (laid / htmlZoom + BROWSER_WIDTH_SLACK) * htmlZoom,
         ]
       : undefined;
+  // The PDF service's page margins print under the html zoom (stretchPrintRules vhOf).
+  const paperHeight = parseFloat(doc.dataset.pfPaperHeight || "");
+  const vhOf =
+    document.body?.classList.contains("isDibella") &&
+    !doc.classList.contains("is-pageless") &&
+    paperHeight > 0 &&
+    // Under 1 only: measured at 0.8 (Chrome 153); at 1.2 the planned pages printed an empty
+    // piece of item table (Professional quotation BGMSC, 2026-12-31), so they stay as before.
+    htmlZoom < 1
+      ? (height: number) => paperHeight - (paperHeight - height) * htmlZoom
+      : undefined;
   const css = flow
     ? stretchPrintRules(
         flow.units,
@@ -6969,7 +6991,8 @@ export const stretchItemTable = (root: ParentNode = document): void => {
         zoom,
         slack,
         pageWidth,
-        wide?.units
+        wide?.units,
+        vhOf
       )
     : "";
   if (style.textContent !== css) style.textContent = css;

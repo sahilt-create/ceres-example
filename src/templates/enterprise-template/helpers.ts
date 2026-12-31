@@ -4160,6 +4160,8 @@ export const mapPrint = (state: UnknownRecord) => {
     sideMargin: compactDecimal(sideMarginPx),
     // The paper's width in px, as printed (placeStampRoom).
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
+    // The paper's height in px, as printed (stretchPrintRules: the PDF service's page height).
+    paperHeight: compactDecimal((paperHeightMm / 25.4) * 96),
     /*
      * The printed item table runs down to the foot of the page it ends on, always (user,
      * 2026-11-04: "stretch ke baare me kitna batana padega", as the E-commerce and Enterprise
@@ -5692,6 +5694,10 @@ export const prepareBrowserPrint = (
  * well, so 100vh / zoom is a few px off: kept back with the slack.
  */
 const STRETCH_SLACK = 16;
+// The least space worth printing under the last item: a few px of it drew its rule a few px
+// under the row's own, a thin double line (Crisp delivery challan A00012, 2026-12-31). Less,
+// and the space goes, the row keeping its own rule.
+const MIN_FILLER = 8;
 // The error under a zoom above 1 grows with it, a little. 160 (2 × an 80 px margin) left the
 // stretch 24 pt short of the page's foot at text scale 1.2 in Refrens' own PDFs; measured on
 // real documents through Refrens' renderer (Chrome 122, 90 PDFs), 0 changed no page count and
@@ -6616,7 +6622,15 @@ export const stretchPrintRules = (
    * measures. A page break inside the table is filled only where both put the units on the
    * same pages up to it, by the wider measure's room (the smaller). Without it, none.
    */
-  wide?: FlowUnit[]
+  wide?: FlowUnit[],
+  /*
+   * The page's own height (its 100vh) for a print media height. The PDF service's page margins
+   * print under the html zoom while the media query's height is the paper less the margins as
+   * given (Chrome 153, 2026-12-31: margin 147 px printed 117 at text scale 0.8, media height
+   * 829 px, 100vh 889 px): at a text scale under 1 the page holds more than the media
+   * height says, and rows planned onto the next page fitted the one before.
+   */
+  vhOf: (height: number) => number = (height) => height
 ): string => {
   const widthQuery = pageWidth
     ? ` and (min-width: ${Math.floor(
@@ -6632,9 +6646,10 @@ export const stretchPrintRules = (
     } ${Math.abs(c)}px))`;
   };
   const body = (height: number): string => {
-    const page = height / zoom;
+    const vh = vhOf(height);
+    const page = vh / zoom;
     const pageLayout = { ...layout, page };
-    const sized = flowAtHeight(units, height / imageZoom, imageRoom);
+    const sized = flowAtHeight(units, vh / imageZoom, imageRoom);
     const parts: string[] = [];
     /*
      * The space under the last item by the smaller of the two measures (as the E-commerce
@@ -6646,7 +6661,7 @@ export const stretchPrintRules = (
     const wideRoom =
       wide && wide.length === units.length
         ? flowFiller(
-            flowAtHeight(wide, height / imageZoom, imageRoom),
+            flowAtHeight(wide, vh / imageZoom, imageRoom),
             anchor,
             pageLayout
           )
@@ -6657,15 +6672,22 @@ export const stretchPrintRules = (
             flowAt(next, page) < flowAt(least, page) ? next : least
           )
         : undefined;
-    if (room && flowAt(room, page) > slack)
+    if (room && flowAt(room, page) > slack + MIN_FILLER)
       parts.push(
         `.en-doc.is-stretch .en-items .en-filler { --en-filler-height: ${length(
           room,
           slack
         )}; }`
       );
+    /*
+     * No room to fill: the empty row goes and the last item keeps its own rule (as Crisp). An
+     * empty row of 0 px drew its opening rule right under the row's (2026-12-31).
+     */ else
+      parts.push(
+        `.en-doc.is-stretch .en-items .en-filler { display: none; } .en-doc.is-stretch .en-items > tbody > tr:is(:has(+ .en-filler), :has(+ tr[style*="none"] + .en-filler)) > td { border-bottom: var(--en-separator) solid var(--en-sep-color); }`
+      );
     if (wide && wide.length === units.length) {
-      const wideSized = flowAtHeight(wide, height / imageZoom, imageRoom);
+      const wideSized = flowAtHeight(wide, vh / imageZoom, imageRoom);
       const narrowPlan = placeUnits(sized, pageLayout);
       const narrowPlaced = narrowPlan.placed;
       const narrowPages = narrowPlaced.map((unit) => unit.page);
@@ -6857,6 +6879,17 @@ export const stretchItemTable = (root: ParentNode = document): void => {
           (laid / htmlZoom + BROWSER_WIDTH_SLACK) * htmlZoom,
         ]
       : undefined;
+  // The PDF service's page margins print under the html zoom (stretchPrintRules vhOf).
+  const paperHeight = parseFloat(doc.dataset.enPaperHeight || "");
+  const vhOf =
+    document.body?.classList.contains("isDibella") &&
+    !doc.classList.contains("is-pageless") &&
+    paperHeight > 0 &&
+    // Under 1 only: measured at 0.8 (Chrome 153); at 1.2 the planned pages printed an empty
+    // piece of item table (Professional quotation BGMSC, 2026-12-31), so they stay as before.
+    htmlZoom < 1
+      ? (height: number) => paperHeight - (paperHeight - height) * htmlZoom
+      : undefined;
   const css = flow
     ? stretchPrintRules(
         flow.units,
@@ -6865,7 +6898,8 @@ export const stretchItemTable = (root: ParentNode = document): void => {
         zoom,
         slack,
         pageWidth,
-        wide?.units
+        wide?.units,
+        vhOf
       )
     : "";
   if (style.textContent !== css) style.textContent = css;
